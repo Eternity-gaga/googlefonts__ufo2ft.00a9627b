@@ -174,7 +174,18 @@ def _distance(pos1, pos2):
 
 
 def _is_ligature_mark(glyph):
-    return not glyph.name.startswith("_") and "_" in glyph.name
+    """Return True if the glyph is a mark composed of other mark components."""
+    if not glyph.anchors or not glyph.components:
+        return False
+    # Check if all anchors are mark anchors (start with "_")
+    if not all(a.name.startswith("_") for a in glyph.anchors):
+        return False
+    # Check if all components are mark glyphs (have at least one mark anchor)
+    for component in glyph.components:
+        base_glyph = component.baseGlyph
+        if not any(a.name.startswith("_") for a in base_glyph.anchors):
+            return False
+    return True
 
 
 def _bounds(component, glyph_set):
