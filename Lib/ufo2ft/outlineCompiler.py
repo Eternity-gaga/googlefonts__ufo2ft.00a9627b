@@ -1182,7 +1182,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
 
         tolerance = self.roundTolerance
         glyphBoxes = {}
-        charStrings = self.getCompiledGlyphs()
         for name, cs in charStrings.items():
             bounds = cs.calcBounds(charStrings)
             if bounds is not None:
