@@ -607,13 +607,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 # skip anchors for which no mark class is defined
                 if anchor.markClass is None or anchor.isMark:
                     continue
-                if anchor.number is not None:
-                    self.log.warning(
-                        "invalid ligature anchor '%s' in mark glyph '%s'; " "skipped",
-                        anchor.name,
-                        glyphName,
-                    )
-                    continue
                 pos = MarkToMarkPos(glyphName, [anchor])
                 results.setdefault(anchor.key, []).append(pos)
         return results
