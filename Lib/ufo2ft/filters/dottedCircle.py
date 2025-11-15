@@ -95,7 +95,7 @@ def circle(pen, origin, radius):
     pen.closePath()
 
 
-class DottedCircleFilter(BaseFilter):
+class DottedCircleFilter():
     _kwargs = {"margin": 80, "sidebearing": 160, "dots": 12}
 
     def __call__(self, font, glyphSet=None):
