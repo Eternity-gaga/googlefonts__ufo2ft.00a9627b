@@ -100,16 +100,6 @@ class TransformationsFilter(BaseFilter):
 
         modified = self.context.modified
         glyphSet = self.context.glyphSet
-        for component in glyph.components:
-            base_name = component.baseGlyph
-            if base_name in modified:
-                continue
-            base_glyph = glyphSet[base_name]
-            if self.include(base_glyph) and self.filter(base_glyph):
-                # base glyph is included but was not transformed yet; we
-                # call filter recursively until all the included bases are
-                # transformed, or there are no more components
-                modified.add(base_name)
 
         rec = RecordingPointPen()
         glyph.drawPoints(rec)
@@ -119,11 +109,6 @@ class TransformationsFilter(BaseFilter):
         outpen = glyph.getPointPen()
         filterpen = TransformPointPen(outpen, matrix, modified)
         rec.replay(filterpen)
-
-        # anchors are not drawn through the pen API,
-        # must be transformed separately
-        for a in glyph.anchors:
-            a.x, a.y = matrix.transformPoint((a.x, a.y))
 
         glyph.width, glyph.height = matrix.transformVector((glyph.width, glyph.height))
 

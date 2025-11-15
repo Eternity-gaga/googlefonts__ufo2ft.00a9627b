@@ -194,12 +194,7 @@ class DottedCircleFilter(BaseFilter):
                 bounds = glyph.bounds
                 if bounds:
                     width = bounds[2] - bounds[0]
-            if width is None:
-                width = glyph.width
             for anchor in glyph.anchors:
-                if anchor.name.startswith("_"):
-                    all_anchors[anchor.name] = []
-                    continue
                 if not width:
                     continue
                 x_percentage = anchor.x / width
@@ -208,10 +203,6 @@ class DottedCircleFilter(BaseFilter):
         # Now we move to the dotted circle. What anchors do we have already?
         dsanchors = set([a.name for a in dotted_circle_glyph.anchors])
         for anchor, positions in all_anchors.items():
-            # Skip existing anchors on the dotted-circle, and any anchors
-            # which don't have a matching mark glyph (mark-to-lig etc.).
-            if anchor in dsanchors or f"_{anchor}" not in all_anchors:
-                continue
 
             # And now we're creating a new one
             anchor_x = dotted_circle_glyph.width * mean([v[0] for v in positions])
