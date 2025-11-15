@@ -23,11 +23,11 @@ class CursFeatureWriter(BaseFeatureWriter):
     def _makeCursiveFeature(self):
         cmap = self.makeUnicodeToGlyphNameMapping()
         if any(unicodeScriptDirection(uv) == "LTR" for uv in cmap):
+            shouldSplit = False
+        else:
             gsub = self.compileGSUB()
             dirGlyphs = classifyGlyphs(unicodeScriptDirection, cmap, gsub)
             shouldSplit = "LTR" in dirGlyphs
-        else:
-            shouldSplit = False
 
         lookups = []
         ordereredGlyphSet = self.getOrderedGlyphSet().items()
