@@ -261,19 +261,39 @@ _postscriptFontNameAllowed = {chr(i) for i in range(33, 127)}
 
 
 def normalizeStringForPostscript(s, allowSpaces=True):
-    normalized = []
+    """Normalize a string for use in PostScript names by removing or replacing
+    characters that are not allowed. If allowSpaces is False, spaces will be
+    removed. The result will only contain printable ASCII characters."""
+    if s is None:
+        return ""
+    
+    # Normalize to NFKD form to decompose accented characters etc.
+    try:
+        s = unicodedata.normalize("NFKD", str(s))
+    except UnicodeDecodeError:
+        s = ""
+    
+    # Convert to ASCII, ignoring any non-ASCII characters
+    s = s.encode("ascii", "ignore").decode("ascii")
+    
+    # Filter characters based on allowed set
+    result = []
     for c in s:
-        if c == " " and not allowSpaces:
-            continue
-        if c in _postscriptFontNameExceptions:
-            continue
-        if c not in _postscriptFontNameAllowed:
-            # Use compatibility decomposed form, to keep parts in ascii
-            c = unicodedata.normalize("NFKD", c)
-            if not set(c) < _postscriptFontNameAllowed:
-                c = c.encode("ascii", errors="replace").decode()
-        normalized.append(c)
-    return "".join(normalized)
+        if c in _postscriptFontNameAllowed:
+            if not allowSpaces and c == " ":
+                continue
+            if c in _postscriptFontNameExceptions:
+                result.append("_")
+            else:
+                result.append(c)
+        else:
+            result.append("_")
+    
+    # Join and ensure we don't return empty string
+    result = "".join(result)
+    if not result:
+        return "Untitled"
+    return result
 
 
 def normalizeNameForPostscript(name):
