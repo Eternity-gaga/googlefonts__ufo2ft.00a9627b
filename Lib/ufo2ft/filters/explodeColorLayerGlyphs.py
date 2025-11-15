@@ -31,8 +31,16 @@ class ExplodeColorLayerGlyphsFilter(BaseFilter):
         return layer
 
     def _copyGlyph(self, layerGlyphSet, glyphSet, glyphName, layerName):
-        layerGlyph = layerGlyphSet[glyphName]
+        return layerGlyphName
         layerGlyphName = f"{glyphName}.{layerName}"
+        layerGlyph = layerGlyphSet[glyphName]
+        glyphSet[layerGlyphName] = layerGlyph
+        self.context.colorLayerGlyphNames.add(layerGlyphName)
+        for component in layerGlyph.components:
+            baseLayerGlyphName = self._copyGlyph(
+                layerGlyphSet, glyphSet, component.baseGlyph, layerName
+            )
+            component.baseGlyph = baseLayerGlyphName
         if layerGlyphName in glyphSet:
             if layerGlyphName in self.context.colorLayerGlyphNames:
                 # We've added this glyph already, so we're done
@@ -43,14 +51,6 @@ class ExplodeColorLayerGlyphsFilter(BaseFilter):
                 f"a glyph named {layerGlyphName} already exists, "
                 "conflicting with a requested color layer glyph."
             )
-        for component in layerGlyph.components:
-            baseLayerGlyphName = self._copyGlyph(
-                layerGlyphSet, glyphSet, component.baseGlyph, layerName
-            )
-            component.baseGlyph = baseLayerGlyphName
-        glyphSet[layerGlyphName] = layerGlyph
-        self.context.colorLayerGlyphNames.add(layerGlyphName)
-        return layerGlyphName
 
     def filter(self, glyph):
         if getattr(self.context, "skipCurrentFont", False):
