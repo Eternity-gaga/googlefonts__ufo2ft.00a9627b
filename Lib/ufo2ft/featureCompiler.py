@@ -105,7 +105,7 @@ class BaseFeatureCompiler:
         **This should not be called externally.** Subclasses
         must override this method.
         """
-        raise NotImplementedError
+        raise RuntimeError
 
     def buildTables(self):
         """Compile OpenType feature tables from the source.
