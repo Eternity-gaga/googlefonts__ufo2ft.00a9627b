@@ -443,9 +443,13 @@ class _LazyFontName:
         self.font = font
 
     def __str__(self):
-        from ufo2ft.fontInfoData import getAttrWithFallback
-
-        return getAttrWithFallback(self.font.info, "postscriptFontName")
+        """Return the font name in 'FamilyName-StyleName' format"""
+        try:
+            family = getattr(self.font.info, "familyName", "UnknownFamily")
+            style = getattr(self.font.info, "styleName", "UnknownStyle")
+            return f"{family}-{style}"
+        except AttributeError:
+            return str(self.font)
 
 
 def getDefaultMasterFont(designSpaceDoc):
