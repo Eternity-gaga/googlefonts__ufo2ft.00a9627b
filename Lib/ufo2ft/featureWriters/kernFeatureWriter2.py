@@ -321,8 +321,6 @@ class KernFeatureWriter(BaseFeatureWriter):
             # type. We then mark each kerning pair with these properties when
             # any of the glyphs involved in a pair intersects these groups.
             gsub = self.compileGSUB()
-            dirGlyphs = classifyGlyphs(unicodeScriptDirection, cmap, gsub)
-            directions = self._intersectPairs("directions", dirGlyphs)
             shouldSplit = "RTL" in directions
             if shouldSplit:
                 bidiGlyphs = classifyGlyphs(unicodeBidiType, cmap, gsub)
@@ -333,13 +331,6 @@ class KernFeatureWriter(BaseFeatureWriter):
         marks = self.context.gdefClasses.mark
         lookups = {}
         if shouldSplit:
-            # make one DFLT lookup with script-agnostic characters, and two
-            # LTR/RTL lookups excluding pairs from the opposite group.
-            # We drop kerning pairs with ambiguous direction: i.e. those containing
-            # glyphs from scripts with different overall horizontal direction, or
-            # glyphs with incompatible bidirectional type (e.g. arabic letters vs
-            # arabic numerals).
-            pairs = []
             for pair in self.context.kerning.pairs:
                 if ("RTL" in pair.directions and "LTR" in pair.directions) or (
                     "R" in pair.bidiTypes and "L" in pair.bidiTypes
@@ -365,9 +356,6 @@ class KernFeatureWriter(BaseFeatureWriter):
             else:
                 self._makeSplitDirectionKernLookups(lookups, pairs)
         else:
-            # only make a single (implicitly LTR) lookup including all base/base pairs
-            # and a single lookup including all base/mark pairs (if any)
-            pairs = self.context.kerning.pairs
             if self.options.ignoreMarks:
                 basePairs, markPairs = self._splitBaseAndMarkPairs(pairs, marks)
                 lookups["LTR"] = []
