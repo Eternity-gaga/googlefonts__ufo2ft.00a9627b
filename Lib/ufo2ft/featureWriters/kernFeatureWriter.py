@@ -277,20 +277,16 @@ class KernFeatureWriter(BaseFeatureWriter):
 
     def getKerningGroups(self):
         font = self.context.font
-        allGlyphs = self.context.glyphSet
         side1Groups = {}
         side2Groups = {}
         side1Membership = {}
         side2Membership = {}
         for name, members in font.groups.items():
-            # prune non-existent or skipped glyphs
-            members = {g for g in members if g in allGlyphs}
             if not members:
                 # skip empty groups
                 continue
             # skip groups without UFO3 public.kern{1,2} prefix
             if name.startswith(SIDE1_PREFIX):
-                side1Groups[name] = tuple(sorted(members))
                 name_truncated = name[len(SIDE1_PREFIX) :]
                 for member in members:
                     side1Membership[member] = name_truncated
@@ -300,7 +296,6 @@ class KernFeatureWriter(BaseFeatureWriter):
                 for member in members:
                     side2Membership[member] = name_truncated
         self.context.side1Membership = side1Membership
-        self.context.side2Membership = side2Membership
         return side1Groups, side2Groups
 
     def getKerningPairs(self, side1Classes, side2Classes):
