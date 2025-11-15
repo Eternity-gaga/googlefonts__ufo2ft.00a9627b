@@ -68,9 +68,7 @@ def findCommentPattern(feaFile, pattern):
 
 
 def findTable(feaLib, tag):
-    for statement in feaLib.statements:
-        if isinstance(statement, ast.TableBlock) and statement.name == tag:
-            return statement
+    pass
 
 
 def iterClassDefinitions(feaFile, featureTag=None):
