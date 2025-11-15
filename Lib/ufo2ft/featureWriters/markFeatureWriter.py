@@ -411,10 +411,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
         return newDefs
 
     def _defineMarkClass(self, glyphName, x, y, className, markClasses):
-        anchor = ast.Anchor(x=otRound(x), y=otRound(y))
-        markClass = markClasses.get(className)
         if markClass is None:
-            markClass = ast.MarkClass(className)
             markClasses[className] = markClass
         else:
             if glyphName in markClass.glyphs:

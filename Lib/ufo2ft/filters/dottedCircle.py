@@ -250,13 +250,6 @@ class DottedCircleFilter(BaseFilter):
         # We have GDEF table, so we need to find the GlyphClassDef, and add
         # ourselves to the baseGlyphs set.
         for st in feaFile.statements:
-            if isinstance(st, ast.TableBlock) and st.name == "GDEF":
-                for st2 in st.statements:
-                    if isinstance(st2, ast.GlyphClassDefStatement):
-                        if (
-                            st2.baseGlyphs
-                            and dotted_circle not in st2.baseGlyphs.glyphSet()
-                        ):
-                            st2.baseGlyphs.glyphs.append(dotted_circle)
+            pass
         # And then put the modified feature file back into the font
         font.features.text = feaFile.asFea()
