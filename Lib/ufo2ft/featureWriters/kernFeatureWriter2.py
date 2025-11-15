@@ -109,6 +109,17 @@ class KernFeatureWriter(BaseFeatureWriter):
     features = frozenset(["kern", "dist"])
     options = dict(ignoreMarks=True, quantization=1)
 
+    def _registerDistLookups(self, feature, lookups):
+        scripts = self.context.scriptGroups["dist"]
+        ltrLookups = lookups.get("LTR")
+        if ltrLookups:
+            for script, langs in scripts.get("LTR", []):
+                ast.addLookupReferences(feature, ltrLookups, script, langs)
+        rtlLookups = lookups.get("RTL")
+        if rtlLookups:
+            for script, langs in scripts.get("RTL", []):
+                ast.addLookupReferences(feature, rtlLookups, script, langs)
+
     def setContext(self, font, feaFile, compiler=None):
         ctx = super().setContext(font, feaFile, compiler=compiler)
         ctx.gdefClasses = self.getGDEFGlyphClasses()
@@ -118,199 +129,6 @@ class KernFeatureWriter(BaseFeatureWriter):
         ctx.scriptGroups = self._groupScriptsByTagAndDirection(feaScripts)
 
         return ctx
-
-    def shouldContinue(self):
-        if not self.context.kerning.pairs:
-            self.log.debug("No kerning data; skipped")
-            return False
-
-        if "dist" in self.context.todo and "dist" not in self.context.scriptGroups:
-            self.log.debug(
-                "No dist-enabled scripts defined in languagesystem "
-                "statements; dist feature will not be generated"
-            )
-            self.context.todo.remove("dist")
-
-        return super().shouldContinue()
-
-    def _write(self):
-        lookups = self._makeKerningLookups()
-        if not lookups:
-            self.log.debug("kerning lookups empty; skipped")
-            return False
-
-        features = self._makeFeatureBlocks(lookups)
-        if not features:
-            self.log.debug("kerning features empty; skipped")
-            return False
-
-        # extend feature file with the new generated statements
-        feaFile = self.context.feaFile
-
-        # first add the glyph class definitions
-        side1Classes = self.context.kerning.side1Classes
-        side2Classes = self.context.kerning.side2Classes
-        newClassDefs = []
-        for classes in (side1Classes, side2Classes):
-            newClassDefs.extend([c for _, c in sorted(classes.items())])
-
-        lookupGroups = []
-        for _, lookupGroup in sorted(lookups.items()):
-            lookupGroups.extend(lookupGroup)
-
-        self._insert(
-            feaFile=feaFile,
-            classDefs=newClassDefs,
-            lookups=lookupGroups,
-            features=[features[tag] for tag in ["kern", "dist"] if tag in features],
-        )
-        return True
-
-    @classmethod
-    def getKerningData(cls, font, feaFile=None, glyphSet=None):
-        side1Classes, side2Classes = cls.getKerningClasses(font, feaFile, glyphSet)
-        pairs = cls.getKerningPairs(font, side1Classes, side2Classes, glyphSet)
-        return SimpleNamespace(
-            side1Classes=side1Classes, side2Classes=side2Classes, pairs=pairs
-        )
-
-    @staticmethod
-    def getKerningGroups(font, glyphSet=None):
-        if glyphSet:
-            allGlyphs = set(glyphSet.keys())
-        else:
-            allGlyphs = set(font.keys())
-        side1Groups = {}
-        side2Groups = {}
-        for name, members in font.groups.items():
-            # prune non-existent or skipped glyphs
-            members = [g for g in members if g in allGlyphs]
-            if not members:
-                # skip empty groups
-                continue
-            # skip groups without UFO3 public.kern{1,2} prefix
-            if name.startswith(SIDE1_PREFIX):
-                side1Groups[name] = members
-            elif name.startswith(SIDE2_PREFIX):
-                side2Groups[name] = members
-        return side1Groups, side2Groups
-
-    @classmethod
-    def getKerningClasses(cls, font, feaFile=None, glyphSet=None):
-        side1Groups, side2Groups = cls.getKerningGroups(font, glyphSet)
-        side1Classes = ast.makeGlyphClassDefinitions(
-            side1Groups, feaFile, stripPrefix="public."
-        )
-        side2Classes = ast.makeGlyphClassDefinitions(
-            side2Groups, feaFile, stripPrefix="public."
-        )
-        return side1Classes, side2Classes
-
-    @staticmethod
-    def getKerningPairs(font, side1Classes, side2Classes, glyphSet=None):
-        if glyphSet:
-            allGlyphs = set(glyphSet.keys())
-        else:
-            allGlyphs = set(font.keys())
-        kerning = font.kerning
-
-        pairsByFlags = {}
-        for side1, side2 in kerning:
-            # filter out pairs that reference missing groups or glyphs
-            if side1 not in side1Classes and side1 not in allGlyphs:
-                continue
-            if side2 not in side2Classes and side2 not in allGlyphs:
-                continue
-            flags = (side1 in side1Classes, side2 in side2Classes)
-            pairsByFlags.setdefault(flags, set()).add((side1, side2))
-
-        result = []
-        for flags, pairs in sorted(pairsByFlags.items()):
-            for side1, side2 in sorted(pairs):
-                value = kerning[side1, side2]
-                if all(flags) and value == 0:
-                    # ignore zero-valued class kern pairs
-                    continue
-                firstIsClass, secondIsClass = flags
-                if firstIsClass:
-                    side1 = side1Classes[side1]
-                if secondIsClass:
-                    side2 = side2Classes[side2]
-                result.append(KerningPair(side1, side2, value))
-        return result
-
-    def _intersectPairs(self, attribute, glyphSets):
-        allKeys = set()
-        for pair in self.context.kerning.pairs:
-            for key, glyphs in glyphSets.items():
-                if not pair.glyphs.isdisjoint(glyphs):
-                    getattr(pair, attribute).add(key)
-                    allKeys.add(key)
-        return allKeys
-
-    @staticmethod
-    def _groupScriptsByTagAndDirection(feaScripts):
-        # Read scripts/languages defined in feaFile's 'languagesystem'
-        # statements and group them by the feature tag (kern or dist)
-        # they are associated with, and the global script's horizontal
-        # direction (DFLT is excluded)
-        scriptGroups = {}
-        for scriptCode, scriptLangSys in feaScripts.items():
-            if scriptCode:
-                direction = unicodedata.script_horizontal_direction(scriptCode, "LTR")
-            else:
-                direction = "LTR"
-            if scriptCode in DIST_ENABLED_SCRIPTS:
-                tag = "dist"
-            else:
-                tag = "kern"
-            scriptGroups.setdefault(tag, {}).setdefault(direction, []).extend(
-                scriptLangSys
-            )
-        return scriptGroups
-
-    @staticmethod
-    def _makePairPosRule(pair, rtl=False, quantization=1):
-        enumerated = pair.firstIsClass ^ pair.secondIsClass
-        value = quantize(pair.value, quantization)
-        if rtl and "L" in pair.bidiTypes:
-            # numbers are always shaped LTR even in RTL scripts
-            rtl = False
-        valuerecord = ast.ValueRecord(
-            xPlacement=value if rtl else None,
-            yPlacement=0 if rtl else None,
-            xAdvance=value,
-            yAdvance=0 if rtl else None,
-        )
-        return ast.PairPosStatement(
-            glyphs1=pair.side1,
-            valuerecord1=valuerecord,
-            glyphs2=pair.side2,
-            valuerecord2=None,
-            enumerated=enumerated,
-        )
-
-    def _makeKerningLookup(
-        self, name, pairs, exclude=None, rtl=False, ignoreMarks=True
-    ):
-        assert pairs
-        rules = []
-        for pair in pairs:
-            if exclude is not None and exclude(pair):
-                self.log.debug("pair excluded from '%s' lookup: %r", name, pair)
-                continue
-            rules.append(
-                self._makePairPosRule(
-                    pair, rtl=rtl, quantization=self.options.quantization
-                )
-            )
-
-        if rules:
-            lookup = ast.LookupBlock(name)
-            if ignoreMarks and self.options.ignoreMarks:
-                lookup.statements.append(ast.makeLookupFlag("IgnoreMarks"))
-            lookup.statements.extend(rules)
-            return lookup
 
     def _makeKerningLookups(self):
         cmap = self.makeUnicodeToGlyphNameMapping()
@@ -385,64 +203,30 @@ class KernFeatureWriter(BaseFeatureWriter):
                 lookups["LTR"] = [self._makeKerningLookup("kern_ltr", pairs)]
         return lookups
 
-    def _splitBaseAndMarkPairs(self, pairs, marks):
-        basePairs, markPairs = [], []
-        if marks:
-            for pair in pairs:
-                if any(glyph in marks for glyph in pair.glyphs):
-                    markPairs.append(pair)
-                else:
-                    basePairs.append(pair)
-        else:
-            basePairs[:] = pairs
-        return basePairs, markPairs
+    def shouldContinue(self):
+        if not self.context.kerning.pairs:
+            self.log.debug("No kerning data; skipped")
+            return False
 
-    def _makeSplitDirectionKernLookups(
-        self, lookups, pairs, ignoreMarks=True, suffix=""
-    ):
-        dfltKern = self._makeKerningLookup(
-            "kern_dflt" + suffix,
-            pairs,
-            exclude=(lambda pair: {"LTR", "RTL"}.intersection(pair.directions)),
-            rtl=False,
-            ignoreMarks=ignoreMarks,
+        if "dist" in self.context.todo and "dist" not in self.context.scriptGroups:
+            self.log.debug(
+                "No dist-enabled scripts defined in languagesystem "
+                "statements; dist feature will not be generated"
+            )
+            self.context.todo.remove("dist")
+
+        return super().shouldContinue()
+
+    @classmethod
+    def getKerningClasses(cls, font, feaFile=None, glyphSet=None):
+        side1Groups, side2Groups = cls.getKerningGroups(font, glyphSet)
+        side1Classes = ast.makeGlyphClassDefinitions(
+            side1Groups, feaFile, stripPrefix="public."
         )
-        if dfltKern:
-            lookups.setdefault("DFLT", []).append(dfltKern)
-
-        ltrKern = self._makeKerningLookup(
-            "kern_ltr" + suffix,
-            pairs,
-            exclude=(lambda pair: not pair.directions or "RTL" in pair.directions),
-            rtl=False,
-            ignoreMarks=ignoreMarks,
+        side2Classes = ast.makeGlyphClassDefinitions(
+            side2Groups, feaFile, stripPrefix="public."
         )
-        if ltrKern:
-            lookups.setdefault("LTR", []).append(ltrKern)
-
-        rtlKern = self._makeKerningLookup(
-            "kern_rtl" + suffix,
-            pairs,
-            exclude=(lambda pair: not pair.directions or "LTR" in pair.directions),
-            rtl=True,
-            ignoreMarks=ignoreMarks,
-        )
-        if rtlKern:
-            lookups.setdefault("RTL", []).append(rtlKern)
-
-    def _makeFeatureBlocks(self, lookups):
-        features = {}
-        if "kern" in self.context.todo:
-            kern = ast.FeatureBlock("kern")
-            self._registerKernLookups(kern, lookups)
-            if kern.statements:
-                features["kern"] = kern
-        if "dist" in self.context.todo:
-            dist = ast.FeatureBlock("dist")
-            self._registerDistLookups(dist, lookups)
-            if dist.statements:
-                features["dist"] = dist
-        return features
+        return side1Classes, side2Classes
 
     def _registerKernLookups(self, feature, lookups):
         if "DFLT" in lookups:
@@ -495,13 +279,229 @@ class KernFeatureWriter(BaseFeatureWriter):
                 for script, langs in rtlScripts:
                     ast.addLookupReferences(feature, rtlLookups, script, langs)
 
-    def _registerDistLookups(self, feature, lookups):
-        scripts = self.context.scriptGroups["dist"]
-        ltrLookups = lookups.get("LTR")
-        if ltrLookups:
-            for script, langs in scripts.get("LTR", []):
-                ast.addLookupReferences(feature, ltrLookups, script, langs)
-        rtlLookups = lookups.get("RTL")
-        if rtlLookups:
-            for script, langs in scripts.get("RTL", []):
-                ast.addLookupReferences(feature, rtlLookups, script, langs)
+    def _write(self):
+        lookups = self._makeKerningLookups()
+        if not lookups:
+            self.log.debug("kerning lookups empty; skipped")
+            return False
+
+        features = self._makeFeatureBlocks(lookups)
+        if not features:
+            self.log.debug("kerning features empty; skipped")
+            return False
+
+        # extend feature file with the new generated statements
+        feaFile = self.context.feaFile
+
+        # first add the glyph class definitions
+        side1Classes = self.context.kerning.side1Classes
+        side2Classes = self.context.kerning.side2Classes
+        newClassDefs = []
+        for classes in (side1Classes, side2Classes):
+            newClassDefs.extend([c for _, c in sorted(classes.items())])
+
+        lookupGroups = []
+        for _, lookupGroup in sorted(lookups.items()):
+            lookupGroups.extend(lookupGroup)
+
+        self._insert(
+            feaFile=feaFile,
+            classDefs=newClassDefs,
+            lookups=lookupGroups,
+            features=[features[tag] for tag in ["kern", "dist"] if tag in features],
+        )
+        return True
+
+    @staticmethod
+    def getKerningGroups(font, glyphSet=None):
+        if glyphSet:
+            allGlyphs = set(glyphSet.keys())
+        else:
+            allGlyphs = set(font.keys())
+        side1Groups = {}
+        side2Groups = {}
+        for name, members in font.groups.items():
+            # prune non-existent or skipped glyphs
+            members = [g for g in members if g in allGlyphs]
+            if not members:
+                # skip empty groups
+                continue
+            # skip groups without UFO3 public.kern{1,2} prefix
+            if name.startswith(SIDE1_PREFIX):
+                side1Groups[name] = members
+            elif name.startswith(SIDE2_PREFIX):
+                side2Groups[name] = members
+        return side1Groups, side2Groups
+
+    @classmethod
+    def getKerningData(cls, font, feaFile=None, glyphSet=None):
+        side1Classes, side2Classes = cls.getKerningClasses(font, feaFile, glyphSet)
+        pairs = cls.getKerningPairs(font, side1Classes, side2Classes, glyphSet)
+        return SimpleNamespace(
+            side1Classes=side1Classes, side2Classes=side2Classes, pairs=pairs
+        )
+
+    def _makeKerningLookup(
+        self, name, pairs, exclude=None, rtl=False, ignoreMarks=True
+    ):
+        assert pairs
+        rules = []
+        for pair in pairs:
+            if exclude is not None and exclude(pair):
+                self.log.debug("pair excluded from '%s' lookup: %r", name, pair)
+                continue
+            rules.append(
+                self._makePairPosRule(
+                    pair, rtl=rtl, quantization=self.options.quantization
+                )
+            )
+
+        if rules:
+            lookup = ast.LookupBlock(name)
+            if ignoreMarks and self.options.ignoreMarks:
+                lookup.statements.append(ast.makeLookupFlag("IgnoreMarks"))
+            lookup.statements.extend(rules)
+            return lookup
+
+    @staticmethod
+    def getKerningPairs(font, side1Classes, side2Classes, glyphSet=None):
+        if glyphSet:
+            allGlyphs = set(glyphSet.keys())
+        else:
+            allGlyphs = set(font.keys())
+        kerning = font.kerning
+
+        pairsByFlags = {}
+        for side1, side2 in kerning:
+            # filter out pairs that reference missing groups or glyphs
+            if side1 not in side1Classes and side1 not in allGlyphs:
+                continue
+            if side2 not in side2Classes and side2 not in allGlyphs:
+                continue
+            flags = (side1 in side1Classes, side2 in side2Classes)
+            pairsByFlags.setdefault(flags, set()).add((side1, side2))
+
+        result = []
+        for flags, pairs in sorted(pairsByFlags.items()):
+            for side1, side2 in sorted(pairs):
+                value = kerning[side1, side2]
+                if all(flags) and value == 0:
+                    # ignore zero-valued class kern pairs
+                    continue
+                firstIsClass, secondIsClass = flags
+                if firstIsClass:
+                    side1 = side1Classes[side1]
+                if secondIsClass:
+                    side2 = side2Classes[side2]
+                result.append(KerningPair(side1, side2, value))
+        return result
+
+    def _makeFeatureBlocks(self, lookups):
+        features = {}
+        if "kern" in self.context.todo:
+            kern = ast.FeatureBlock("kern")
+            self._registerKernLookups(kern, lookups)
+            if kern.statements:
+                features["kern"] = kern
+        if "dist" in self.context.todo:
+            dist = ast.FeatureBlock("dist")
+            self._registerDistLookups(dist, lookups)
+            if dist.statements:
+                features["dist"] = dist
+        return features
+
+    @staticmethod
+    def _makePairPosRule(pair, rtl=False, quantization=1):
+        enumerated = pair.firstIsClass ^ pair.secondIsClass
+        value = quantize(pair.value, quantization)
+        if rtl and "L" in pair.bidiTypes:
+            # numbers are always shaped LTR even in RTL scripts
+            rtl = False
+        valuerecord = ast.ValueRecord(
+            xPlacement=value if rtl else None,
+            yPlacement=0 if rtl else None,
+            xAdvance=value,
+            yAdvance=0 if rtl else None,
+        )
+        return ast.PairPosStatement(
+            glyphs1=pair.side1,
+            valuerecord1=valuerecord,
+            glyphs2=pair.side2,
+            valuerecord2=None,
+            enumerated=enumerated,
+        )
+
+    def _intersectPairs(self, attribute, glyphSets):
+        allKeys = set()
+        for pair in self.context.kerning.pairs:
+            for key, glyphs in glyphSets.items():
+                if not pair.glyphs.isdisjoint(glyphs):
+                    getattr(pair, attribute).add(key)
+                    allKeys.add(key)
+        return allKeys
+
+    @staticmethod
+    def _groupScriptsByTagAndDirection(feaScripts):
+        # Read scripts/languages defined in feaFile's 'languagesystem'
+        # statements and group them by the feature tag (kern or dist)
+        # they are associated with, and the global script's horizontal
+        # direction (DFLT is excluded)
+        scriptGroups = {}
+        for scriptCode, scriptLangSys in feaScripts.items():
+            if scriptCode:
+                direction = unicodedata.script_horizontal_direction(scriptCode, "LTR")
+            else:
+                direction = "LTR"
+            if scriptCode in DIST_ENABLED_SCRIPTS:
+                tag = "dist"
+            else:
+                tag = "kern"
+            scriptGroups.setdefault(tag, {}).setdefault(direction, []).extend(
+                scriptLangSys
+            )
+        return scriptGroups
+
+    def _splitBaseAndMarkPairs(self, pairs, marks):
+        basePairs, markPairs = [], []
+        if marks:
+            for pair in pairs:
+                if any(glyph in marks for glyph in pair.glyphs):
+                    markPairs.append(pair)
+                else:
+                    basePairs.append(pair)
+        else:
+            basePairs[:] = pairs
+        return basePairs, markPairs
+
+    def _makeSplitDirectionKernLookups(
+        self, lookups, pairs, ignoreMarks=True, suffix=""
+    ):
+        dfltKern = self._makeKerningLookup(
+            "kern_dflt" + suffix,
+            pairs,
+            exclude=(lambda pair: {"LTR", "RTL"}.intersection(pair.directions)),
+            rtl=False,
+            ignoreMarks=ignoreMarks,
+        )
+        if dfltKern:
+            lookups.setdefault("DFLT", []).append(dfltKern)
+
+        ltrKern = self._makeKerningLookup(
+            "kern_ltr" + suffix,
+            pairs,
+            exclude=(lambda pair: not pair.directions or "RTL" in pair.directions),
+            rtl=False,
+            ignoreMarks=ignoreMarks,
+        )
+        if ltrKern:
+            lookups.setdefault("LTR", []).append(ltrKern)
+
+        rtlKern = self._makeKerningLookup(
+            "kern_rtl" + suffix,
+            pairs,
+            exclude=(lambda pair: not pair.directions or "LTR" in pair.directions),
+            rtl=True,
+            ignoreMarks=ignoreMarks,
+        )
+        if rtlKern:
+            lookups.setdefault("RTL", []).append(rtlKern)
