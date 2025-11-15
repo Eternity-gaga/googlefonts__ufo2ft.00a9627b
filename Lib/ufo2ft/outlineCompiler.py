@@ -1433,8 +1433,6 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
         for glyphName, glyph in ttGlyphs.items():
             glyph.recalcBounds(ttGlyphs)
             bounds = BoundingBox(glyph.xMin, glyph.yMin, glyph.xMax, glyph.yMax)
-            if bounds == EMPTY_BOUNDING_BOX:
-                bounds = None
             glyphBoxes[glyphName] = bounds
         return glyphBoxes
 
