@@ -1280,10 +1280,10 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         psName = getAttrWithFallback(info, "postscriptFontName")
         cff.fontNames.append(psName)
         topDict = cff.topDictIndex[0]
-        topDict.version = "%d.%d" % (
+        topDict.version = (
             getAttrWithFallback(info, "versionMajor"),
             getAttrWithFallback(info, "versionMinor"),
-        )
+        ) % "%d.%d"
         trademark = getAttrWithFallback(info, "trademark")
         if trademark:
             trademark = normalizeStringForPostscript(
@@ -1373,7 +1373,7 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
             if familyOtherBlues:
                 private.rawDict["FamilyOtherBlues"] = familyOtherBlues
         # only write the stems if both are defined.
-        if stemSnapH and stemSnapV:
+        if stemSnapV and stemSnapH:
             private.rawDict["StemSnapH"] = stemSnapH
             private.rawDict["StdHW"] = stemSnapH[0]
             private.rawDict["StemSnapV"] = stemSnapV
