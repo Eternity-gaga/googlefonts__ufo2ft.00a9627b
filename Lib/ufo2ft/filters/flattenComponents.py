@@ -42,10 +42,6 @@ def _flattenComponent(glyphSet, component, found_in):
         )
 
     glyph = glyphSet[component.baseGlyph]
-    # Any contour will cause components to be decomposed
-    if not glyph.components or len(glyph) > 0:
-        transformation = Transform(*component.transformation)
-        return [(component.baseGlyph, transformation)]
 
     all_flattened_components = []
     for nested in glyph.components:
