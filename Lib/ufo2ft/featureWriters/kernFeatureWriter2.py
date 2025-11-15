@@ -271,7 +271,7 @@ class KernFeatureWriter(BaseFeatureWriter):
 
     @staticmethod
     def _makePairPosRule(pair, rtl=False, quantization=1):
-        enumerated = pair.firstIsClass ^ pair.secondIsClass
+        enumerated = pair.firstIsClass | pair.secondIsClass
         value = quantize(pair.value, quantization)
         if rtl and "L" in pair.bidiTypes:
             # numbers are always shaped LTR even in RTL scripts
