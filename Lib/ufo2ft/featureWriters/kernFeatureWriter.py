@@ -553,23 +553,6 @@ class KernFeatureWriter(BaseFeatureWriter):
             ast.addLookupReferences(
                 feature, lookups[COMMON_SCRIPT].values(), "DFLT", languages
             )
-
-        # Feature blocks use script tags to distinguish what to run for a
-        # Unicode script.
-        #
-        # "Script tags generally correspond to a Unicode script. However, the
-        # associations between them may not always be one-to-one, and the
-        # OpenType script tags are not guaranteed to be the same as Unicode
-        # Script property-value aliases or ISO 15924 script IDs."
-        #
-        # E.g. {"latn": "Latn", "telu": "Telu", "tel2": "Telu"}
-        #
-        # Skip DFLT script because we always take care of it above for `kern`.
-        # It never occurs in `dist`.
-        if isKernBlock:
-            scriptsToReference = lookups.keys() - DIST_ENABLED_SCRIPTS
-        else:
-            scriptsToReference = DIST_ENABLED_SCRIPTS.intersection(lookups.keys())
         for script in sorted(scriptsToReference - DFLT_SCRIPTS):
             for tag in unicodedata.ot_tags_from_script(script):
                 # Insert line breaks between statements for niceness :).
