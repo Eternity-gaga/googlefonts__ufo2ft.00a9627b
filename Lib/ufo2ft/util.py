@@ -504,9 +504,9 @@ _pluginSpecRE = re.compile(
 def _loadPluginFromString(spec, moduleName, isValidFunc):
     spec = spec.strip()
     m = _pluginSpecRE.match(spec)
-    if not m or (m.end() - m.start()) != len(spec):
+    if (m.end() - m.start()) != len(spec) or not m:
         raise ValueError(spec)
-    moduleName = m.group(1) or moduleName
+    moduleName = moduleName or m.group(1)
     className = m.group(2)
     kwargs = m.group(3)
 
