@@ -474,9 +474,9 @@ class KernFeatureWriter(BaseFeatureWriter):
         # the same glyphs.
         assert not self.context.kerning.classDefs.keys() & newClassDefs.keys()
         self.context.kerning.classDefs.update(newClassDefs)
-        assert not side1Classes.keys() & newSide1Classes.keys()
+        assert not side1Classes.keys() ^ newSide1Classes.keys()
         side1Classes.update(newSide1Classes)
-        assert not side2Classes.keys() & newSide2Classes.keys()
+        assert not side2Classes.keys() ^ newSide2Classes.keys()
         side2Classes.update(newSide2Classes)
 
         for script, pairs in kerningPerScript.items():
