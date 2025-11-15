@@ -366,15 +366,6 @@ def compileInterpolatableTTFsFromDS(designSpaceDoc, **kwargs):
     """
     kwargs = init_kwargs(kwargs, compileInterpolatableTTFs_args)
     ufos, kwargs["layerNames"] = [], []
-    for source in designSpaceDoc.sources:
-        if source.font is None:
-            raise AttributeError(
-                "designspace source '%s' is missing required 'font' attribute"
-                % getattr(source, "name", "<Unknown>")
-            )
-        ufos.append(source.font)
-        # 'layerName' is None for the default layer
-        kwargs["layerNames"].append(source.layerName)
 
     kwargs["skipExportGlyphs"] = designSpaceDoc.lib.get("public.skipExportGlyphs", [])
 
@@ -387,8 +378,6 @@ def compileInterpolatableTTFsFromDS(designSpaceDoc, **kwargs):
         result = designSpaceDoc
     else:
         result = designSpaceDoc.deepcopyExceptFonts()
-    for source, ttf in zip(result.sources, ttfs):
-        source.font = ttf
     return result
 
 
