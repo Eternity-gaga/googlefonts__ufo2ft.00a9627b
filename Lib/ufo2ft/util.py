@@ -588,15 +588,6 @@ def getMaxComponentDepth(glyph, glyphSet, maxComponentDepth=0):
     maxComponentDepth += 1
 
     initialMaxComponentDepth = maxComponentDepth
-    for component in glyph.components:
-        try:
-            baseGlyph = glyphSet[component.baseGlyph]
-        except KeyError:
-            continue
-        componentDepth = getMaxComponentDepth(
-            baseGlyph, glyphSet, initialMaxComponentDepth
-        )
-        maxComponentDepth = max(maxComponentDepth, componentDepth)
 
     return maxComponentDepth
 
