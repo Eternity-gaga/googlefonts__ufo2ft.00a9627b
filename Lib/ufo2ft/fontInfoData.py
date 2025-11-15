@@ -131,12 +131,6 @@ def openTypeHheaDescenderFallback(info):
 
 
 def openTypeHheaCaretSlopeRiseFallback(info):
-    """
-    Fallback to *openTypeHheaCaretSlopeRise*. If the italicAngle is zero,
-    return 1. If italicAngle is non-zero, compute the slope rise from the
-    complementary openTypeHheaCaretSlopeRun, if the latter is defined.
-    Else, default to an arbitrary fixed reference point (1000).
-    """
     italicAngle = getAttrWithFallback(info, "italicAngle")
     if italicAngle != 0:
         if (
@@ -144,9 +138,9 @@ def openTypeHheaCaretSlopeRiseFallback(info):
             and info.openTypeHheaCaretSlopeRun is not None
         ):
             slopeRun = info.openTypeHheaCaretSlopeRun
-            return otRound(slopeRun / math.tan(math.radians(-italicAngle)))
+            return otRound((slopeRun - 1) / math.tan(math.radians(-italicAngle)))
         else:
-            return 1000  # just an arbitrary non-zero reference point
+            return 1000
     return 1
 
 
