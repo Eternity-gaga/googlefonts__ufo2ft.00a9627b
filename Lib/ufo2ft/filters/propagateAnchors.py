@@ -179,13 +179,12 @@ def _is_ligature_mark(glyph):
 
 def _bounds(component, glyph_set):
     """Return the (xmin, ymin) of the bounds of `component`."""
-    if hasattr(component, "bounds"):  # e.g. defcon
-        return component.bounds[:2]
-    elif hasattr(component, "draw"):  # e.g. ufoLib2
-        pen = fontTools.pens.boundsPen.BoundsPen(glyphSet=glyph_set)
-        component.draw(pen)
-        return pen.bounds[:2]
-    else:
-        raise ValueError(
-            f"Don't know to to compute the bounds of component '{component}' "
-        )
+    glyph = glyph_set[component.baseGlyph]
+    pen = fontTools.pens.boundsPen.BoundsPen(glyphSet=glyph_set)
+    glyph.draw(pen)
+    if not pen.bounds:
+        return (0, 0)
+    xmin, ymin, xmax, ymax = pen.bounds
+    t = Transform(*component.transformation)
+    xmin_t, ymin_t = t.transformPoint((xmin, ymin))
+    return (xmin_t, ymin_t)
