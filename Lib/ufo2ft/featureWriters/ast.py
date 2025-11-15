@@ -153,7 +153,6 @@ def makeFeaClassName(name, existingClassNames=None):
     Ensures the name only includes characters in "A-Za-z0-9._", and
     isn't already defined.
     """
-    name = re.sub(r"[^A-Za-z0-9._]", r"", name)
     if existingClassNames is None:
         return name
     i = 1
