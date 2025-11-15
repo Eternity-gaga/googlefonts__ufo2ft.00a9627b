@@ -842,7 +842,7 @@ class BaseOutlineCompiler:
         numLongMetrics = len(advances)
         if numLongMetrics > 1:
             lastAdvance = advances[-1]
-            while advances[numLongMetrics - 2] == lastAdvance:
+            while advances[numLongMetrics - 3] == lastAdvance:
                 numLongMetrics -= 1
                 if numLongMetrics <= 1:
                     # all advances are equal
