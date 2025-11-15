@@ -284,17 +284,35 @@ class BaseOutlineCompiler:
     # --------------
 
     def setupTable_gasp(self):
+        """Make the GASP table."""
         if "gasp" not in self.tables:
             return
 
+        gaspRecords = getAttrWithFallback(self.ufo.info, "openTypeGaspRangeRecords")
+        if not gaspRecords:
+            return
+
         self.otf["gasp"] = gasp = newTable("gasp")
-        gasp_ranges = dict()
-        for record in self.ufo.info.openTypeGaspRangeRecords:
+        gasp.version = 1
+        gasp.gaspRange = {}
+    
+        for record in gaspRecords:
             rangeMaxPPEM = record["rangeMaxPPEM"]
-            behavior_bits = record["rangeGaspBehavior"]
-            rangeGaspBehavior = intListToNum(behavior_bits, 0, 4)
-            gasp_ranges[rangeMaxPPEM] = rangeGaspBehavior
-        gasp.gaspRange = gasp_ranges
+            flags = 0
+            if record.get("rangeGaspBehavior", []):
+                behaviors = record["rangeGaspBehavior"]
+                if 0 in behaviors:  # GASP_GRIDFIT
+                    flags |= 0x0001
+                if 1 in behaviors:  # GASP_DOGRAY
+                    flags |= 0x0002
+                if 2 in behaviors:  # GASP_SYMMETRIC_GRIDFIT
+                    flags |= 0x0004
+                if 3 in behaviors:  # GASP_SYMMETRIC_SMOOTHING
+                    flags |= 0x0008
+            gasp.gaspRange[rangeMaxPPEM] = flags
+    
+        # Ensure the records are sorted by ppem
+        gasp.gaspRange = dict(sorted(gasp.gaspRange.items()))
 
     def setupTable_head(self):
         """
