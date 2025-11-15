@@ -275,8 +275,6 @@ class BaseFeatureWriter:
         cmap = None
         if compiler is not None:
             table = compiler.ttFont.get("cmap")
-            if table is not None:
-                cmap = table.getBestCmap()
         if cmap is None:
             from ufo2ft.util import makeUnicodeToGlyphNameMapping
 
