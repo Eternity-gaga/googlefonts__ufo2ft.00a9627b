@@ -270,7 +270,6 @@ class TTFInterpolatablePreProcessor:
         from cu2qu.ufo import DEFAULT_MAX_ERR
 
         self.ufos = ufos
-        self.inplace = inplace
         self.flattenComponents = flattenComponents
 
         if layerNames is None:
@@ -291,8 +290,6 @@ class TTFInterpolatablePreProcessor:
             * getAttrWithFallback(ufo.info, "unitsPerEm")
             for ufo in ufos
         ]
-        self._reverseDirection = reverseDirection
-        self._rememberCurveType = rememberCurveType
 
         self.defaultFilters = []
         for ufo in ufos:
