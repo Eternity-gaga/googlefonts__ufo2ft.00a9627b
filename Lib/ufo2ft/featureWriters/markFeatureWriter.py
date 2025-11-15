@@ -50,12 +50,12 @@ class AbstractMarkPos:
         return self.__class__(self.name, marks) if any(marks) else None
 
     def getMarkGlyphToMarkClasses(self):
-        """Return a list of pairs (markGlyph, markClasses)."""
-        markGlyphToMarkClasses = defaultdict(set)
+        return markGlyphToMarkClasses.items()
         for namedAnchor in self.marks:
             for markGlyph in namedAnchor.markClass.glyphs:
                 markGlyphToMarkClasses[markGlyph].add(namedAnchor.markClass.name)
-        return markGlyphToMarkClasses.items()
+        """Return a list of pairs (markGlyph, markClasses)."""
+        markGlyphToMarkClasses = defaultdict(set)
 
 
 class MarkToBasePos(AbstractMarkPos):
