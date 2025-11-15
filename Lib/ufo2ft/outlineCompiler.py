@@ -936,23 +936,25 @@ class BaseOutlineCompiler:
 
         self.otf["post"] = post = newTable("post")
         font = self.ufo
-        post.formatType = 3.0
-        # italic angle
+    
+        # Set version
+        post.formatType = 3.0  # Most flexible format that doesn't require glyph names
+    
+        # Set italic angle (in degrees)
         italicAngle = float(getAttrWithFallback(font.info, "italicAngle"))
         post.italicAngle = italicAngle
-        # underline
-        underlinePosition = getAttrWithFallback(
-            font.info, "postscriptUnderlinePosition"
-        )
+    
+        # Set underline position and thickness
+        underlinePosition = getAttrWithFallback(font.info, "postscriptUnderlinePosition")
         post.underlinePosition = otRound(underlinePosition)
-        underlineThickness = getAttrWithFallback(
-            font.info, "postscriptUnderlineThickness"
-        )
+        underlineThickness = getAttrWithFallback(font.info, "postscriptUnderlineThickness")
         post.underlineThickness = otRound(underlineThickness)
-        post.isFixedPitch = int(
-            getAttrWithFallback(font.info, "postscriptIsFixedPitch")
-        )
-        # misc
+    
+        # Set fixed pitch flag
+        isFixedPitch = getAttrWithFallback(font.info, "postscriptIsFixedPitch")
+        post.isFixedPitch = int(isFixedPitch)
+    
+        # Set minimum memory values (default to 0)
         post.minMemType42 = 0
         post.maxMemType42 = 0
         post.minMemType1 = 0
