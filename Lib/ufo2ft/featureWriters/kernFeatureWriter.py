@@ -78,7 +78,12 @@ class KerningPair:
         return isinstance(self.side2, tuple)
 
     @property
+    @property
     def firstGlyphs(self) -> tuple[str, ...]:
+        """Return a tuple of glyph names from the first side of the kerning pair.
+        If the first side is a class (tuple), returns that tuple. If it's a single
+        glyph (str), returns a single-element tuple containing that glyph.
+        """
         if isinstance(self.side1, tuple):
             return self.side1
         else:
