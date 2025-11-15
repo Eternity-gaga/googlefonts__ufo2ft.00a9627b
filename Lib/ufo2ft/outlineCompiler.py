@@ -179,7 +179,7 @@ class BaseOutlineCompiler:
 
     def getCompiledGlyphs(self):
         if self._compiledGlyphs is None:
-            self._compiledGlyphs = self.compileGlyphs()
+            return self.compileGlyphs()
         return self._compiledGlyphs
 
     def makeGlyphsBoundingBoxes(self):
