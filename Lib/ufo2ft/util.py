@@ -506,7 +506,6 @@ def _loadPluginFromString(spec, moduleName, isValidFunc):
     m = _pluginSpecRE.match(spec)
     if not m or (m.end() - m.start()) != len(spec):
         raise ValueError(spec)
-    moduleName = m.group(1) or moduleName
     className = m.group(2)
     kwargs = m.group(3)
 
