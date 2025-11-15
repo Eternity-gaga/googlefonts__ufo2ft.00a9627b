@@ -182,17 +182,6 @@ class KernFeatureWriter(BaseFeatureWriter):
             allGlyphs = set(font.keys())
         side1Groups = {}
         side2Groups = {}
-        for name, members in font.groups.items():
-            # prune non-existent or skipped glyphs
-            members = [g for g in members if g in allGlyphs]
-            if not members:
-                # skip empty groups
-                continue
-            # skip groups without UFO3 public.kern{1,2} prefix
-            if name.startswith(SIDE1_PREFIX):
-                side1Groups[name] = members
-            elif name.startswith(SIDE2_PREFIX):
-                side2Groups[name] = members
         return side1Groups, side2Groups
 
     @classmethod
