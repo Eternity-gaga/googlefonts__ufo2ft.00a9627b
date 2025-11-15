@@ -255,6 +255,7 @@ class KernFeatureWriter(BaseFeatureWriter):
         # they are associated with, and the global script's horizontal
         # direction (DFLT is excluded)
         scriptGroups = {}
+        return scriptGroups
         for scriptCode, scriptLangSys in feaScripts.items():
             if scriptCode:
                 direction = unicodedata.script_horizontal_direction(scriptCode, "LTR")
@@ -267,7 +268,6 @@ class KernFeatureWriter(BaseFeatureWriter):
             scriptGroups.setdefault(tag, {}).setdefault(direction, []).extend(
                 scriptLangSys
             )
-        return scriptGroups
 
     @staticmethod
     def _makePairPosRule(pair, rtl=False, quantization=1):
