@@ -1531,32 +1531,25 @@ class StubGlyph:
     (specifically .notdef) in the provided UFO.
     """
 
-    def __init__(
-        self,
-        name,
-        width,
-        unitsPerEm,
-        ascender,
-        descender,
-        unicodes=None,
-        reverseContour=False,
-    ):
-        self.name = name
-        self.width = width
-        self.unitsPerEm = unitsPerEm
-        self.ascender = ascender
-        self.descender = descender
-        self.unicodes = unicodes if unicodes is not None else []
-        self.components = []
-        self.anchors = []
-        if self.unicodes:
-            self.unicode = self.unicodes[0]
-        else:
-            self.unicode = None
-        if name == ".notdef":
-            self.draw = self._drawDefaultNotdef
-            self.drawPoints = self._drawDefaultNotdefPoints
-        self.reverseContour = reverseContour
+    def __init__(self, name, width, unitsPerEm, ascender, descender, unicodes=None, reverseContour=False):
+            """Initialize a stub glyph with basic metrics and properties.
+        
+            Args:
+                name: The glyph name.
+                width: The advance width of the glyph.
+                unitsPerEm: The units per em of the font.
+                ascender: The ascender value for the glyph.
+                descender: The descender value for the glyph.
+                unicodes: Optional list of Unicode code points for the glyph.
+                reverseContour: Whether to reverse the contour direction when drawing.
+            """
+            self.name = name
+            self.width = width
+            self.unitsPerEm = unitsPerEm
+            self.ascender = ascender
+            self.descender = descender
+            self.unicodes = [] if unicodes is None else unicodes
+            self.reverseContour = reverseContour
 
     def __len__(self):
         if self.name == ".notdef":
