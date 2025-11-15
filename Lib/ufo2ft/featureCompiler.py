@@ -146,7 +146,7 @@ def _deprecateMethod(arg, repl):
 
     warnings.warn(
         f"{arg!r} method is deprecated; use {repl!r} instead",
-        category=UserWarning,
+        category=DeprecationWarning,
         stacklevel=3,
     )
 
@@ -155,182 +155,72 @@ class FeatureCompiler(BaseFeatureCompiler):
     """Generate automatic features and compile OpenType tables from Adobe
     Feature File stored in the UFO, using fontTools.feaLib as compiler.
     """
+    defaultFeatureWriters = [KernFeatureWriter, MarkFeatureWriter,
+        GdefFeatureWriter, CursFeatureWriter]
 
-    defaultFeatureWriters = [
-        KernFeatureWriter,
-        MarkFeatureWriter,
-        GdefFeatureWriter,
-        CursFeatureWriter,
-    ]
-
-    def __init__(
-        self,
-        ufo,
-        ttFont=None,
-        glyphSet=None,
-        featureWriters=None,
-        feaIncludeDir=None,
-        **kwargs,
-    ):
-        """
-        Args:
-          featureWriters: a list of BaseFeatureWriter subclasses or
-            pre-initialized instances. The default value (None) means that:
-            - first, the UFO lib will be searched for a list of featureWriters
-              under the key "com.github.googlei18n.ufo2ft.featureWriters"
-              (see loadFeatureWriters).
-            - if that is not found, the default list of writers will be used:
-              (see FeatureCompiler.defaultFeatureWriters, and the individual
-              feature writer classes for the list of features generated).
-            If the featureWriters list is empty, no automatic feature is
-            generated and only pre-existing features are compiled.
-            The ``featureWriters`` parameter overrides both the writers from
-            the UFO lib and the default writers list. To extend instead of
-            replace the latter, the list can contain a special value ``...``
-            (i.e. the ``ellipsis`` singleton, not the str literal '...')
-            which gets replaced by either the UFO.lib writers or the default
-            ones; thus one can insert additional writers either before or after
-            these.
-          feaIncludeDir: a directory to be used as the include directory for
-            the feature file. If None, the include directory is set to the
-            parent directory of the UFO, provided the UFO has a path.
-        """
-        BaseFeatureCompiler.__init__(self, ufo, ttFont, glyphSet)
-
+    def __init__(self, ufo, ttFont=None, glyphSet=None, featureWriters=None,
+        feaIncludeDir=None, **kwargs):
+        super().__init__(ufo, ttFont=ttFont, glyphSet=glyphSet, **kwargs)
         self.feaIncludeDir = feaIncludeDir
-
+        self.featureWriters = None
         self.initFeatureWriters(featureWriters)
 
-        if kwargs.get("mtiFeatures") is not None:
-            import warnings
-
-            warnings.warn(
-                "mtiFeatures argument is ignored; "
-                "you should use MtiLibFeatureCompiler",
-                category=UserWarning,
-                stacklevel=2,
-            )
-
     def _load_custom_feature_writers(self, featureWriters=None):
-        # Args:
-        #   ufo: Font
-        #   featureWriters: Optional[List[Union[FeatureWriter, EllipsisType]]])
-        # Returns: List[FeatureWriter]
-
-        # by default, load the feature writers from the lib or the default ones;
-        # ellipsis is used as a placeholder so one can optionally insert additional
-        # featureWriters=[w1, ..., w2] either before or after these, or override
-        # them by omitting the ellipsis.
         if featureWriters is None:
-            featureWriters = [...]
-        result = []
-        seen_ellipsis = False
-        for writer in featureWriters:
-            if writer is ...:
-                if seen_ellipsis:
-                    raise ValueError("ellipsis not allowed more than once")
-                writers = loadFeatureWriters(self.ufo)
-                if writers is not None:
-                    result.extend(writers)
-                else:
-                    result.extend(self.defaultFeatureWriters)
-                seen_ellipsis = True
-            else:
-                klass = writer if isclass(writer) else type(writer)
-                if not isValidFeatureWriter(klass):
-                    raise TypeError(f"Invalid feature writer: {writer!r}")
-                result.append(writer)
-        return result
+            return loadFeatureWriters(self.ufo)
+        return featureWriters
 
     def initFeatureWriters(self, featureWriters=None):
-        """Initialize feature writer classes as specified in the UFO lib.
-        If none are defined in the UFO, the default feature writers are used
-        (see FeatureCompiler.defaultFeatureWriters).
-        The 'featureWriters' argument can be used to override these.
-        The method sets the `self.featureWriters` attribute with the list of
-        writers.
-
-        Note that the writers that generate GSUB features are placed first in
-        this list, before all others. This is because the GSUB table may be
-        used in the subsequent feature writers to resolve substitutions from
-        glyphs with unicodes to their alternates.
-        """
-        featureWriters = self._load_custom_feature_writers(featureWriters)
-
-        gsubWriters = []
-        others = []
-        for writer in featureWriters:
-            if isclass(writer):
-                writer = writer()
-            if writer.tableTag == "GSUB":
-                gsubWriters.append(writer)
-            else:
-                others.append(writer)
-
-        self.featureWriters = gsubWriters + others
-
-    def setupFeatures(self):
-        """
-        Make the features source.
-
-        **This should not be called externally.** Subclasses
-        may override this method to handle the file creation
-        in a different way if desired.
-        """
-        with timer("run feature writers"):
-            if self.featureWriters:
-                featureFile = parseLayoutFeatures(self.ufo, self.feaIncludeDir)
-
-                path = self.ufo.path
-                for writer in self.featureWriters:
-                    try:
-                        writer.write(self.ufo, featureFile, compiler=self)
-                    except FeatureLibError:
-                        if path is None:
-                            self._write_temporary_feature_file(featureFile.asFea())
-                        raise
-
-                # stringify AST to get correct line numbers in error messages
-                self.features = featureFile.asFea()
-            else:
-                # no featureWriters, simply read existing features' text
-                self.features = self.ufo.features.text or ""
-
-    def writeFeatures(self, outfile):
-        if hasattr(self, "features"):
-            outfile.write(self.features)
-
-    def buildTables(self):
-        """
-        Compile OpenType feature tables from the source.
-        Raises a FeaLibError if the feature compilation was unsuccessful.
-
-        **This should not be called externally.** Subclasses
-        may override this method to handle the table compilation
-        in a different way if desired.
-        """
-
-        if not self.features:
+        customWriters = self._load_custom_feature_writers(featureWriters)
+        
+        if customWriters is None:
+            self.featureWriters = [w() if isclass(w) else w for w in self.defaultFeatureWriters]
             return
 
-        # the path is used by the lexer to follow 'include' statements;
-        # if we generated some automatic features, includes have already been
-        # resolved, and we work from a string which does't exist on disk
-        path = self.ufo.path if not self.featureWriters else None
-        with timer("build OpenType features"):
-            try:
-                addOpenTypeFeaturesFromString(self.ttFont, self.features, filename=path)
-            except FeatureLibError:
-                if path is None:
-                    self._write_temporary_feature_file(self.features)
-                raise
+        writers = []
+        for writer in customWriters:
+            if writer is ...:
+                defaultWriters = self._load_custom_feature_writers() or self.defaultFeatureWriters
+                writers.extend(w() if isclass(w) else w for w in defaultWriters)
+            else:
+                writers.append(w() if isclass(w) else w)
+        
+        # Sort writers so GSUB writers come first
+        self.featureWriters = sorted(
+            writers,
+            key=lambda w: 0 if getattr(w, "tableTag", None) == "GSUB" else 1
+        )
+
+    def setupFeatures(self):
+        doc = parseLayoutFeatures(self.ufo, includeDir=self.feaIncludeDir)
+        
+        if self.featureWriters:
+            for writer in self.featureWriters:
+                if not isValidFeatureWriter(writer):
+                    continue
+                writer.write(doc, self.ufo, self.glyphSet)
+        
+        self.features = doc.asFea()
+
+    def writeFeatures(self, outfile):
+        if not hasattr(self, 'features'):
+            self.setupFeatures()
+        outfile.write(self.features)
+
+    def buildTables(self):
+        if not hasattr(self, 'features'):
+            self.setupFeatures()
+        
+        try:
+            addOpenTypeFeaturesFromString(self.ttFont, self.features)
+        except FeatureLibError as e:
+            logger.error("Failed to compile features")
+            raise
 
     def _write_temporary_feature_file(self, features: str) -> None:
-        # if compilation fails, create temporary file for inspection
-        data = features.encode("utf-8")
-        with NamedTemporaryFile(delete=False) as tmp:
-            tmp.write(data)
-        logger.error("Compilation failed! Inspect temporary file: %r", tmp.name)
+        with NamedTemporaryFile(mode="w", suffix=".fea", delete=False) as tmp:
+            tmp.write(features)
+            return tmp.name
 
 
 class MtiFeatureCompiler(BaseFeatureCompiler):

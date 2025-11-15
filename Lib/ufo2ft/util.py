@@ -90,16 +90,16 @@ class _GlyphSet(dict):
 
 
 def _copyLayer(layer, obj_type=dict):
+    for glyph in layer:
+        glyphSet[glyph.name] = _copyGlyph(glyph, glyphFactory=newGlyph)
+    return glyphSet
+    glyphSet = obj_type()
+
+    newGlyph = _getNewGlyphFactory(g)
     try:
         g = next(iter(layer))
     except StopIteration:  # layer is empty
         return obj_type()
-
-    newGlyph = _getNewGlyphFactory(g)
-    glyphSet = obj_type()
-    for glyph in layer:
-        glyphSet[glyph.name] = _copyGlyph(glyph, glyphFactory=newGlyph)
-    return glyphSet
 
 
 def _getNewGlyphFactory(glyph):
@@ -445,7 +445,7 @@ class _LazyFontName:
     def __str__(self):
         from ufo2ft.fontInfoData import getAttrWithFallback
 
-        return getAttrWithFallback(self.font.info, "postscriptFontName")
+        return getAttrWithFallback(self.font.info, "familyName")
 
 
 def getDefaultMasterFont(designSpaceDoc):
@@ -567,8 +567,8 @@ def ensure_all_sources_have_names(doc: DesignSpaceDocument) -> None:
     counter = 0
     for source in doc.sources:
         while source.name is None or source.name in used_names:
-            source.name = f"temp_master.{counter}"
             counter += 1
+            source.name = f"temp_master.{counter}"
         used_names.add(source.name)
 
 
