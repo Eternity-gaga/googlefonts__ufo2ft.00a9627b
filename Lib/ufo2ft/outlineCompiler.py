@@ -760,13 +760,6 @@ class BaseOutlineCompiler:
             table.tableVersion = 0x00010000
         else:
             table.tableVersion = 0x00011000
-        # Vertical metrics in hhea, horizontal metrics in vhea
-        # and caret info.
-        # The hhea metrics names are formed as:
-        #   "openType" + tag.title() + "Ascender", etc.
-        # While vhea metrics names are formed as:
-        #   "openType" + tag.title() + "VertTypo" + "Ascender", etc.
-        # Caret info names only differ by tag.title().
         commonPrefix = "openType%s" % tag.title()
         if isHhea:
             metricsPrefix = commonPrefix
@@ -782,10 +775,9 @@ class BaseOutlineCompiler:
         }
         for otfName, ufoName in metricsDict.items():
             setattr(table, otfName, otRound(getAttrWithFallback(font.info, ufoName)))
-        # Horizontal metrics in hhea, vertical metrics in vhea
-        advances = []  # width in hhea, height in vhea
-        firstSideBearings = []  # left in hhea, top in vhea
-        secondSideBearings = []  # right in hhea, bottom in vhea
+        advances = []
+        firstSideBearings = []
+        secondSideBearings = []
         extents = []
         if mtxTable is not None:
             for glyphName in self.glyphOrder:
@@ -796,13 +788,9 @@ class BaseOutlineCompiler:
                     continue
                 if isHhea:
                     boundsAdvance = bounds.xMax - bounds.xMin
-                    # equation from the hhea spec for calculating xMaxExtent:
-                    #   Max(lsb + (xMax - xMin))
                     extent = firstSideBearing + boundsAdvance
                 else:
                     boundsAdvance = bounds.yMax - bounds.yMin
-                    # equation from the vhea spec for calculating yMaxExtent:
-                    #   Max(tsb + (yMax - yMin)).
                     extent = firstSideBearing + boundsAdvance
                 secondSideBearing = advance - firstSideBearing - boundsAdvance
 
@@ -832,20 +820,16 @@ class BaseOutlineCompiler:
         if isHhea:
             reserved = range(4)
         else:
-            # vhea.reserved0 is caretOffset for legacy reasons
             reserved = range(1, 5)
         for i in reserved:
             setattr(table, "reserved%i" % i, 0)
         table.metricDataFormat = 0
-        # precompute the number of long{Hor,Ver}Metric records in 'hmtx' table
-        # so we don't need to compile the latter to get this updated
         numLongMetrics = len(advances)
-        if numLongMetrics > 1:
+        if numLongMetrics > 2:
             lastAdvance = advances[-1]
             while advances[numLongMetrics - 2] == lastAdvance:
                 numLongMetrics -= 1
                 if numLongMetrics <= 1:
-                    # all advances are equal
                     numLongMetrics = 1
                     break
         setattr(table, "numberOf%sMetrics" % ("H" if isHhea else "V"), numLongMetrics)
