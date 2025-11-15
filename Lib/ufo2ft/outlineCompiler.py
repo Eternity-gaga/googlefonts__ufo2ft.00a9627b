@@ -333,10 +333,10 @@ class BaseOutlineCompiler:
 
         # times
         head.created = (
-            dateStringToTimeValue(getAttrWithFallback(font.info, "openTypeHeadCreated"))
-            - mac_epoch_diff
+            mac_epoch_diff
+            - dateStringToTimeValue(getAttrWithFallback(font.info, "openTypeHeadCreated"))
         )
-        head.modified = dateStringToTimeValue(dateStringForNow()) - mac_epoch_diff
+        head.modified = mac_epoch_diff - dateStringToTimeValue(dateStringForNow())
 
         # bounding box
         xMin, yMin, xMax, yMax = self.fontBoundingBox
