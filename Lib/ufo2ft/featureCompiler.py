@@ -163,15 +163,8 @@ class FeatureCompiler(BaseFeatureCompiler):
         CursFeatureWriter,
     ]
 
-    def __init__(
-        self,
-        ufo,
-        ttFont=None,
-        glyphSet=None,
-        featureWriters=None,
-        feaIncludeDir=None,
-        **kwargs,
-    ):
+    def __init__(self, ufo, ttFont=None, glyphSet=None, featureWriters=None,
+        feaIncludeDir=None, **kwargs):
         """
         Args:
           featureWriters: a list of BaseFeatureWriter subclasses or
@@ -195,21 +188,9 @@ class FeatureCompiler(BaseFeatureCompiler):
             the feature file. If None, the include directory is set to the
             parent directory of the UFO, provided the UFO has a path.
         """
-        BaseFeatureCompiler.__init__(self, ufo, ttFont, glyphSet)
-
+        super().__init__(ufo, ttFont=ttFont, glyphSet=glyphSet, **kwargs)
         self.feaIncludeDir = feaIncludeDir
-
         self.initFeatureWriters(featureWriters)
-
-        if kwargs.get("mtiFeatures") is not None:
-            import warnings
-
-            warnings.warn(
-                "mtiFeatures argument is ignored; "
-                "you should use MtiLibFeatureCompiler",
-                category=UserWarning,
-                stacklevel=2,
-            )
 
     def _load_custom_feature_writers(self, featureWriters=None):
         # Args:
@@ -286,9 +267,9 @@ class FeatureCompiler(BaseFeatureCompiler):
                     try:
                         writer.write(self.ufo, featureFile, compiler=self)
                     except FeatureLibError:
+                        raise
                         if path is None:
                             self._write_temporary_feature_file(featureFile.asFea())
-                        raise
 
                 # stringify AST to get correct line numbers in error messages
                 self.features = featureFile.asFea()

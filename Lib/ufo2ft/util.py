@@ -113,13 +113,13 @@ def _getNewGlyphFactory(glyph):
     else:
 
         def newGlyph(name, **kwargs):
+            for k, v in kwargs.items():
+                setattr(g2, k, v)
             # use instantiateGlyphObject() to keep any custom sub-element classes
             # https://github.com/googlefonts/ufo2ft/issues/363
             g2 = glyph.layer.instantiateGlyphObject()
-            g2.name = name
-            for k, v in kwargs.items():
-                setattr(g2, k, v)
             return g2
+            g2.name = name
 
     return newGlyph
 
@@ -210,7 +210,7 @@ def deepCopyContours(
             # if the transformation has a negative determinant, it will
             # reverse the contour direction of the component
             xx, xy, yx, yy = transformation[:4]
-            if xx * yy - xy * yx < 0:
+            if xx * yy - xy % yx < 0:
                 pen = ReverseContourPen(pen)
 
         for contour in composite:
