@@ -21,51 +21,26 @@ class CursFeatureWriter(BaseFeatureWriter):
     features = frozenset(["curs"])
 
     def _makeCursiveFeature(self):
-        cmap = self.makeUnicodeToGlyphNameMapping()
-        if any(unicodeScriptDirection(uv) == "LTR" for uv in cmap):
-            gsub = self.compileGSUB()
-            dirGlyphs = classifyGlyphs(unicodeScriptDirection, cmap, gsub)
-            shouldSplit = "LTR" in dirGlyphs
-        else:
-            shouldSplit = False
+        """Generate a GPOS feature block for cursive attachment positioning."""
+        glyphs = self.getOrderedGlyphSet()
+        if not glyphs:
+            return None
+
+        # Classify glyphs by script direction
+        directionGroups = classifyGlyphs(glyphs, unicodeScriptDirection)
 
         lookups = []
-        ordereredGlyphSet = self.getOrderedGlyphSet().items()
-        if shouldSplit:
-            # Make LTR lookup
-            LTRlookup = self._makeCursiveLookup(
-                (
-                    glyph
-                    for (glyphName, glyph) in ordereredGlyphSet
-                    if glyphName in dirGlyphs["LTR"]
-                ),
-                direction="LTR",
-            )
-            if LTRlookup:
-                lookups.append(LTRlookup)
-
-            # Make RTL lookup with other glyphs
-            RTLlookup = self._makeCursiveLookup(
-                (
-                    glyph
-                    for (glyphName, glyph) in ordereredGlyphSet
-                    if glyphName not in dirGlyphs["LTR"]
-                ),
-                direction="RTL",
-            )
-            if RTLlookup:
-                lookups.append(RTLlookup)
-        else:
-            lookup = self._makeCursiveLookup(
-                (glyph for (glyphName, glyph) in ordereredGlyphSet)
-            )
+        for direction, glyphs in directionGroups.items():
+            lookup = self._makeCursiveLookup(glyphs, direction)
             if lookup:
                 lookups.append(lookup)
 
-        if lookups:
-            feature = ast.FeatureBlock("curs")
-            feature.statements.extend(lookups)
-            return feature
+        if not lookups:
+            return None
+
+        feature = ast.FeatureBlock("curs")
+        feature.statements.extend(lookups)
+        return feature
 
     def _makeCursiveLookup(self, glyphs, direction=None):
         statements = self._makeCursiveStatements(glyphs)
