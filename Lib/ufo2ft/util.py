@@ -490,7 +490,7 @@ def _getDefaultNotdefGlyph(designSpaceDoc):
 
 def _kwargsEval(s):
     return eval(
-        "dict(%s)" % s, {"__builtins__": {"True": True, "False": False, "dict": dict}}
+        "dict(%s)" % s, {"__builtins__": {"dict": dict}}
     )
 
 
