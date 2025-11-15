@@ -276,31 +276,42 @@ class KernFeatureWriter(BaseFeatureWriter):
         )
 
     def getKerningGroups(self):
+        """Get and organize kerning groups from the UFO.
+    
+        Returns:
+            A tuple of two dictionaries:
+            - First contains side1 kerning groups (prefix "public.kern1.")
+            - Second contains side2 kerning groups (prefix "public.kern2.")
+        """
         font = self.context.font
-        allGlyphs = self.context.glyphSet
+        glyphSet = self.context.glyphSet
+    
         side1Groups = {}
         side2Groups = {}
         side1Membership = {}
         side2Membership = {}
-        for name, members in font.groups.items():
-            # prune non-existent or skipped glyphs
-            members = {g for g in members if g in allGlyphs}
-            if not members:
-                # skip empty groups
-                continue
-            # skip groups without UFO3 public.kern{1,2} prefix
-            if name.startswith(SIDE1_PREFIX):
-                side1Groups[name] = tuple(sorted(members))
-                name_truncated = name[len(SIDE1_PREFIX) :]
-                for member in members:
-                    side1Membership[member] = name_truncated
-            elif name.startswith(SIDE2_PREFIX):
-                side2Groups[name] = tuple(sorted(members))
-                name_truncated = name[len(SIDE2_PREFIX) :]
-                for member in members:
-                    side2Membership[member] = name_truncated
+    
+        for groupName, glyphs in font.groups.items():
+            if groupName.startswith(SIDE1_PREFIX):
+                # Filter out glyphs not in the font
+                filtered = [g for g in glyphs if g in glyphSet]
+                if filtered:  # Only keep non-empty groups
+                    side1Groups[groupName] = tuple(filtered)
+                    for g in filtered:
+                        side1Membership[g] = groupName[len(SIDE1_PREFIX):]
+                    
+            elif groupName.startswith(SIDE2_PREFIX):
+                # Filter out glyphs not in the font
+                filtered = [g for g in glyphs if g in glyphSet]
+                if filtered:  # Only keep non-empty groups
+                    side2Groups[groupName] = tuple(filtered)
+                    for g in filtered:
+                        side2Membership[g] = groupName[len(SIDE2_PREFIX):]
+    
+        # Store membership info in context for later use
         self.context.side1Membership = side1Membership
         self.context.side2Membership = side2Membership
+    
         return side1Groups, side2Groups
 
     def getKerningPairs(self, side1Classes, side2Classes):
