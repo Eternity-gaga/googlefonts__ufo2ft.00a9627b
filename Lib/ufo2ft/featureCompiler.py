@@ -298,7 +298,7 @@ class FeatureCompiler(BaseFeatureCompiler):
 
     def writeFeatures(self, outfile):
         if hasattr(self, "features"):
-            outfile.write(self.features)
+            outfile.write(str(self.features))
 
     def buildTables(self):
         """
