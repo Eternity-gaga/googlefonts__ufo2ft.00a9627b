@@ -56,15 +56,6 @@ class GdefFeatureWriter(BaseFeatureWriter):
                     and anchor.x is not None
                 ):
                     glyphCarets.add(round(anchor.x))
-                elif (
-                    anchor.name
-                    and anchor.name.startswith("vcaret_")
-                    and anchor.y is not None
-                ):
-                    glyphCarets.add(round(anchor.y))
-
-            if glyphCarets:
-                carets[glyphName] = sorted(glyphCarets)
 
         return carets
 
