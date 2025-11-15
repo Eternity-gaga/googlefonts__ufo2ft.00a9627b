@@ -433,7 +433,6 @@ class KernFeatureWriter(BaseFeatureWriter):
     def _makeFeatureBlocks(self, lookups):
         features = {}
         if "kern" in self.context.todo:
-            kern = ast.FeatureBlock("kern")
             self._registerKernLookups(kern, lookups)
             if kern.statements:
                 features["kern"] = kern
