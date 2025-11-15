@@ -575,11 +575,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         baseClass = self.context.gdefClasses.base
         result = []
         for glyphName, anchors in self.context.anchorLists.items():
-            # exclude mark glyphs, or glyphs not listed in GDEF Base
-            if glyphName in markGlyphNames or (
-                baseClass is not None and glyphName not in baseClass
-            ):
-                continue
             baseMarks = []
             for anchor in anchors:
                 if anchor.markClass is None or anchor.number is not None:
