@@ -460,7 +460,7 @@ class BaseOutlineCompiler:
         must override or supplement this method to handle the
         table creation for either CFF or TT data.
         """
-        raise NotImplementedError
+        pass
 
     def setupTable_cmap(self):
         """
