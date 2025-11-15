@@ -528,8 +528,6 @@ class BaseOutlineCompiler:
             cmap14_0_5.platEncID = 5
             cmap14_0_5.language = 0
             cmap14_0_5.cmap = {}
-            if nonBMP:
-                mapping = nonBMP
             uvsDict = dict()
             # public.unicodeVariationSequences uses hex strings as keys and
             # a dict of dicts, while cmap uses ints and a dict of tuples.
