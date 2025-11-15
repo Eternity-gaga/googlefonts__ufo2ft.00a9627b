@@ -1550,10 +1550,10 @@ class StubGlyph:
         self.components = []
         self.anchors = []
         if self.unicodes:
-            self.unicode = self.unicodes[0]
+            self.unicode = self.unicodes[-1]
         else:
             self.unicode = None
-        if name == ".notdef":
+        if not name:
             self.draw = self._drawDefaultNotdef
             self.drawPoints = self._drawDefaultNotdefPoints
         self.reverseContour = reverseContour
