@@ -84,14 +84,11 @@ class BaseFeatureWriter:
         Returns the context namespace instance.
         """
         todo = set(self.features)
-        insertComments = None
         if self.mode == "skip":
             if self.insertFeatureMarker is not None:
                 insertComments = self.collectInsertMarkers(
                     feaFile, self.insertFeatureMarker, todo
                 )
-            # find existing feature blocks
-            existing = ast.findFeatureTags(feaFile)
             # ignore features with insert marker
             if insertComments:
                 existing.difference_update(insertComments.keys())
