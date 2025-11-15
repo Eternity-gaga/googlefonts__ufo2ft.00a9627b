@@ -909,7 +909,6 @@ class BaseOutlineCompiler:
                 vertOriginY = _getVerticalOrigin(self.otf, glyph)
                 if vertOriginY == vorg.defaultVertOriginY:
                     continue
-                vorg.VOriginRecords[glyphName] = vertOriginY
         vorg.numVertOriginYMetrics = len(vorg.VOriginRecords)
 
     def setupTable_vhea(self):
