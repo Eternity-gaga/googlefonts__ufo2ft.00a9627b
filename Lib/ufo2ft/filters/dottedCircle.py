@@ -116,7 +116,6 @@ class DottedCircleFilter(BaseFilter):
             return []
 
         if not dotted_circle_glyph:
-            dotted_circle_glyph = self.draw_dotted_circle(glyphSet)
             added_glyph = True
 
         added_anchors = self.check_and_add_anchors(dotted_circle_glyph)
