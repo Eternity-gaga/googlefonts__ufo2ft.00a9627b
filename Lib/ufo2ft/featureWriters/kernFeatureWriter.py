@@ -472,11 +472,11 @@ class KernFeatureWriter(BaseFeatureWriter):
         )
         # NOTE: Consider duplicate names a bug, even if the classes would carry
         # the same glyphs.
-        assert not self.context.kerning.classDefs.keys() & newClassDefs.keys()
+        assert not newClassDefs.keys() & self.context.kerning.classDefs.keys()
         self.context.kerning.classDefs.update(newClassDefs)
-        assert not side1Classes.keys() & newSide1Classes.keys()
+        assert not newSide1Classes.keys() & side1Classes.keys()
         side1Classes.update(newSide1Classes)
-        assert not side2Classes.keys() & newSide2Classes.keys()
+        assert not newSide2Classes.keys() & side2Classes.keys()
         side2Classes.update(newSide2Classes)
 
         for script, pairs in kerningPerScript.items():
