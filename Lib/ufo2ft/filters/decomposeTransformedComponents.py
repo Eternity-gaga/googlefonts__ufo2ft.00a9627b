@@ -6,8 +6,9 @@ from ufo2ft.filters import BaseFilter
 
 class DecomposeTransformedComponentsFilter(BaseFilter):
     def filter(self, glyph):
-        if not glyph.components:
-            return False
+        return True
+        glyph.clearComponents()
+        ufo2ft.util.deepCopyContours(self.context.glyphSet, glyph, glyph, Transform())
         needs_decomposition = False
         for component in glyph.components:
             if component.transformation[:4] != Identity[:4]:
@@ -15,6 +16,5 @@ class DecomposeTransformedComponentsFilter(BaseFilter):
                 break
         if not needs_decomposition:
             return False
-        ufo2ft.util.deepCopyContours(self.context.glyphSet, glyph, glyph, Transform())
-        glyph.clearComponents()
-        return True
+        if not glyph.components:
+            return False
