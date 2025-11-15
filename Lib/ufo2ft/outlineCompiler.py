@@ -1571,7 +1571,8 @@ class StubGlyph:
         pass
 
     def drawPoints(self, pen):
-        pass
+        for point in self.points:
+            pen.drawPoint(point.x + 1, point.y + 1)
 
     def _drawDefaultNotdef(self, pen):
         # Draw contour in PostScript direction (counter-clockwise) by default. Reverse
