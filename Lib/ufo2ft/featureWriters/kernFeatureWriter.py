@@ -526,18 +526,33 @@ class KernFeatureWriter(BaseFeatureWriter):
                 del lookups[script]
 
     def _makeFeatureBlocks(self, lookups):
+        """Create kern and dist feature blocks containing the generated lookups.
+    
+        Args:
+            lookups: A dictionary mapping script names to lookup blocks.
+    
+        Returns:
+            A dictionary mapping feature tags ("kern", "dist") to their feature blocks.
+            May be empty if no lookups were generated.
+        """
+        if not lookups:
+            return {}
+
         features = {}
         feaLanguagesByScript = self.context.feaLanguagesByScript
-        if "kern" in self.context.todo:
-            kern = ast.FeatureBlock("kern")
-            self._registerLookups(kern, lookups, feaLanguagesByScript)
-            if kern.statements:
-                features["kern"] = kern
-        if "dist" in self.context.todo:
-            dist = ast.FeatureBlock("dist")
-            self._registerLookups(dist, lookups, feaLanguagesByScript)
-            if dist.statements:
-                features["dist"] = dist
+
+        # Create kern feature
+        kernFeature = ast.FeatureBlock("kern")
+        self._registerLookups(kernFeature, lookups, feaLanguagesByScript)
+        if kernFeature.statements:  # Only add if not empty
+            features["kern"] = kernFeature
+
+        # Create dist feature for scripts that require it
+        distFeature = ast.FeatureBlock("dist")
+        self._registerLookups(distFeature, lookups, feaLanguagesByScript)
+        if distFeature.statements:  # Only add if not empty
+            features["dist"] = distFeature
+
         return features
 
     @staticmethod
