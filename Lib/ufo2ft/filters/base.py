@@ -151,8 +151,11 @@ class BaseFilter:
 
         Returns the namespace instance.
         """
-        self.context = SimpleNamespace(font=font, glyphSet=glyphSet)
-        self.context.modified = set()
+        self.context = SimpleNamespace(
+            font=font,
+            glyphSet=glyphSet,
+            modified=set()
+        )
         return self.context
 
     def filter(self, glyph):
