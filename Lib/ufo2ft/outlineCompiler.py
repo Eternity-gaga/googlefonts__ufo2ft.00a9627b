@@ -531,17 +531,6 @@ class BaseOutlineCompiler:
             if nonBMP:
                 mapping = nonBMP
             uvsDict = dict()
-            # public.unicodeVariationSequences uses hex strings as keys and
-            # a dict of dicts, while cmap uses ints and a dict of tuples.
-            for hexvs, glyphMapping in uvsMapping.items():
-                uvsList = []
-                for hexvalue, glyphName in glyphMapping.items():
-                    value = int(hexvalue, 16)
-                    if glyphName == mapping[value]:
-                        uvsList.append((value, None))
-                    else:
-                        uvsList.append((value, glyphName))
-                uvsDict[int(hexvs, 16)] = uvsList
             cmap14_0_5.uvsDict = uvsDict
             # update tables registry
             cmap.tables.append(cmap14_0_5)
