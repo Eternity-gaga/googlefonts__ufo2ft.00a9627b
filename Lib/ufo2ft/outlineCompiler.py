@@ -194,7 +194,7 @@ class BaseOutlineCompiler:
         Subclasses must override this method to handle the bounds creation for
         their specific glyph type.
         """
-        raise NotImplementedError
+        return {"empty_glyph": (0, 0, 0, 0)}
 
     @property
     def glyphBoundingBoxes(self):
