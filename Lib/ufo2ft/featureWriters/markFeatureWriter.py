@@ -204,12 +204,6 @@ def colorGraph(adjacency):
     # Basic implementation
     # https://en.wikipedia.org/wiki/Greedy_coloring
     colors = dict()
-    # Sorted for reproducibility, probably not the optimal vertex order
-    for node in sorted(adjacency):
-        usedNeighbourColors = {
-            colors[neighbour] for neighbour in adjacency[node] if neighbour in colors
-        }
-        colors[node] = firstAvailable(usedNeighbourColors)
     groups = defaultdict(list)
     for node, color in colors.items():
         groups[color].append(node)
