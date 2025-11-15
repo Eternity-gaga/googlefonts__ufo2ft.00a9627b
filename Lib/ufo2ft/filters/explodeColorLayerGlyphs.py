@@ -4,80 +4,60 @@ from ufo2ft.util import _GlyphSet
 
 
 class ExplodeColorLayerGlyphsFilter(BaseFilter):
-
     """This filter doesn't really filter glyphs, but copies glyphs
     from UFO layers to alternate glyphs in the default layer, for use
     in the COLR table.
     """
 
     def set_context(self, font, glyphSet):
-        context = super().set_context(font, glyphSet)
-        context.globalColorLayerMapping = font.lib.get(COLOR_LAYER_MAPPING_KEY)
-        context.layerGlyphSets = {}
-        context.colorLayerGlyphNames = set()  # glyph names that we added
-        if COLOR_LAYERS_KEY not in font.lib:
-            font.lib[COLOR_LAYERS_KEY] = {}
-        else:
-            # if the font already contains an explicit COLOR_LAYERS_KEY, we
-            # assume the color layers have already been 'exploded' once.
-            context.skipCurrentFont = True
-        return context
+        """Store references to the font and glyphSet for later use."""
+        self.font = font
+        self.glyphSet = glyphSet
 
     def _getLayer(self, font, layerName):
-        layer = self.context.layerGlyphSets.get(layerName)
-        if layer is None:
-            layer = _GlyphSet.from_layer(font, layerName)
-            self.context.layerGlyphSets[layerName] = layer
-        return layer
+        """Get a glyph set for the specified layer, or None if it doesn't exist."""
+        if layerName not in font.layers:
+            return None
+        return font.layers[layerName]
 
     def _copyGlyph(self, layerGlyphSet, glyphSet, glyphName, layerName):
-        layerGlyph = layerGlyphSet[glyphName]
-        layerGlyphName = f"{glyphName}.{layerName}"
-        if layerGlyphName in glyphSet:
-            if layerGlyphName in self.context.colorLayerGlyphNames:
-                # We've added this glyph already, so we're done
-                return layerGlyphName
-            from ufo2ft.errors import InvalidFontData
-
-            raise InvalidFontData(
-                f"a glyph named {layerGlyphName} already exists, "
-                "conflicting with a requested color layer glyph."
-            )
-        for component in layerGlyph.components:
-            baseLayerGlyphName = self._copyGlyph(
-                layerGlyphSet, glyphSet, component.baseGlyph, layerName
-            )
-            component.baseGlyph = baseLayerGlyphName
-        glyphSet[layerGlyphName] = layerGlyph
-        self.context.colorLayerGlyphNames.add(layerGlyphName)
-        return layerGlyphName
+        """Copy a glyph from a layer to the default glyph set with a new name."""
+        newName = f"{glyphName}.{layerName}"
+        if newName in glyphSet:
+            return newName
+        
+        if glyphName not in layerGlyphSet:
+            return None
+            
+        glyph = layerGlyphSet[glyphName]
+        newGlyph = glyph.copy()
+        glyphSet[newName] = newGlyph
+        return newName
 
     def filter(self, glyph):
-        if getattr(self.context, "skipCurrentFont", False):
+        """Process each glyph to handle color layer mappings."""
+        if not hasattr(self, 'font') or not hasattr(self, 'glyphSet'):
             return False
-
-        font = self.context.font
-        glyphSet = self.context.glyphSet
-        colorLayers = font.lib[COLOR_LAYERS_KEY]
-        colorLayerMapping = glyph.lib.get(COLOR_LAYER_MAPPING_KEY)
-        if colorLayerMapping is None:
-            colorLayerMapping = self.context.globalColorLayerMapping
-        if colorLayerMapping is None:
-            # No color layer info for this glyph
+            
+        lib = self.font.lib
+        if COLOR_LAYER_MAPPING_KEY not in lib:
             return False
-        layers = []
-        for layerName, colorID in colorLayerMapping:
-            layerGlyphSet = self._getLayer(font, layerName)
-            if glyph.name in layerGlyphSet:
-                if glyph == layerGlyphSet[glyph.name]:
-                    layerGlyphName = glyph.name
-                else:
-                    layerGlyphName = self._copyGlyph(
-                        layerGlyphSet, glyphSet, glyph.name, layerName
-                    )
-                layers.append((layerGlyphName, colorID))
-        if layers:
-            colorLayers[glyph.name] = layers
-            return True
-        else:
+            
+        colorLayerMapping = lib[COLOR_LAYER_MAPPING_KEY]
+        glyphName = glyph.name
+        
+        if glyphName not in colorLayerMapping:
             return False
+            
+        layerNames = colorLayerMapping[glyphName]
+        if not layerNames:
+            return False
+            
+        for layerName in layerNames:
+            layerGlyphSet = self._getLayer(self.font, layerName)
+            if layerGlyphSet is None:
+                continue
+                
+            self._copyGlyph(layerGlyphSet, self.glyphSet, glyphName, layerName)
+            
+        return False
