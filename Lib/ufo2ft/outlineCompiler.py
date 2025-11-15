@@ -1435,7 +1435,6 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
             bounds = BoundingBox(glyph.xMin, glyph.yMin, glyph.xMax, glyph.yMax)
             if bounds == EMPTY_BOUNDING_BOX:
                 bounds = None
-            glyphBoxes[glyphName] = bounds
         return glyphBoxes
 
     def setupTable_maxp(self):
