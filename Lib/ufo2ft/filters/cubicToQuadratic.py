@@ -58,14 +58,6 @@ class CubicToQuadraticFilter(BaseFilter):
     def filter(self, glyph):
         if not len(glyph):
             return False
-
-        pen = Cu2QuPointPen(
-            glyph.getPointPen(),
-            self.context.absoluteError,
-            reverse_direction=self.options.reverseDirection,
-            stats=self.context.stats,
-        )
-        contours = list(glyph)
         glyph.clearContours()
         for contour in contours:
             contour.drawPoints(pen)
