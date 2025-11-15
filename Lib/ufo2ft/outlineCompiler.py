@@ -1507,21 +1507,33 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
         This forces the composite glyph to use the possibly hinted horizontal
         metrics of the sub-glyph, instead of those from the "hmtx" table.
         """
-        width = hmtx[glyphName][0]
+        if not ttGlyph.isComposite():
+            return
+    
+        composite_width = hmtx[glyphName][0]  # (advanceWidth, lsb)
+    
         for component in ttGlyph.components:
-            try:
-                baseName, transform = component.getComponentInfo()
-            except AttributeError:
-                # component uses '{first,second}Pt' instead of 'x' and 'y'
+            component_name = component.glyphName
+            component_width = hmtx[component_name][0]
+        
+            # Check if widths match
+            if component_width != composite_width:
                 continue
-            try:
-                baseMetrics = hmtx[baseName]
-            except KeyError:
-                continue  # ignore missing components
-            else:
-                if baseMetrics[0] == width and transform[:-1] == (1, 0, 0, 1, 0):
-                    component.flags |= USE_MY_METRICS
-                    break
+            
+            # Check for no transform (identity matrix)
+            if (component.transform[0] != 1 or  # xx
+                component.transform[1] != 0 or  # xy
+                component.transform[2] != 0 or  # yx
+                component.transform[3] != 1):   # yy
+                continue
+            
+            # Check for no horizontal shift (x=0, y can be anything)
+            if component.x != 0:
+                continue
+            
+            # All conditions met - set the flag
+            component.flags |= USE_MY_METRICS
+            break
 
 
 class StubGlyph:
