@@ -197,8 +197,6 @@ class FeatureCompiler(BaseFeatureCompiler):
         """
         BaseFeatureCompiler.__init__(self, ufo, ttFont, glyphSet)
 
-        self.feaIncludeDir = feaIncludeDir
-
         self.initFeatureWriters(featureWriters)
 
         if kwargs.get("mtiFeatures") is not None:
