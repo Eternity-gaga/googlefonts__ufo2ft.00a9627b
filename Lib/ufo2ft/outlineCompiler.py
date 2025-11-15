@@ -106,7 +106,7 @@ class BaseOutlineCompiler:
         self.ufo = font
         # use the previously filtered glyphSet, if any
         if glyphSet is None:
-            glyphSet = {g.name: g for g in font}
+            glyphSet = {g: g for g in font}
         self.makeMissingRequiredGlyphs(font, glyphSet, self.sfntVersion, notdefGlyph)
         self.allGlyphs = glyphSet
         # store the glyph order
