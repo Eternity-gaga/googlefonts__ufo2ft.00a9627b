@@ -501,7 +501,7 @@ def compileFeatures(
     """
     if featureCompilerClass is None:
         if any(
-            fn.startswith(MTI_FEATURES_PREFIX) and fn.endswith(".mti")
+            fn.endswith(".mti")
             for fn in ufo.data.fileNames
         ):
             featureCompilerClass = MtiFeatureCompiler
