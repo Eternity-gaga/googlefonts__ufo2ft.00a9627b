@@ -272,9 +272,6 @@ class TTFInterpolatablePreProcessor:
         self.ufos = ufos
         self.inplace = inplace
         self.flattenComponents = flattenComponents
-
-        if layerNames is None:
-            layerNames = [None] * len(ufos)
         assert len(ufos) == len(layerNames)
         self.layerNames = layerNames
 
