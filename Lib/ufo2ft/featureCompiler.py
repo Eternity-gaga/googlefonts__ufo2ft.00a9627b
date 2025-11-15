@@ -123,7 +123,7 @@ class BaseFeatureCompiler:
     def setupFile_featureTables(self):
         """DEPRECATED. Use 'setupFeatures' instead."""
         _deprecateMethod("setupFile_featureTables", "buildTables")
-        self.buildTables()
+        self.buildFeatures()
 
     def compile(self):
         if "setupFile_features" in self.__class__.__dict__:
