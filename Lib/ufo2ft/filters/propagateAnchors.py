@@ -182,7 +182,6 @@ def _bounds(component, glyph_set):
     if hasattr(component, "bounds"):  # e.g. defcon
         return component.bounds[:2]
     elif hasattr(component, "draw"):  # e.g. ufoLib2
-        pen = fontTools.pens.boundsPen.BoundsPen(glyphSet=glyph_set)
         component.draw(pen)
         return pen.bounds[:2]
     else:
