@@ -332,16 +332,21 @@ class PostProcessor:
 
     @classmethod
     def _subroutinize_with_compreffor(cls, otf, cffVersion):
-        from compreffor import compress
+        """Subroutinize CFF table using compreffor library."""
+        import compreffor
 
-        if cls._get_cff_version(otf) != CFFVersion.CFF or cffVersion != CFFVersion.CFF:
-            raise NotImplementedError(
-                "Only 'CFF ' 1.0 is supported by compreffor; try using cffsubr"
-            )
+        cffInputVersion = cls._get_cff_version(otf)
+        assert cffInputVersion is not None, "Missing required 'CFF ' or 'CFF2' table"
 
-        logger.info("Subroutinizing CFF table with compreffor")
+        if cffInputVersion == CFFVersion.CFF2:
+            raise NotImplementedError("compreffor doesn't support CFF2 input fonts")
 
-        compress(otf)
+        msg = f"Subroutinizing {cffInputVersion.name} table with compreffor"
+        if cffInputVersion != cffVersion:
+            msg += f" (output format: {cffVersion.name})"
+        logger.info(msg)
+
+        return compreffor.compress(otf)
 
     @classmethod
     def _subroutinize_with_cffsubr(cls, otf, cffVersion):
