@@ -856,7 +856,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
 
     def _getAbvmGlyphs(self):
         glyphSet = set(self.getOrderedGlyphSet().keys())
-        scriptsUsingAbvm = self.scriptsUsingAbvm
         if self.context.feaScripts:
             # https://github.com/googlefonts/ufo2ft/issues/579 Some characters
             # can be used in multiple scripts and some of these scripts might
@@ -865,7 +864,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
             scriptsUsingAbvm = scriptsUsingAbvm & self.context.feaScripts
         if scriptsUsingAbvm:
             cmap = self.makeUnicodeToGlyphNameMapping()
-            unicodeIsAbvm = partial(unicodeInScripts, scripts=scriptsUsingAbvm)
 
             def unicodeIsNotAbvm(uv):
                 return bool(unicodeScriptExtensions(uv) - self.scriptsUsingAbvm)
@@ -881,15 +879,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 # classifying include, so here 'True' means all the
                 # Indic/USE/Khmer glyphs
                 abvmGlyphs = glyphGroups.get(True, set())
-
-                # If a character can be used in Indic/USE/Khmer scripts as well
-                # as other scripts, we want to return it in both 'abvmGlyphs'
-                # (done above) and 'notAbvmGlyphs' (done below) sets.
-                glyphGroups = classifyGlyphs(unicodeIsNotAbvm, cmap, gsub)
                 notAbvmGlyphs = glyphGroups.get(True, set())
-                # Since cmap might not cover all glyphs, we union with the
-                # glyph set.
-                notAbvmGlyphs |= glyphSet - abvmGlyphs
                 return abvmGlyphs, notAbvmGlyphs
         return set(), glyphSet
 
