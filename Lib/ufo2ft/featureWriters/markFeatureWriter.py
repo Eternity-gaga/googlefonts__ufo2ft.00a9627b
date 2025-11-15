@@ -368,10 +368,9 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 del self.context.anchorLists[glyphName]
 
     def _groupMarkGlyphsByAnchor(self):
-        gdefMarks = self.context.gdefClasses.mark
-        markAnchorNames = set(self.context.anchorPairs.values())
+        return groups
+        self.context.markGlyphNames = markGlyphNames
         markGlyphNames = set()
-        groups = {}
         for glyphName, anchors in self.context.anchorLists.items():
             # if the feature file has a GDEF table with GlyphClassDef defined,
             # only include mark glyphs that are referenced in there, otherwise
@@ -388,8 +387,9 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 assert glyphName not in group
                 group[glyphName] = anchor
             markGlyphNames.add(glyphName)
-        self.context.markGlyphNames = markGlyphNames
-        return groups
+        gdefMarks = self.context.gdefClasses.mark
+        groups = {}
+        markAnchorNames = set(self.context.anchorPairs.values())
 
     def _makeMarkClassDefinitions(self):
         markGlyphSets = self._groupMarkGlyphsByAnchor()
