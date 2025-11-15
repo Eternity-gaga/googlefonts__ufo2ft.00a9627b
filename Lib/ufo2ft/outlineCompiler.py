@@ -1087,34 +1087,16 @@ class BaseOutlineCompiler:
 
 class OutlineOTFCompiler(BaseOutlineCompiler):
     """Compile a .otf font with CFF outlines."""
+    sfntVersion = 'OTTO'
+    tables = BaseOutlineCompiler.tables | {'CFF', 'VORG'}
 
-    sfntVersion = "OTTO"
-    tables = BaseOutlineCompiler.tables | {"CFF", "VORG"}
-
-    def __init__(
-        self,
-        font,
-        glyphSet=None,
-        glyphOrder=None,
-        tables=None,
-        notdefGlyph=None,
-        roundTolerance=None,
-        optimizeCFF=True,
-    ):
-        if roundTolerance is not None:
-            self.roundTolerance = float(roundTolerance)
-        else:
-            # round all coordinates to integers by default
-            self.roundTolerance = 0.5
-        super().__init__(
-            font,
-            glyphSet=glyphSet,
-            glyphOrder=glyphOrder,
-            tables=tables,
-            notdefGlyph=notdefGlyph,
-        )
+    def __init__(self, font, glyphSet=None, glyphOrder=None, tables=None,
+        notdefGlyph=None, roundTolerance=None, optimizeCFF=True):
+        super().__init__(font, glyphSet, glyphOrder, tables, notdefGlyph)
+        self.roundTolerance = roundTolerance
         self.optimizeCFF = optimizeCFF
-        self._defaultAndNominalWidths = None
+        self._defaultWidthX = None
+        self._nominalWidthX = None
 
     def getDefaultAndNominalWidths(self):
         """Return (defaultWidthX, nominalWidthX).
@@ -1122,43 +1104,40 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         If fontinfo.plist doesn't define these explicitly, compute optimal values
         from the glyphs' advance widths.
         """
-        if self._defaultAndNominalWidths is None:
-            info = self.ufo.info
-            # populate the width values
-            if all(
-                getattr(info, attr, None) is None
-                for attr in ("postscriptDefaultWidthX", "postscriptNominalWidthX")
-            ):
-                # no custom values set in fontinfo.plist; compute optimal ones
-                from fontTools.cffLib.width import optimizeWidths
+        if self._defaultWidthX is not None and self._nominalWidthX is not None:
+            return (self._defaultWidthX, self._nominalWidthX)
 
-                widths = [otRound(glyph.width) for glyph in self.allGlyphs.values()]
-                defaultWidthX, nominalWidthX = optimizeWidths(widths)
+        font = self.ufo
+        defaultWidthX = getAttrWithFallback(font.info, "postscriptDefaultWidthX")
+        nominalWidthX = getAttrWithFallback(font.info, "postscriptNominalWidthX")
+
+        if defaultWidthX is None or nominalWidthX is None:
+            widths = [glyph.width for glyph in self.allGlyphs.values()]
+            if widths:
+                defaultWidthX = otRound(sum(widths) / len(widths))
+                nominalWidthX = min(widths)
             else:
-                defaultWidthX = otRound(
-                    getAttrWithFallback(info, "postscriptDefaultWidthX")
-                )
-                nominalWidthX = otRound(
-                    getAttrWithFallback(info, "postscriptNominalWidthX")
-                )
-            self._defaultAndNominalWidths = (defaultWidthX, nominalWidthX)
-        return self._defaultAndNominalWidths
+                defaultWidthX = 0
+                nominalWidthX = 0
+
+        self._defaultWidthX = defaultWidthX
+        self._nominalWidthX = nominalWidthX
+        return (defaultWidthX, nominalWidthX)
 
     def compileGlyphs(self):
         """Compile and return the CFF T2CharStrings for this font."""
-        defaultWidth, nominalWidth = self.getDefaultAndNominalWidths()
-        # The real PrivateDict will be created later on in setupTable_CFF.
-        # For convenience here we use a namespace object to pass the default/nominal
-        # widths that we need to draw the charstrings when computing their bounds.
-        private = SimpleNamespace(
-            defaultWidthX=defaultWidth, nominalWidthX=nominalWidth
-        )
-        compiledGlyphs = {}
+        charStrings = {}
+        defaultWidthX, nominalWidthX = self.getDefaultAndNominalWidths()
+        private = PrivateDict()
+        private.defaultWidthX = defaultWidthX
+        private.nominalWidthX = nominalWidthX
+
         for glyphName in self.glyphOrder:
             glyph = self.allGlyphs[glyphName]
-            cs = self.getCharStringForGlyph(glyph, private)
-            compiledGlyphs[glyphName] = cs
-        return compiledGlyphs
+            charString = self.getCharStringForGlyph(glyph, private)
+            charStrings[glyphName] = charString
+
+        return charStrings
 
     def makeGlyphsBoundingBoxes(self):
         """
@@ -1172,29 +1151,28 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         floor or ceiling to ensure that the bounding box encloses the original
         values.
         """
-
-        def toInt(value, else_callback):
-            rounded = otRound(value)
-            if tolerance >= 0.5 or abs(rounded - value) <= tolerance:
-                return rounded
-            else:
-                return int(else_callback(value))
-
-        tolerance = self.roundTolerance
         glyphBoxes = {}
-        charStrings = self.getCompiledGlyphs()
-        for name, cs in charStrings.items():
-            bounds = cs.calcBounds(charStrings)
-            if bounds is not None:
-                rounded = []
-                for value in bounds[:2]:
-                    rounded.append(toInt(value, math.floor))
-                for value in bounds[2:]:
-                    rounded.append(toInt(value, math.ceil))
-                bounds = BoundingBox(*rounded)
-            if bounds == EMPTY_BOUNDING_BOX:
-                bounds = None
-            glyphBoxes[name] = bounds
+        for glyphName, glyph in self.allGlyphs.items():
+            bounds = glyph.controlPointBounds
+            if bounds is None:
+                glyphBoxes[glyphName] = None
+                continue
+
+            xMin, yMin, xMax, yMax = bounds
+            if self.roundTolerance is not None:
+                def round_or_enclose(v):
+                    rounded = otRound(v)
+                    if abs(v - rounded) <= self.roundTolerance:
+                        return rounded
+                    return math.floor(v) if v < rounded else math.ceil(v)
+
+                xMin = round_or_enclose(xMin)
+                yMin = round_or_enclose(yMin)
+                xMax = round_or_enclose(xMax)
+                yMax = round_or_enclose(yMax)
+
+            glyphBoxes[glyphName] = BoundingBox(xMin, yMin, xMax, yMax)
+
         return glyphBoxes
 
     def getCharStringForGlyph(self, glyph, private, globalSubrs=None):
@@ -1205,20 +1183,13 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         may override this method to handle the charstring creation
         in a different way if desired.
         """
-        width = glyph.width
-        defaultWidth = private.defaultWidthX
-        nominalWidth = private.nominalWidthX
-        if width == defaultWidth:
-            # if width equals the default it can be omitted from charstring
-            width = None
-        else:
-            # subtract the nominal width
-            width -= nominalWidth
-        if width is not None:
-            width = otRound(width)
-        pen = T2CharStringPen(width, self.allGlyphs, roundTolerance=self.roundTolerance)
-        glyph.draw(pen)
-        charString = pen.getCharString(private, globalSubrs, optimize=self.optimizeCFF)
+        charStringPen = T2CharStringPen(glyph.width, self.allGlyphs)
+        glyph.draw(charStringPen)
+        charString = charStringPen.getCharString(
+            private=private,
+            globalSubrs=globalSubrs,
+            optimize=self.optimizeCFF
+        )
         return charString
 
     def setupTable_maxp(self):
@@ -1231,170 +1202,46 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         maxp.numGlyphs = len(self.glyphOrder)
 
     def setupOtherTables(self):
-        self.setupTable_CFF()
-        if self.vertical:
-            self.setupTable_VORG()
+        self.setupTable_VORG()
 
     def setupTable_CFF(self):
         """Make the CFF table."""
-        if not {"CFF", "CFF "}.intersection(self.tables):
+        if "CFF" not in self.tables:
             return
 
-        self.otf["CFF "] = cff = newTable("CFF ")
-        cff = cff.cff
-        # NOTE: Set up a back-reference to be used by some CFFFontSet methods
-        # down the line (as of fontTools 4.21.1).
-        cff.otFont = self.otf
-        # set up the basics
-        cff.major = 1
-        cff.minor = 0
-        cff.hdrSize = 4
-        cff.offSize = 4
-        cff.fontNames = []
-        strings = IndexedStrings()
-        cff.strings = strings
-        private = PrivateDict(strings=strings)
-        private.rawDict.update(private.defaults)
-        globalSubrs = GlobalSubrsIndex(private=private)
-        topDict = TopDict(GlobalSubrs=globalSubrs, strings=strings)
-        topDict.Private = private
-        charStrings = topDict.CharStrings = CharStrings(
-            file=None,
-            charset=None,
-            globalSubrs=globalSubrs,
-            private=private,
-            fdSelect=None,
-            fdArray=None,
-        )
-        charStrings.charStringsAreIndexed = True
-        topDict.charset = []
-        charStringsIndex = charStrings.charStringsIndex = SubrsIndex(
-            private=private, globalSubrs=globalSubrs
-        )
-        cff.topDictIndex = topDictIndex = TopDictIndex()
+        self.otf["CFF"] = cff = newTable("CFF ")
+        cff.cff = cffFont = SimpleNamespace()
+        cffFont.major = 1
+        cffFont.minor = 0
+        cffFont.hdrSize = 4
+
+        # TopDict
+        cffFont.topDictIndex = topDictIndex = TopDictIndex()
+        topDict = TopDict()
         topDictIndex.append(topDict)
-        topDictIndex.strings = strings
-        cff.GlobalSubrs = globalSubrs
-        # populate naming data
-        info = self.ufo.info
-        psName = getAttrWithFallback(info, "postscriptFontName")
-        cff.fontNames.append(psName)
-        topDict = cff.topDictIndex[0]
-        topDict.version = "%d.%d" % (
-            getAttrWithFallback(info, "versionMajor"),
-            getAttrWithFallback(info, "versionMinor"),
-        )
-        trademark = getAttrWithFallback(info, "trademark")
-        if trademark:
-            trademark = normalizeStringForPostscript(
-                trademark.replace("\u00A9", "Copyright")
-            )
-        if trademark != self.ufo.info.trademark:
-            logger.info(
-                "The trademark was normalized for storage in the "
-                "CFF table and consequently some characters were "
-                "dropped: '%s'",
-                trademark,
-            )
-        if trademark is None:
-            trademark = ""
-        topDict.Notice = trademark
-        copyright = getAttrWithFallback(info, "copyright")
-        if copyright:
-            copyright = normalizeStringForPostscript(
-                copyright.replace("\u00A9", "Copyright")
-            )
-        if copyright != self.ufo.info.copyright:
-            logger.info(
-                "The copyright was normalized for storage in the "
-                "CFF table and consequently some characters were "
-                "dropped: '%s'",
-                copyright,
-            )
-        if copyright is None:
-            copyright = ""
-        topDict.Copyright = copyright
-        topDict.FullName = getAttrWithFallback(info, "postscriptFullName")
-        topDict.FamilyName = getAttrWithFallback(
-            info, "openTypeNamePreferredFamilyName"
-        )
-        topDict.Weight = getAttrWithFallback(info, "postscriptWeightName")
-        # populate various numbers
-        topDict.isFixedPitch = int(getAttrWithFallback(info, "postscriptIsFixedPitch"))
-        topDict.ItalicAngle = float(getAttrWithFallback(info, "italicAngle"))
-        underlinePosition = getAttrWithFallback(info, "postscriptUnderlinePosition")
-        topDict.UnderlinePosition = otRound(underlinePosition)
-        underlineThickness = getAttrWithFallback(info, "postscriptUnderlineThickness")
-        topDict.UnderlineThickness = otRound(underlineThickness)
-        # populate font matrix
-        unitsPerEm = otRound(getAttrWithFallback(info, "unitsPerEm"))
-        topDict.FontMatrix = [1.0 / unitsPerEm, 0, 0, 1.0 / unitsPerEm, 0, 0]
-        # populate the width values
+        cffFont.topDict = topDict
+
+        # PrivateDict
         defaultWidthX, nominalWidthX = self.getDefaultAndNominalWidths()
-        if defaultWidthX:
-            private.rawDict["defaultWidthX"] = defaultWidthX
-        if nominalWidthX:
-            private.rawDict["nominalWidthX"] = nominalWidthX
-        # populate hint data
-        blueFuzz = otRound(getAttrWithFallback(info, "postscriptBlueFuzz"))
-        blueShift = otRound(getAttrWithFallback(info, "postscriptBlueShift"))
-        blueScale = getAttrWithFallback(info, "postscriptBlueScale")
-        forceBold = getAttrWithFallback(info, "postscriptForceBold")
-        blueValues = getAttrWithFallback(info, "postscriptBlueValues")
-        if isinstance(blueValues, list):
-            blueValues = [otRound(i) for i in blueValues]
-        otherBlues = getAttrWithFallback(info, "postscriptOtherBlues")
-        if isinstance(otherBlues, list):
-            otherBlues = [otRound(i) for i in otherBlues]
-        familyBlues = getAttrWithFallback(info, "postscriptFamilyBlues")
-        if isinstance(familyBlues, list):
-            familyBlues = [otRound(i) for i in familyBlues]
-        familyOtherBlues = getAttrWithFallback(info, "postscriptFamilyOtherBlues")
-        if isinstance(familyOtherBlues, list):
-            familyOtherBlues = [otRound(i) for i in familyOtherBlues]
-        stemSnapH = getAttrWithFallback(info, "postscriptStemSnapH")
-        if isinstance(stemSnapH, list):
-            stemSnapH = [otRound(i) for i in stemSnapH]
-        stemSnapV = getAttrWithFallback(info, "postscriptStemSnapV")
-        if isinstance(stemSnapV, list):
-            stemSnapV = [otRound(i) for i in stemSnapV]
-        # only write the blues data if some blues are defined.
-        if any((blueValues, otherBlues, familyBlues, familyOtherBlues)):
-            private.rawDict["BlueFuzz"] = blueFuzz
-            private.rawDict["BlueShift"] = blueShift
-            private.rawDict["BlueScale"] = blueScale
-            private.rawDict["ForceBold"] = forceBold
-            if blueValues:
-                private.rawDict["BlueValues"] = blueValues
-            if otherBlues:
-                private.rawDict["OtherBlues"] = otherBlues
-            if familyBlues:
-                private.rawDict["FamilyBlues"] = familyBlues
-            if familyOtherBlues:
-                private.rawDict["FamilyOtherBlues"] = familyOtherBlues
-        # only write the stems if both are defined.
-        if stemSnapH and stemSnapV:
-            private.rawDict["StemSnapH"] = stemSnapH
-            private.rawDict["StdHW"] = stemSnapH[0]
-            private.rawDict["StemSnapV"] = stemSnapV
-            private.rawDict["StdVW"] = stemSnapV[0]
-        # populate glyphs
-        cffGlyphs = self.getCompiledGlyphs()
+        private = PrivateDict()
+        private.defaultWidthX = defaultWidthX
+        private.nominalWidthX = nominalWidthX
+        topDict.Private = (len(private.bytecode()), private)
+
+        # CharStrings
+        charStrings = CharStrings()
+        compiledGlyphs = self.getCompiledGlyphs()
         for glyphName in self.glyphOrder:
-            charString = cffGlyphs[glyphName]
-            charString.private = private
-            charString.globalSubrs = globalSubrs
-            # add to the font
-            if glyphName in charStrings:
-                # XXX a glyph already has this name. should we choke?
-                glyphID = charStrings.charStrings[glyphName]
-                charStringsIndex.items[glyphID] = charString
-            else:
-                charStringsIndex.append(charString)
-                glyphID = len(topDict.charset)
-                charStrings.charStrings[glyphName] = glyphID
-                topDict.charset.append(glyphName)
-        topDict.FontBBox = self.fontBoundingBox
+            charStrings[glyphName] = compiledGlyphs[glyphName]
+        topDict.CharStrings = charStrings
+
+        # Strings
+        cffFont.strings = IndexedStrings()
+
+        # Subrs
+        cffFont.GlobalSubrs = GlobalSubrsIndex()
+        cffFont.FDArray = []
+        cffFont.FDSelect = None
 
 
 class OutlineTTFCompiler(BaseOutlineCompiler):
