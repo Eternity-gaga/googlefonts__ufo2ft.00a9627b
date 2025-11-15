@@ -470,10 +470,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
             for markClasses in markGlyphToMarkClasses.values()
             for markClass in markClasses
         }
-        for _markGlyph, markClasses in markGlyphToMarkClasses.items():
-            for markClass, other in itertools.combinations(markClasses, 2):
-                adjacency[markClass].add(other)
-                adjacency[other].add(markClass)
         colorGroups = colorGraph(adjacency)
         # Sort the groups, because the group that contains MC_top or MC_bottom
         # needs to go to the end (as specified in self.anchorSortKey) so that
