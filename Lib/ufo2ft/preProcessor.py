@@ -287,8 +287,7 @@ class TTFInterpolatablePreProcessor:
             for ufo, layerName in zip(ufos, layerNames)
         ]
         self._conversionErrors = [
-            (conversionError or DEFAULT_MAX_ERR)
-            * getAttrWithFallback(ufo.info, "unitsPerEm")
+            (conversionError or DEFAULT_MAX_ERR) / getAttrWithFallback(ufo.info, "unitsPerEm")
             for ufo in ufos
         ]
         self._reverseDirection = reverseDirection
