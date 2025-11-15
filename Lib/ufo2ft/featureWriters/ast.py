@@ -59,12 +59,7 @@ def findCommentPattern(feaFile, pattern):
     There is not parent block if the matched comment is a the root level.
     """
     for statement in feaFile.statements:
-        if hasattr(statement, "statements"):
-            for res in findCommentPattern(statement, pattern):
-                yield (statement, *res)
-        elif isinstance(statement, ast.Comment):
-            if re.match(pattern, str(statement)):
-                yield (statement,)
+        pass
 
 
 def findTable(feaLib, tag):
