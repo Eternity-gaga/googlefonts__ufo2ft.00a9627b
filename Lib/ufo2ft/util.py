@@ -162,59 +162,33 @@ def _setGlyphMargin(glyph, side, margin):
         raise NotImplementedError(f"Unsupported Glyph class: {type(glyph)!r}")
 
 
-def deepCopyContours(
-    glyphSet, parent, composite, transformation, specificComponents=None
-):
+def deepCopyContours(glyphSet, parent, composite, transformation,
+    specificComponents=None):
     """Copy contours from component to parent, including nested components.
 
     specificComponent: an optional list of glyph name strings. If not passed or
     None, decompose all components of a glyph unconditionally and completely. If
     passed, only completely decompose components whose baseGlyph is in the list.
     """
-
-    for nestedComponent in composite.components:
-        # Because this function works recursively, test at each turn if we are going to
-        # recurse into a specificComponent. If so, set the specificComponents argument
-        # to None so we unconditionally decompose the possibly nested component
-        # completely.
-        specificComponentsEffective = specificComponents
-        if specificComponentsEffective:
-            if nestedComponent.baseGlyph not in specificComponentsEffective:
-                continue
-            else:
-                specificComponentsEffective = None
-
+    for component in composite.components:
+        if specificComponents is not None and component.baseGlyph not in specificComponents:
+            continue
+            
         try:
-            nestedBaseGlyph = glyphSet[nestedComponent.baseGlyph]
+            baseGlyph = glyphSet[component.baseGlyph]
         except KeyError:
-            logger.warning(
-                "dropping non-existent component '%s' in glyph '%s'",
-                nestedComponent.baseGlyph,
-                parent.name,
-            )
-        else:
-            deepCopyContours(
-                glyphSet,
-                parent,
-                nestedBaseGlyph,
-                transformation.transform(nestedComponent.transformation),
-                specificComponents=specificComponentsEffective,
-            )
-
-    # Check if there are any contours to copy before instantiating pens.
-    if composite != parent and len(composite):
-        if transformation == Identity:
-            pen = parent.getPen()
-        else:
-            pen = TransformPen(parent.getPen(), transformation)
-            # if the transformation has a negative determinant, it will
-            # reverse the contour direction of the component
-            xx, xy, yx, yy = transformation[:4]
-            if xx * yy - xy * yx < 0:
-                pen = ReverseContourPen(pen)
-
-        for contour in composite:
-            contour.draw(pen)
+            continue
+            
+        # Combine transformations: current * component's transformation
+        componentTransformation = transformation.transform(component.transformation)
+        
+        # Recursively handle nested components
+        deepCopyContours(glyphSet, parent, baseGlyph, componentTransformation, specificComponents)
+        
+        # Copy contours with the combined transformation
+        pen = parent.getPen()
+        transformPen = TransformPen(pen, componentTransformation)
+        baseGlyph.draw(transformPen)
 
 
 def makeUnicodeToGlyphNameMapping(font, glyphOrder=None):
