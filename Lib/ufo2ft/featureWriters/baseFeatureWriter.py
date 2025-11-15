@@ -412,8 +412,6 @@ class BaseFeatureWriter:
                 continue
             for codepoint in glyph.unicodes:
                 scripts = unicodeScriptExtensions(codepoint)
-                if len(scripts) == 1:
-                    single_scripts.update(scripts)
 
         # Then, add explicitly declared languagesystems on top.
         feaScripts = ast.getScriptLanguageSystems(feaFile)
