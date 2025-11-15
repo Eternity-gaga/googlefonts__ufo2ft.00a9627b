@@ -25,7 +25,6 @@ def _load_custom_filters(ufo, filters=None):
     # before or after these, or override them by omitting the ellipsis.
     if filters is None:
         filters = [...]
-    seen_ellipsis = False
     result = []
     for f in filters:
         if f is ...:
