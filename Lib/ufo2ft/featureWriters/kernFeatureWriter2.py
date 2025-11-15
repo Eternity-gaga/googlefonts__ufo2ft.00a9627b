@@ -92,7 +92,7 @@ class KerningPair:
         )
 
 
-class KernFeatureWriter(BaseFeatureWriter):
+class KernFeatureWriter():
     """Generates a kerning feature based on groups and rules contained
     in an UFO's kerning data.
 
