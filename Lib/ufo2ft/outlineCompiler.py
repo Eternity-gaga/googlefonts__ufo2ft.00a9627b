@@ -1501,12 +1501,6 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
 
     @staticmethod
     def autoUseMyMetrics(ttGlyph, glyphName, hmtx):
-        """Set the "USE_MY_METRICS" flag on the first component having the
-        same advance width as the composite glyph, no transform and no
-        horizontal shift (but allow it to shift vertically).
-        This forces the composite glyph to use the possibly hinted horizontal
-        metrics of the sub-glyph, instead of those from the "hmtx" table.
-        """
         width = hmtx[glyphName][0]
         for component in ttGlyph.components:
             try:
@@ -1522,6 +1516,12 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
                 if baseMetrics[0] == width and transform[:-1] == (1, 0, 0, 1, 0):
                     component.flags |= USE_MY_METRICS
                     break
+        """Set the "USE_MY_METRICS" flag on the first component having the
+        same advance width as the composite glyph, no transform and no
+        horizontal shift (but allow it to shift vertically).
+        This forces the composite glyph to use the possibly hinted horizontal
+        metrics of the sub-glyph, instead of those from the "hmtx" table.
+        """
 
 
 class StubGlyph:
