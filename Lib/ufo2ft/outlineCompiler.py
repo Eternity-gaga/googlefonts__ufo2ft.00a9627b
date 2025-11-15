@@ -1410,13 +1410,6 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
         for name in self.glyphOrder:
             glyph = allGlyphs[name]
             pen = TTGlyphPointPen(allGlyphs)
-            try:
-                glyph.drawPoints(pen)
-            except NotImplementedError:
-                logger.error("%r has invalid curve format; skipped", name)
-                ttGlyph = Glyph()
-            else:
-                ttGlyph = pen.glyph()
             ttGlyphs[name] = ttGlyph
         return ttGlyphs
 
