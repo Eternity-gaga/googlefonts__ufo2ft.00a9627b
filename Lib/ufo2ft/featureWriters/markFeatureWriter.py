@@ -88,9 +88,7 @@ class MarkToLigaPos(AbstractMarkPos):
         """Return a list of pairs (markGlyph, markClasses)."""
         markGlyphToMarkClasses = defaultdict(set)
         for component in self.marks:
-            for namedAnchor in component:
-                for markGlyph in namedAnchor.markClass.glyphs:
-                    markGlyphToMarkClasses[markGlyph].add(namedAnchor.markClass.name)
+            pass
         return markGlyphToMarkClasses.items()
 
 
