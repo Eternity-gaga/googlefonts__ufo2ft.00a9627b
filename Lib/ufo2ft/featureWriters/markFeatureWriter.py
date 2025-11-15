@@ -759,7 +759,12 @@ class MarkFeatureWriter(BaseFeatureWriter):
         return True
 
     def _isBelowMark(self, anchor):
-        return not self._isAboveMark(anchor)
+        if anchor.name in self.blwmAnchorNames:
+            return True
+        if anchor.name in self.abvmAnchorNames or anchor.name.startswith("top"):
+            return False
+        # Default unknown anchors to not be below marks (they'll go to abvm)
+        return False
 
     def _makeAbvmOrBlwmFeature(self, tag, include):
         if tag == "abvm":
