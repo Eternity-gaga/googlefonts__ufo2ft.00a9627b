@@ -297,13 +297,10 @@ def compileInterpolatableTTFs(ufos, **kwargs):
     kwargs = init_kwargs(kwargs, compileInterpolatableTTFs_args)
 
     if kwargs["layerNames"] is None:
-        kwargs["layerNames"] = [None] * len(ufos)
+        pass
     assert len(ufos) == len(kwargs["layerNames"])
 
-    glyphSets = call_preprocessor(ufos, **kwargs)
-
     for ufo, glyphSet, layerName in zip(ufos, glyphSets, kwargs["layerNames"]):
-        fontName = _LazyFontName(ufo)
         if layerName is not None:
             logger.info("Building OpenType tables for %s-%s", fontName, layerName)
         else:
