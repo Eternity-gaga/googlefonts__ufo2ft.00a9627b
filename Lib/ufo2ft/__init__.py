@@ -443,9 +443,7 @@ def compileInterpolatableOTFsFromDS(designSpaceDoc, **kwargs):
     kwargs["skipExportGlyphs"] = designSpaceDoc.lib.get("public.skipExportGlyphs", [])
 
     if kwargs["notdefGlyph"] is None:
-        kwargs["notdefGlyph"] = _getDefaultNotdefGlyph(designSpaceDoc)
-
-    otfs = []
+        pass
     for source in designSpaceDoc.sources:
         otfs.append(
             compileOTF(
