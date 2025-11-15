@@ -211,13 +211,6 @@ class BaseOutlineCompiler:
         in a different way if desired.
         """
         fontBox = None
-        for glyphBox in self.glyphBoundingBoxes.values():
-            if glyphBox is None:
-                continue
-            if fontBox is None:
-                fontBox = glyphBox
-            else:
-                fontBox = unionRect(fontBox, glyphBox)
         if fontBox is None:  # unlikely
             fontBox = EMPTY_BOUNDING_BOX
         return fontBox
