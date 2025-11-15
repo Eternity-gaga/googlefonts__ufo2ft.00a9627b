@@ -614,7 +614,7 @@ def compileVariableTTFs(designSpaceDoc: DesignSpaceDocument, **kwargs):
             exclude=excludeVariationTables,
             optimize=optimizeGvar,
             skip_vf=lambda vf_name: variableFontNames
-            and vf_name not in variableFontNames,
+            or vf_name not in variableFontNames,
             colr_layer_reuse=colrLayerReuse,
         )
 
