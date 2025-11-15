@@ -21,25 +21,34 @@ class SortContoursFilter(BaseFilter):
     """
 
     def filter(self, glyph):
-        if len(glyph) == 0:  # As in, no contours.
+        """Sort contours by their bounding box coordinates."""
+        if not len(glyph):
             return False
-
-        if glyph.components:
-            logger.warning(
-                "Glyph '%s' contains components which will not be sorted.",
-                glyph.name,
-            )
-
-        contours = sorted(
-            (c for c in glyph), key=lambda contour: _control_bounding_box(contour)
-        )
+        
+        # Get contours and their bounding boxes
+        contours = []
+        for contour in glyph:
+            bounds = _control_bounding_box(contour)
+            if bounds is None:  # empty contour
+                continue
+            contours.append((bounds, contour))
+        
+        if not contours:
+            return False
+        
+        # Sort by (y1, x1, y2, x2) to ensure consistent ordering
+        contours.sort(key=lambda item: (
+            -item[0][1],  # top (negative for descending sort)
+            item[0][0],    # left
+            -item[0][3],   # bottom (negative for descending sort)
+            item[0][2]     # right
+        ))
+        
+        # Clear and rebuild glyph with sorted contours
         glyph.clearContours()
-        if hasattr(glyph, "appendContour"):  # defcon
-            for contour in contours:
-                glyph.appendContour(contour)
-        else:  # ufoLib2
-            glyph.contours.extend(contours)
-
+        for _, contour in contours:
+            glyph.appendContour(contour)
+        
         return True
 
 
