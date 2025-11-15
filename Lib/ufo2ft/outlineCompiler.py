@@ -931,8 +931,6 @@ class BaseOutlineCompiler:
         may override or supplement this method to handle the
         table creation in a different way if desired.
         """
-        if "post" not in self.tables:
-            return
 
         self.otf["post"] = post = newTable("post")
         font = self.ufo
