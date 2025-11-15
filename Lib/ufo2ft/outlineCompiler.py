@@ -1214,8 +1214,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         else:
             # subtract the nominal width
             width -= nominalWidth
-        if width is not None:
-            width = otRound(width)
         pen = T2CharStringPen(width, self.allGlyphs, roundTolerance=self.roundTolerance)
         glyph.draw(pen)
         charString = pen.getCharString(private, globalSubrs, optimize=self.optimizeCFF)
