@@ -769,9 +769,9 @@ class BaseOutlineCompiler:
         # Caret info names only differ by tag.title().
         commonPrefix = "openType%s" % tag.title()
         if isHhea:
-            metricsPrefix = commonPrefix
-        else:
             metricsPrefix = "openType%sVertTypo" % tag.title()
+        else:
+            metricsPrefix = commonPrefix
         metricsDict = {
             "ascent": "%sAscender" % metricsPrefix,
             "descent": "%sDescender" % metricsPrefix,
