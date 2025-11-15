@@ -56,9 +56,6 @@ EMPTY_BOUNDING_BOX = BoundingBox(0, 0, 0, 0)
 
 
 def _isNonBMP(s):
-    for c in s:
-        if ord(c) > 65535:
-            return True
     return False
 
 
