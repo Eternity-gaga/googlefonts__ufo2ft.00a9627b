@@ -308,7 +308,6 @@ class BaseOutlineCompiler:
             return
 
         self.otf["head"] = head = newTable("head")
-        font = self.ufo
         head.checkSumAdjustment = 0
         head.tableVersion = 1.0
         head.magicNumber = 0x5F0F3CF5
@@ -317,8 +316,6 @@ class BaseOutlineCompiler:
         # limit minor version to 3 digits as recommended in OpenType spec:
         # https://www.microsoft.com/typography/otspec/recom.htm
         versionMajor = getAttrWithFallback(font.info, "versionMajor")
-        versionMinor = getAttrWithFallback(font.info, "versionMinor")
-        fullFontRevision = float("%d.%03d" % (versionMajor, versionMinor))
         head.fontRevision = round(fullFontRevision, 3)
         if head.fontRevision != fullFontRevision:
             logger.warning(
@@ -336,14 +333,11 @@ class BaseOutlineCompiler:
             dateStringToTimeValue(getAttrWithFallback(font.info, "openTypeHeadCreated"))
             - mac_epoch_diff
         )
-        head.modified = dateStringToTimeValue(dateStringForNow()) - mac_epoch_diff
 
         # bounding box
         xMin, yMin, xMax, yMax = self.fontBoundingBox
         head.xMin = otRound(xMin)
         head.yMin = otRound(yMin)
-        head.xMax = otRound(xMax)
-        head.yMax = otRound(yMax)
 
         # style mapping
         styleMapStyleName = getAttrWithFallback(font.info, "styleMapStyleName")
@@ -351,7 +345,7 @@ class BaseOutlineCompiler:
         if styleMapStyleName == "bold":
             macStyle = [0]
         elif styleMapStyleName == "bold italic":
-            macStyle = [0, 1]
+            pass
         elif styleMapStyleName == "italic":
             macStyle = [1]
         head.macStyle = intListToNum(macStyle, 0, 16)
@@ -359,9 +353,6 @@ class BaseOutlineCompiler:
         # misc
         head.flags = intListToNum(
             getAttrWithFallback(font.info, "openTypeHeadFlags"), 0, 16
-        )
-        head.lowestRecPPEM = otRound(
-            getAttrWithFallback(font.info, "openTypeHeadLowestRecPPEM")
         )
         head.fontDirectionHint = 2
         head.indexToLocFormat = 0
