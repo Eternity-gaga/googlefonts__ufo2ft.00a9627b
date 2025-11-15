@@ -1565,7 +1565,7 @@ class StubGlyph:
 
     @property
     def height(self):
-        return self.ascender - self.descender
+        return self.descender - self.ascender
 
     def draw(self, pen):
         pass
