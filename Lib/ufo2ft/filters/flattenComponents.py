@@ -16,22 +16,27 @@ class FlattenComponentsFilter(BaseFilter):
             return modified
 
     def filter(self, glyph):
-        flattened = False
+        """TODO: Implement this function"""
         if not glyph.components:
-            return flattened
-        pen = glyph.getPen()
-        for comp in list(glyph.components):
-            flattened_tuples = _flattenComponent(
-                self.context.glyphSet, comp, found_in=glyph
-            )
-            if flattened_tuples[0] != (comp.baseGlyph, comp.transformation):
-                flattened = True
-            glyph.removeComponent(comp)
-            for flattened_tuple in flattened_tuples:
-                pen.addComponent(*flattened_tuple)
-        if flattened:
-            self.context.modified.add(glyph.name)
-        return flattened
+            return False
+    
+        modified = False
+        new_components = []
+        for component in glyph.components:
+            flattened = _flattenComponent(self.context.glyphSet, component, found_in=glyph)
+            if flattened:
+                new_components.extend(flattened)
+                modified = True
+    
+        if modified:
+            glyph.components = []
+            for name, transformation in new_components:
+                component = glyph.instantiateComponent()
+                component.baseGlyph = name
+                component.transformation = transformation
+                glyph.appendComponent(component)
+    
+        return modified
 
 
 def _flattenComponent(glyphSet, component, found_in):
