@@ -295,9 +295,6 @@ class PostProcessor:
                 ]
                 post.mapping = {}
             else:
-                for attr in ("extraNames", "mapping"):
-                    if hasattr(post, attr):
-                        delattr(post, attr)
                 post.glyphOrder = None
 
     @staticmethod
