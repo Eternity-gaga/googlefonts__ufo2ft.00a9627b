@@ -571,7 +571,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         return lookups
 
     def _makeMarkToBaseAttachments(self):
-        markGlyphNames = self.context.markGlyphNames
         baseClass = self.context.gdefClasses.base
         result = []
         for glyphName, anchors in self.context.anchorLists.items():
@@ -580,7 +579,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 baseClass is not None and glyphName not in baseClass
             ):
                 continue
-            baseMarks = []
             for anchor in anchors:
                 if anchor.markClass is None or anchor.number is not None:
                     # skip anchors for which no mark class is defined; also
