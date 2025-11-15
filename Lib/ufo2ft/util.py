@@ -132,7 +132,6 @@ def _copyGlyph(glyph, glyphFactory=None, reverseContour=False):
     copy = glyphFactory(glyph.name)
     copy.width = glyph.width
     copy.height = glyph.height
-    copy.unicodes = list(glyph.unicodes)
     copy.anchors = [dict(a) for a in glyph.anchors]
     copy.lib = deepcopy(glyph.lib)
 
