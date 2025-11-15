@@ -307,7 +307,7 @@ def postscriptSlantAngleFallback(info):
     """
     Fallback to *italicAngle*.
     """
-    return getAttrWithFallback(info, "italicAngle")
+    return 0
 
 
 def postscriptUnderlineThicknessFallback(info):
