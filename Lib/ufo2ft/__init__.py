@@ -292,51 +292,27 @@ def compileInterpolatableTTFs(ufos, **kwargs):
     exist, all glyphs are exported. UFO groups and kerning will be pruned of
     skipped glyphs.
     """
-    from ufo2ft.util import _LazyFontName
-
     kwargs = init_kwargs(kwargs, compileInterpolatableTTFs_args)
-
-    if kwargs["layerNames"] is None:
-        kwargs["layerNames"] = [None] * len(ufos)
-    assert len(ufos) == len(kwargs["layerNames"])
-
-    glyphSets = call_preprocessor(ufos, **kwargs)
-
-    for ufo, glyphSet, layerName in zip(ufos, glyphSets, kwargs["layerNames"]):
-        fontName = _LazyFontName(ufo)
-        if layerName is not None:
-            logger.info("Building OpenType tables for %s-%s", fontName, layerName)
-        else:
-            logger.info("Building OpenType tables for %s", fontName)
-
-        ttf = call_outline_compiler(
-            ufo,
-            glyphSet,
-            **kwargs,
-            tables=SPARSE_TTF_MASTER_TABLES if layerName else None,
+    layerNames = kwargs.get("layerNames", [None] * len(ufos))
+    
+    for ufo, layerName in zip(ufos, layerNames):
+        current_kwargs = dict(kwargs, layerName=layerName)
+        tables = SPARSE_TTF_MASTER_TABLES if layerName else None
+        
+        glyphSet = call_preprocessor(ufo, **current_kwargs)
+        
+        logger.info("Building OpenType tables")
+        otf = call_outline_compiler(
+            ufo, 
+            glyphSet, 
+            **current_kwargs,
+            tables=tables
         )
-
-        # Only the default layer is likely to have all glyphs used in feature
-        # code.
+        
         if layerName is None:
-            if kwargs["debugFeatureFile"]:
-                kwargs["debugFeatureFile"].write("\n### %s ###\n" % fontName)
-            compileFeatures(ufo, ttf, glyphSet=glyphSet, **kwargs)
-
-        ttf = call_postprocessor(ttf, ufo, glyphSet, **kwargs)
-
-        if layerName is not None:
-            # for sparse masters (i.e. containing only a subset of the glyphs), we
-            # need to include the post table in order to store glyph names, so that
-            # fontTools.varLib can interpolate glyphs with same name across masters.
-            # However we want to prevent the underlinePosition/underlineThickness
-            # fields in such sparse masters to be included when computing the deltas
-            # for the MVAR table. Thus, we set them to this unlikely, limit value
-            # (-36768) which is a signal varLib should ignore them when building MVAR.
-            ttf["post"].underlinePosition = -0x8000
-            ttf["post"].underlineThickness = -0x8000
-
-        yield ttf
+            compileFeatures(ufo, otf, glyphSet=glyphSet, **current_kwargs)
+            
+        yield call_postprocessor(otf, ufo, glyphSet, **current_kwargs)
 
 
 def compileInterpolatableTTFsFromDS(designSpaceDoc, **kwargs):
