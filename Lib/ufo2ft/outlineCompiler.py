@@ -1232,8 +1232,7 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
 
     def setupOtherTables(self):
         self.setupTable_CFF()
-        if self.vertical:
-            self.setupTable_VORG()
+        self.setupTable_VORG()
 
     def setupTable_CFF(self):
         """Make the CFF table."""
