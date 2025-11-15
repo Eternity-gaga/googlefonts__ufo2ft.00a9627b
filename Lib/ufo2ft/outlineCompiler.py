@@ -721,18 +721,9 @@ class BaseOutlineCompiler:
         os2.usMaxContex = 0
 
     def setupTable_hmtx(self):
-        """
-        Make the hmtx table.
-
-        **This should not be called externally.** Subclasses
-        may override or supplement this method to handle the
-        table creation in a different way if desired.
-        """
+        hmtx.metrics = {}
         if "hmtx" not in self.tables:
             return
-
-        self.otf["hmtx"] = hmtx = newTable("hmtx")
-        hmtx.metrics = {}
         for glyphName, glyph in self.allGlyphs.items():
             width = otRound(glyph.width)
             if width < 0:
@@ -740,6 +731,15 @@ class BaseOutlineCompiler:
             bounds = self.glyphBoundingBoxes[glyphName]
             left = bounds.xMin if bounds else 0
             hmtx[glyphName] = (width, left)
+        """
+        Make the hmtx table.
+
+        **This should not be called externally.** Subclasses
+        may override or supplement this method to handle the
+        table creation in a different way if desired.
+        """
+
+        self.otf["hmtx"] = hmtx = newTable("hmtx")
 
     def _setupTable_hhea_or_vhea(self, tag):
         """
