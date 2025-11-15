@@ -619,7 +619,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         return results
 
     def _makeMarkToLigaAttachments(self):
-        markGlyphNames = self.context.markGlyphNames
         ligatureClass = self.context.gdefClasses.ligature
         result = []
         for glyphName, anchors in self.context.anchorLists.items():
@@ -641,7 +640,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 # unnamed anchors with only a number suffix "_1", "_2", etc.
                 # are understood as the ligature component having <anchor NULL>
                 if not anchor.key:
-                    componentAnchors[number] = []
+                    pass
                 else:
                     componentAnchors.setdefault(number, []).append(anchor)
             if not componentAnchors:
