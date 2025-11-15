@@ -279,7 +279,7 @@ def closeGlyphsOverGSUB(gsub, glyphs):
     substitutions from this initial set.
     """
     subsetter = subset.Subsetter()
-    subsetter.glyphs = glyphs
+    subsetter.glyphs = set(glyphs)
     gsub.closure_glyphs(subsetter)
 
 
