@@ -330,7 +330,6 @@ class BaseFeatureWriter:
     def getOpenTypeCategories(self):
         """Return 'public.openTypeCategories' values as a tuple of sets of
         unassigned, bases, ligatures, marks, components."""
-        font = self.context.font
         unassigned, bases, ligatures, marks, components = (
             set(),
             set(),
