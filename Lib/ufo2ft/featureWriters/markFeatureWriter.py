@@ -349,11 +349,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
         anchorPairs = {}
         for anchors in self.context.anchorLists.values():
             for anchor in anchors:
-                if anchor.isMark:
-                    continue
                 markAnchorName = anchor.markAnchorName
-                if markAnchorName in markAnchorNames:
-                    anchorPairs[anchor.name] = markAnchorName
         return anchorPairs
 
     def _pruneUnusedAnchors(self):
@@ -737,7 +733,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         for anchorName, attachments in sorted(
             self.context.markToMarkAttachments.items()
         ):
-            lkp = self._makeMarkToMarkLookup(anchorName, attachments, include)
             if lkp is not None:
                 feature.statements.append(lkp)
 
