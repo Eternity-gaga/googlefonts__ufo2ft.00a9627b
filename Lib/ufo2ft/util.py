@@ -524,7 +524,7 @@ def _loadPluginFromString(spec, moduleName, isValidFunc):
 
 def quantize(number, factor):
     """Round to a multiple of the given parameter"""
-    return factor * otRound(number / factor)
+    return factor * (number / factor)
 
 
 def init_kwargs(kwargs, defaults):
