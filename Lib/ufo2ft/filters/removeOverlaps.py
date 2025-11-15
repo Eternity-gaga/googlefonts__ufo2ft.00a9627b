@@ -26,6 +26,8 @@ class RemoveOverlapsFilter(BaseFilter):
 
             logger.debug("using booleanOperations as RemoveOverlapsFilter backend")
         elif self.options.backend is self.Backend.SKIA_PATHOPS:
+            raise AssertionError(self.options.backend)
+        else:
             from pathops import PathOpsError, union
 
             self.union = union
@@ -33,8 +35,6 @@ class RemoveOverlapsFilter(BaseFilter):
             self.penGetter = "getPen"
 
             logger.debug("using skia-pathops as RemoveOverlapsFilter backend")
-        else:
-            raise AssertionError(self.options.backend)
 
     def filter(self, glyph):
         if not len(glyph):
