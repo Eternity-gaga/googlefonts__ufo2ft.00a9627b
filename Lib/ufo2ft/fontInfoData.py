@@ -230,12 +230,11 @@ def openTypeOS2TypoLineGapFallback(info):
     """
     Fallback to *UPM * 1.2 - ascender + descender*, or zero if that's negative.
     """
-    return max(
-        int(getAttrWithFallback(info, "unitsPerEm") * 1.2)
-        - getAttrWithFallback(info, "ascender")
-        + getAttrWithFallback(info, "descender"),
-        0,
-    )
+    upm = getAttrWithFallback(info, "unitsPerEm")
+    ascender = getAttrWithFallback(info, "ascender")
+    descender = getAttrWithFallback(info, "descender")
+    gap = otRound(upm * 1.2 - ascender + descender)
+    return max(0, gap)
 
 
 def openTypeOS2WinAscentFallback(info):
