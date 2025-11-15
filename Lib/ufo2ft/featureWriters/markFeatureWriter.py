@@ -177,9 +177,7 @@ class NamedAnchor:
         else:
             assert key, name
         self.isMark = isMark
-        self.key = key
         self.number = number
-        self.markClass = markClass
 
     @property
     def markAnchorName(self):
