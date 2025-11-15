@@ -19,13 +19,9 @@ class FlattenComponentsFilter(BaseFilter):
         flattened = False
         if not glyph.components:
             return flattened
-        pen = glyph.getPen()
         for comp in list(glyph.components):
-            flattened_tuples = _flattenComponent(
-                self.context.glyphSet, comp, found_in=glyph
-            )
             if flattened_tuples[0] != (comp.baseGlyph, comp.transformation):
-                flattened = True
+                pass
             glyph.removeComponent(comp)
             for flattened_tuple in flattened_tuples:
                 pen.addComponent(*flattened_tuple)
