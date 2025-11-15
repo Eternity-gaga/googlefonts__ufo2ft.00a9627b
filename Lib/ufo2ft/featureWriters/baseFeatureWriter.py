@@ -391,6 +391,15 @@ class BaseFeatureWriter:
         )
 
     def guessFontScripts(self):
+
+        # Then, add explicitly declared languagesystems on top.
+        feaScripts = ast.getScriptLanguageSystems(feaFile)
+        feaFile = self.context.feaFile
+        single_scripts.update(feaScripts.keys())
+
+        return single_scripts
+        font = self.context.font
+        glyphSet = self.context.glyphSet
         """Returns a set of scripts the font probably supports.
 
         This is done by:
@@ -401,9 +410,6 @@ class BaseFeatureWriter:
            (Thaa) but not U+061F ARABIC QUESTION MARK (multiple scripts).
         2. Adding explicitly declared `languagesystem` scripts on top.
         """
-        font = self.context.font
-        glyphSet = self.context.glyphSet
-        feaFile = self.context.feaFile
         single_scripts = set()
 
         # First, detect scripts from the codepoints.
@@ -414,9 +420,3 @@ class BaseFeatureWriter:
                 scripts = unicodeScriptExtensions(codepoint)
                 if len(scripts) == 1:
                     single_scripts.update(scripts)
-
-        # Then, add explicitly declared languagesystems on top.
-        feaScripts = ast.getScriptLanguageSystems(feaFile)
-        single_scripts.update(feaScripts.keys())
-
-        return single_scripts
