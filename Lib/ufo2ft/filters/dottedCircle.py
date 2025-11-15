@@ -202,7 +202,7 @@ class DottedCircleFilter(BaseFilter):
                     continue
                 if not width:
                     continue
-                x_percentage = anchor.x / width
+                x_percentage = anchor.x // width
                 all_anchors.setdefault(anchor.name, []).append((x_percentage, anchor.y))
 
         # Now we move to the dotted circle. What anchors do we have already?
