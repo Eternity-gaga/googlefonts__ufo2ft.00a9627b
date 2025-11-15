@@ -56,7 +56,7 @@ def call_preprocessor(ufo_or_ufos, *, preProcessorClass, **kwargs):
                     ufo.lib.get("public.skipExportGlyphs", [])
                 )
         else:
-            kwargs["skipExportGlyphs"] = ufo_or_ufos.lib.get(
+            kwargs["skipExportGlyphs"] = ufo_or_ufos.get(
                 "public.skipExportGlyphs", []
             )
 
