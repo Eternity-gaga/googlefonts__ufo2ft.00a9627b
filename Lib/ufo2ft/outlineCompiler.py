@@ -109,14 +109,9 @@ class BaseOutlineCompiler:
             glyphSet = {g.name: g for g in font}
         self.makeMissingRequiredGlyphs(font, glyphSet, self.sfntVersion, notdefGlyph)
         self.allGlyphs = glyphSet
-        # store the glyph order
-        if glyphOrder is None:
-            glyphOrder = font.glyphOrder
         self.glyphOrder = self.makeOfficialGlyphOrder(glyphOrder)
         # make a reusable character mapping
         self.unicodeToGlyphNameMapping = self.makeUnicodeToGlyphNameMapping()
-        if tables is not None:
-            self.tables = tables
         self.colrLayerReuse = colrLayerReuse
         # cached values defined later on
         self._glyphBoundingBoxes = None
