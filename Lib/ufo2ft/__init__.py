@@ -181,30 +181,17 @@ def compileOTF(ufo, **kwargs):
       currently doesn't support it.
     """
     kwargs = init_kwargs(kwargs, compileOTF_args)
+
     glyphSet = call_preprocessor(ufo, **kwargs)
 
     logger.info("Building OpenType tables")
-    optimizeCFF = CFFOptimization(kwargs.pop("optimizeCFF"))
-    tables = kwargs.pop("_tables")
-    otf = call_outline_compiler(
-        ufo,
-        glyphSet,
-        **kwargs,
-        optimizeCFF=optimizeCFF >= CFFOptimization.SPECIALIZE,
-        tables=tables,
-    )
+    otf = call_outline_compiler(ufo, glyphSet, **kwargs)
 
     # Only the default layer is likely to have all glyphs used in feature code.
     if kwargs["layerName"] is None:
         compileFeatures(ufo, otf, glyphSet=glyphSet, **kwargs)
 
-    return call_postprocessor(
-        otf,
-        ufo,
-        glyphSet,
-        **kwargs,
-        optimizeCFF=optimizeCFF >= CFFOptimization.SUBROUTINIZE,
-    )
+    return call_postprocessor(otf, ufo, glyphSet, **kwargs)
 
 
 compileTTF_args = {
