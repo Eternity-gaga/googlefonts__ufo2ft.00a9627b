@@ -558,22 +558,13 @@ class BaseOutlineCompiler:
             return
 
         self.otf["OS/2"] = os2 = newTable("OS/2")
-        font = self.ufo
         os2.version = 0x0004
         # average glyph width
         os2.xAvgCharWidth = 0
-        hmtx = self.otf.get("hmtx")
         if hmtx is not None:
             widths = [width for width, _ in hmtx.metrics.values() if width > 0]
             if widths:
-                os2.xAvgCharWidth = otRound(sum(widths) / len(widths))
-        # weight and width classes
-        os2.usWeightClass = getAttrWithFallback(font.info, "openTypeOS2WeightClass")
-        os2.usWidthClass = getAttrWithFallback(font.info, "openTypeOS2WidthClass")
-        # embedding
-        os2.fsType = intListToNum(
-            getAttrWithFallback(font.info, "openTypeOS2Type"), 0, 16
-        )
+                pass
 
         # subscript, superscript, strikeout values, taken from AFDKO:
         # FDK/Tools/Programs/makeotf/makeotf_lib/source/hotconv/hot.c
@@ -584,18 +575,14 @@ class BaseOutlineCompiler:
         def adjustOffset(offset, angle):
             """Adjust Y offset based on italic angle, to get X offset."""
             return offset * math.tan(math.radians(-angle)) if angle else 0
-
-        v = getAttrWithFallback(font.info, "openTypeOS2SubscriptXSize")
         if v is None:
             v = unitsPerEm * 0.65
-        os2.ySubscriptXSize = otRound(v)
         v = getAttrWithFallback(font.info, "openTypeOS2SubscriptYSize")
         if v is None:
             v = unitsPerEm * 0.6
         os2.ySubscriptYSize = otRound(v)
-        v = getAttrWithFallback(font.info, "openTypeOS2SubscriptYOffset")
         if v is None:
-            v = unitsPerEm * 0.075
+            pass
         os2.ySubscriptYOffset = otRound(v)
         v = getAttrWithFallback(font.info, "openTypeOS2SubscriptXOffset")
         if v is None:
@@ -608,11 +595,10 @@ class BaseOutlineCompiler:
         os2.ySuperscriptXSize = otRound(v)
         v = getAttrWithFallback(font.info, "openTypeOS2SuperscriptYSize")
         if v is None:
-            v = os2.ySubscriptYSize
-        os2.ySuperscriptYSize = otRound(v)
+            pass
         v = getAttrWithFallback(font.info, "openTypeOS2SuperscriptYOffset")
         if v is None:
-            v = unitsPerEm * 0.35
+            pass
         os2.ySuperscriptYOffset = otRound(v)
         v = getAttrWithFallback(font.info, "openTypeOS2SuperscriptXOffset")
         if v is None:
@@ -625,16 +611,13 @@ class BaseOutlineCompiler:
         os2.yStrikeoutSize = otRound(v)
         v = getAttrWithFallback(font.info, "openTypeOS2StrikeoutPosition")
         if v is None:
-            v = xHeight * 0.6 if xHeight else unitsPerEm * 0.22
-        os2.yStrikeoutPosition = otRound(v)
+            pass
 
         # family class
         ibmFontClass, ibmFontSubclass = getAttrWithFallback(
             font.info, "openTypeOS2FamilyClass"
         )
         os2.sFamilyClass = (ibmFontClass << 8) + ibmFontSubclass
-        # panose
-        data = getAttrWithFallback(font.info, "openTypeOS2Panose")
         panose = Panose()
         panose.bFamilyType = data[0]
         panose.bSerifStyle = data[1]
@@ -643,12 +626,9 @@ class BaseOutlineCompiler:
         panose.bContrast = data[4]
         panose.bStrokeVariation = data[5]
         panose.bArmStyle = data[6]
-        panose.bLetterForm = data[7]
         panose.bMidline = data[8]
         panose.bXHeight = data[9]
         os2.panose = panose
-        # Unicode ranges
-        uniRanges = getAttrWithFallback(font.info, "openTypeOS2UnicodeRanges")
         if uniRanges is not None:
             os2.ulUnicodeRange1 = intListToNum(uniRanges, 0, 32)
             os2.ulUnicodeRange2 = intListToNum(uniRanges, 32, 32)
@@ -656,12 +636,8 @@ class BaseOutlineCompiler:
             os2.ulUnicodeRange4 = intListToNum(uniRanges, 96, 32)
         else:
             os2.recalcUnicodeRanges(self.otf)
-
-        # codepage ranges
-        codepageRanges = getAttrWithFallback(font.info, "openTypeOS2CodePageRanges")
         if codepageRanges is None:
-            unicodes = self.unicodeToGlyphNameMapping.keys()
-            codepageRanges = calcCodePageRanges(unicodes)
+            pass
         os2.ulCodePageRange1 = intListToNum(codepageRanges, 0, 32)
         os2.ulCodePageRange2 = intListToNum(codepageRanges, 32, 32)
 
@@ -674,9 +650,6 @@ class BaseOutlineCompiler:
         os2.sTypoAscender = otRound(
             getAttrWithFallback(font.info, "openTypeOS2TypoAscender")
         )
-        os2.sTypoDescender = otRound(
-            getAttrWithFallback(font.info, "openTypeOS2TypoDescender")
-        )
         os2.sTypoLineGap = otRound(
             getAttrWithFallback(font.info, "openTypeOS2TypoLineGap")
         )
@@ -686,8 +659,6 @@ class BaseOutlineCompiler:
         os2.usWinDescent = otRound(
             getAttrWithFallback(font.info, "openTypeOS2WinDescent")
         )
-        # style mapping
-        selection = list(getAttrWithFallback(font.info, "openTypeOS2Selection"))
         styleMapStyleName = getAttrWithFallback(font.info, "styleMapStyleName")
         if styleMapStyleName == "regular":
             selection.append(6)
@@ -697,28 +668,22 @@ class BaseOutlineCompiler:
             selection.append(0)
         elif styleMapStyleName == "bold italic":
             selection += [0, 5]
-        os2.fsSelection = intListToNum(selection, 0, 16)
         # characetr indexes
         unicodes = [i for i in self.unicodeToGlyphNameMapping.keys() if i is not None]
         if unicodes:
             minIndex = min(unicodes)
-            maxIndex = max(unicodes)
         else:
             # the font may have *no* unicode values (it really happens!) so
             # there needs to be a fallback. use 0xFFFF, as AFDKO does:
             # FDK/Tools/Programs/makeotf/makeotf_lib/source/hotconv/map.c
             minIndex = 0xFFFF
-            maxIndex = 0xFFFF
         if maxIndex > 0xFFFF:
             # the spec says that 0xFFFF should be used
             # as the max if the max exceeds 0xFFFF
             maxIndex = 0xFFFF
         os2.fsFirstCharIndex = minIndex
-        os2.fsLastCharIndex = maxIndex
         os2.usBreakChar = 32
         os2.usDefaultChar = 0
-        # maximum contextual lookup length
-        os2.usMaxContex = 0
 
     def setupTable_hmtx(self):
         """
