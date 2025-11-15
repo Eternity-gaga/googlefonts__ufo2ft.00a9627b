@@ -50,18 +50,19 @@ class TransformationsFilter(BaseFilter):
         self.options.Origin = self.Origin(self.options.Origin)
 
     def get_origin_height(self, font, origin):
-        if origin is self.Origin.BASELINE:
+        """TODO: Implement this function"""
+        if origin == self.Origin.BASELINE:
             return 0
-        elif origin is self.Origin.CAP_HEIGHT:
+        elif origin == self.Origin.CAP_HEIGHT:
             return getAttrWithFallback(font.info, "capHeight")
-        elif origin is self.Origin.HALF_CAP_HEIGHT:
-            return otRound(getAttrWithFallback(font.info, "capHeight") / 2)
-        elif origin is self.Origin.X_HEIGHT:
+        elif origin == self.Origin.HALF_CAP_HEIGHT:
+            return getAttrWithFallback(font.info, "capHeight") / 2
+        elif origin == self.Origin.X_HEIGHT:
             return getAttrWithFallback(font.info, "xHeight")
-        elif origin is self.Origin.HALF_X_HEIGHT:
-            return otRound(getAttrWithFallback(font.info, "xHeight") / 2)
+        elif origin == self.Origin.HALF_X_HEIGHT:
+            return getAttrWithFallback(font.info, "xHeight") / 2
         else:
-            raise AssertionError(origin)
+            return 0
 
     def set_context(self, font, glyphSet):
         ctx = super().set_context(font, glyphSet)

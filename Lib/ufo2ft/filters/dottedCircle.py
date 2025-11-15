@@ -100,10 +100,6 @@ class DottedCircleFilter(BaseFilter):
 
     def __call__(self, font, glyphSet=None):
         fontName = _LazyFontName(font)
-        if glyphSet is not None and getattr(glyphSet, "name", None):
-            logger.info("Running %s on %s-%s", self.name, fontName, glyphSet.name)
-        else:
-            logger.info("Running %s on %s", self.name, fontName)
 
         if glyphSet is None:
             glyphSet = _GlyphSet.from_layer(font)
@@ -123,11 +119,6 @@ class DottedCircleFilter(BaseFilter):
 
         if added_anchors:
             self.ensure_base(dotted_circle_glyph)
-
-        if added_glyph or added_anchors:
-            return [dotted_circle_glyph.name]
-        else:
-            return []
 
     def check_dotted_circle(self):
         """Check for the presence of a dotted circle glyph and return it"""
