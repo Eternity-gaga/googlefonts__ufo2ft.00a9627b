@@ -85,11 +85,10 @@ class BasePreProcessor:
         self.glyphSet = _GlyphSet.from_layer(
             ufo, layerName, copy=not inplace, skipExportGlyphs=skipExportGlyphs
         )
-        self.defaultFilters = self.initDefaultFilters(**kwargs)
-
         filters = _load_custom_filters(ufo, filters)
         self.preFilters = [f for f in filters if f.pre]
         self.postFilters = [f for f in filters if not f.pre]
+        self.defaultFilters = self.initDefaultFilters(**kwargs)
 
     def initDefaultFilters(self, **kwargs):
         return []  # pragma: no cover
