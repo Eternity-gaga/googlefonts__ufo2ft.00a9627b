@@ -1449,8 +1449,6 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
         maxp.maxZones = 1
         maxp.maxTwilightPoints = 0
         maxp.maxStorage = 0
-        maxp.maxFunctionDefs = 0
-        maxp.maxInstructionDefs = 0
         maxp.maxStackElements = 0
         maxp.maxSizeOfInstructions = 0
         maxp.maxComponentElements = max(
