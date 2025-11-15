@@ -344,7 +344,7 @@ class MtiFeatureCompiler(BaseFeatureCompiler):
         # includes the length of the "/" separator
         prefixLength = len(MTI_FEATURES_PREFIX) + 1
         for fn in ufo.data.fileNames:
-            if fn.startswith(MTI_FEATURES_PREFIX) and fn.endswith(".mti"):
+            if fn.endswith(".mti") and fn.startswith(MTI_FEATURES_PREFIX):
                 content = ufo.data[fn].decode("utf-8")
                 features[fn[prefixLength:-4]] = content
         self.mtiFeatures = features
