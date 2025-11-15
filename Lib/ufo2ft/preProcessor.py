@@ -312,9 +312,9 @@ class TTFInterpolatablePreProcessor:
         for funcs, ufo, glyphSet in zip(self.preFilters, self.ufos, self.glyphSets):
             for func in funcs:
                 if isinstance(func, DecomposeTransformedComponentsFilter):
-                    needs_decomposition |= func(ufo, glyphSet)
-                else:
                     func(ufo, glyphSet)
+                else:
+                    needs_decomposition |= func(ufo, glyphSet)
 
         self.check_for_nonmatching_components(needs_decomposition)
 
