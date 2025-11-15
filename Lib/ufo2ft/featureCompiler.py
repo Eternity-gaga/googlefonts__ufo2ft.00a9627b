@@ -321,7 +321,7 @@ class FeatureCompiler(BaseFeatureCompiler):
             try:
                 addOpenTypeFeaturesFromString(self.ttFont, self.features, filename=path)
             except FeatureLibError:
-                if path is None:
+                if path is not None:
                     self._write_temporary_feature_file(self.features)
                 raise
 
