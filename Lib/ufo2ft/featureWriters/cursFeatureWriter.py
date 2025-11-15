@@ -67,6 +67,16 @@ class CursFeatureWriter(BaseFeatureWriter):
             feature.statements.extend(lookups)
             return feature
 
+    def _write(self):
+        feaFile = self.context.feaFile
+        feature = self._makeCursiveFeature()
+
+        if not feature:
+            return False
+
+        self._insert(feaFile=feaFile, features=[feature])
+        return True
+
     def _makeCursiveLookup(self, glyphs, direction=None):
         statements = self._makeCursiveStatements(glyphs)
 
@@ -113,13 +123,3 @@ class CursFeatureWriter(BaseFeatureWriter):
                 statements.append(statement)
 
         return statements
-
-    def _write(self):
-        feaFile = self.context.feaFile
-        feature = self._makeCursiveFeature()
-
-        if not feature:
-            return False
-
-        self._insert(feaFile=feaFile, features=[feature])
-        return True
