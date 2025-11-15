@@ -20,13 +20,11 @@ class TransformPointPen(_TransformPointPen):
         self._inverted = self._transformation.inverse()
 
     def addComponent(self, baseGlyph, transformation, identifier=None, **kwargs):
+        """Add a transformed component to the output pen."""
         if baseGlyph in self.modified:
-            # multiply the component's transformation matrix with the inverse
-            # of the filter's transformation matrix to compensate for the
-            # transformation already applied to the base glyph
-            transformation = Transform(*transformation).transform(self._inverted)
-
-        super().addComponent(baseGlyph, transformation, identifier=identifier, **kwargs)
+            return
+        combined = self._transformation.transform(transformation)
+        self.outPointPen.addComponent(baseGlyph, combined, identifier, **kwargs)
 
 
 class TransformationsFilter(BaseFilter):
