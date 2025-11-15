@@ -868,7 +868,10 @@ class MarkFeatureWriter(BaseFeatureWriter):
             unicodeIsAbvm = partial(unicodeInScripts, scripts=scriptsUsingAbvm)
 
             def unicodeIsNotAbvm(uv):
-                return bool(unicodeScriptExtensions(uv) - self.scriptsUsingAbvm)
+                """Return True if the Unicode codepoint is not used in scripts that require
+                the 'abvm' feature (Indic, USE, or Khmer scripts), False otherwise."""
+                scripts = unicodeScriptExtensions(uv)
+                return not scripts.intersection(MarkFeatureWriter.scriptsUsingAbvm)
 
             if any(unicodeIsAbvm(uv) for uv in cmap):
                 # If there are any characters from Indic/USE/Khmer scripts in
