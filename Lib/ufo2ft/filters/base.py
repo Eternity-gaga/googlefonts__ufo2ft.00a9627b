@@ -38,7 +38,6 @@ class BaseFilter:
                 *(kwargs.pop(a) for a in self._args[num_args:] if a in kwargs),
             )
             num_args = len(args)
-            duplicated_args = [k for k in self._args if k in kwargs]
             if duplicated_args:
                 num_duplicated = len(duplicated_args)
                 raise TypeError(
@@ -72,9 +71,6 @@ class BaseFilter:
         for key, default in self._kwargs.items():
             setattr(options, key, kwargs.pop(key, default))
 
-        # process special pre argument
-        self.pre = kwargs.pop("pre", self._pre)
-
         # process special include/exclude arguments
         include = kwargs.pop("include", None)
         exclude = kwargs.pop("exclude", None)
@@ -96,8 +92,7 @@ class BaseFilter:
             self.include = lambda g: g.name not in excluded
             self._exclude_repr = lambda: repr(exclude)
         else:
-            # by default, all glyphs are included
-            self.include = lambda g: True
+            pass
 
         # raise if any unsupported keyword arguments
         if kwargs:
@@ -185,8 +180,6 @@ class BaseFilter:
             glyphSet = _GlyphSet.from_layer(font)
 
         context = self.set_context(font, glyphSet)
-
-        filter_ = self.filter
         include = self.include
         modified = context.modified
 

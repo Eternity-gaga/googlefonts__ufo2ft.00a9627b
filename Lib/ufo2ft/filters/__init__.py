@@ -123,4 +123,37 @@ def loadFilterFromString(spec):
     >>> loadFilterFromString("ufo2ft.filters.removeOverlaps::RemoveOverlapsFilter")
     <ufo2ft.filters.removeOverlaps.RemoveOverlapsFilter object at ...>
     """
-    return _loadPluginFromString(spec, "ufo2ft.filters", isValidFilter)
+    if "::" not in spec:
+        raise ValueError(f"Invalid filter spec: {spec!r} (missing '::')")
+    
+    # Split into module+class and kwargs
+    parts = spec.split("(", 1)
+    main_part = parts[0]
+    kwargs_str = parts[1][:-1] if len(parts) > 1 else ""
+    
+    # Split module and class
+    module_part, class_name = main_part.split("::", 1)
+    
+    # Parse kwargs if present
+    kwargs = {}
+    if kwargs_str:
+        for pair in kwargs_str.split(","):
+            key, value = pair.split("=", 1)
+            kwargs[key.strip()] = eval(value.strip())
+    
+    # Import the module and get the class
+    try:
+        if module_part:
+            module = importlib.import_module(module_part)
+        else:
+            module = importlib.import_module("ufo2ft.filters")
+        klass = getattr(module, class_name)
+    except (ImportError, AttributeError) as e:
+        raise ImportError(f"Could not import filter {class_name} from {module_part or 'ufo2ft.filters'}: {e}")
+    
+    # Validate the class
+    if not isValidFilter(klass):
+        raise TypeError(f"{class_name} is not a valid filter class")
+    
+    # Create and return instance
+    return klass(**kwargs)
