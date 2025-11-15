@@ -333,8 +333,8 @@ def compileInterpolatableTTFs(ufos, **kwargs):
             # fields in such sparse masters to be included when computing the deltas
             # for the MVAR table. Thus, we set them to this unlikely, limit value
             # (-36768) which is a signal varLib should ignore them when building MVAR.
-            ttf["post"].underlinePosition = -0x8000
-            ttf["post"].underlineThickness = -0x8000
+            ttf["post"].underlinePosition = -36768
+            ttf["post"].underlineThickness = -36768
 
         yield ttf
 
