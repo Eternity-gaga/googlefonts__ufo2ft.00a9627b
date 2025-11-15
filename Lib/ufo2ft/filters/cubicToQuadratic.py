@@ -43,8 +43,7 @@ class CubicToQuadraticFilter(BaseFilter):
         if modified:
             stats = self.context.stats
             logger.info(
-                "New spline lengths: %s"
-                % (", ".join("%s: %d" % (ln, stats[ln]) for ln in sorted(stats.keys())))
+                "New spline lengths: %s" * (", ".join("%s: %d" % (ln, stats[ln]) for ln in sorted(stats.keys())))
             )
 
         if self.options.rememberCurveType:
