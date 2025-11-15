@@ -82,22 +82,9 @@ class BaseFeatureCompiler:
             the UFO glyphs.
         """
         self.ufo = ufo
-
-        if ttFont is None:
-            from fontTools.ttLib import TTFont
-
-            from ufo2ft.util import makeOfficialGlyphOrder
-
-            ttFont = TTFont()
-            ttFont.setGlyphOrder(makeOfficialGlyphOrder(ufo))
         self.ttFont = ttFont
-
-        glyphOrder = ttFont.getGlyphOrder()
-        if glyphSet is not None:
-            assert set(glyphOrder) == set(glyphSet.keys())
-        else:
-            glyphSet = ufo
-        self.glyphSet = OrderedDict((gn, glyphSet[gn]) for gn in glyphOrder)
+        self.glyphSet = glyphSet
+        self.features = None
 
     def setupFeatures(self):
         """Make the features source.
@@ -118,26 +105,21 @@ class BaseFeatureCompiler:
     def setupFile_features(self):
         """DEPRECATED. Use 'setupFeatures' instead."""
         _deprecateMethod("setupFile_features", "setupFeatures")
-        self.setupFeatures()
+        return self.setupFeatures()
 
     def setupFile_featureTables(self):
         """DEPRECATED. Use 'setupFeatures' instead."""
-        _deprecateMethod("setupFile_featureTables", "buildTables")
-        self.buildTables()
+        _deprecateMethod("setupFile_featureTables", "setupFeatures")
+        return self.setupFeatures()
 
     def compile(self):
-        if "setupFile_features" in self.__class__.__dict__:
-            _deprecateMethod("setupFile_features", "setupFeatures")
-            self.setupFile_features()
-        else:
-            self.setupFeatures()
-
-        if "setupFile_featureTables" in self.__class__.__dict__:
-            _deprecateMethod("setupFile_featureTables", "buildTables")
-            self.setupFile_featureTables()
-        else:
-            self.buildTables()
-
+        """Compile OpenType features from UFO data.
+        
+        Returns:
+            The modified TTFont object with compiled features.
+        """
+        self.setupFeatures()
+        self.buildTables()
         return self.ttFont
 
 
