@@ -789,21 +789,6 @@ def _compileNeededSources(
         # compaction while building masters because the compaction will be undone
         # anyway by varLib merge and then done again on the VF
         gpos_compact_value = os.environ.pop(GPOS_COMPACT_MODE_ENV_KEY, None)
-        try:
-            ttfDesignSpace = compileInterpolatableFunc(
-                subDoc,
-                **{
-                    **kwargs,
-                    **dict(
-                        useProductionNames=False,  # will rename glyphs after varfont is built
-                        # No need to post-process intermediate fonts.
-                        postProcessorClass=None,
-                    ),
-                },
-            )
-        finally:
-            if gpos_compact_value is not None:
-                os.environ[GPOS_COMPACT_MODE_ENV_KEY] = gpos_compact_value
 
         # Stick TTFs back into original big DS
         for ttfSource in ttfDesignSpace.sources:
