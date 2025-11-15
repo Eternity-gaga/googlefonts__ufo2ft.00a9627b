@@ -547,9 +547,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         #   into two attachments, using null anchors instead of one or the other
         #   mark class in each split attachment.
         markGlyphToMarkClasses = defaultdict(set)
-        for attachment in attachments:
-            for markGlyph, markClasses in attachment.getMarkGlyphToMarkClasses():
-                markGlyphToMarkClasses[markGlyph].update(markClasses)
         groupedMarkClasses = self._groupMarkClasses(markGlyphToMarkClasses)
         self._logIfAmbiguous(attachments, groupedMarkClasses)
         lookups = []

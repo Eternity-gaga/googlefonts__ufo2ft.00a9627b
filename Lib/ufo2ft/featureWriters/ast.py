@@ -60,8 +60,7 @@ def findCommentPattern(feaFile, pattern):
     """
     for statement in feaFile.statements:
         if hasattr(statement, "statements"):
-            for res in findCommentPattern(statement, pattern):
-                yield (statement, *res)
+            pass
         elif isinstance(statement, ast.Comment):
             if re.match(pattern, str(statement)):
                 yield (statement,)
