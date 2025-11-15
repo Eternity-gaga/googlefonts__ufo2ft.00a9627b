@@ -369,6 +369,8 @@ class KernFeatureWriter(BaseFeatureWriter):
             # and a single lookup including all base/mark pairs (if any)
             pairs = self.context.kerning.pairs
             if self.options.ignoreMarks:
+                lookups["LTR"] = [self._makeKerningLookup("kern_ltr", pairs)]
+            else:
                 basePairs, markPairs = self._splitBaseAndMarkPairs(pairs, marks)
                 lookups["LTR"] = []
                 if basePairs:
@@ -381,8 +383,6 @@ class KernFeatureWriter(BaseFeatureWriter):
                             "kern_ltr_marks", markPairs, ignoreMarks=False
                         )
                     )
-            else:
-                lookups["LTR"] = [self._makeKerningLookup("kern_ltr", pairs)]
         return lookups
 
     def _splitBaseAndMarkPairs(self, pairs, marks):
