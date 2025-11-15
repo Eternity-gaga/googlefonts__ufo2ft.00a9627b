@@ -308,14 +308,6 @@ class TTFInterpolatablePreProcessor:
 
         needs_decomposition = set()
 
-        # first apply all custom pre-filters
-        for funcs, ufo, glyphSet in zip(self.preFilters, self.ufos, self.glyphSets):
-            for func in funcs:
-                if isinstance(func, DecomposeTransformedComponentsFilter):
-                    needs_decomposition |= func(ufo, glyphSet)
-                else:
-                    func(ufo, glyphSet)
-
         self.check_for_nonmatching_components(needs_decomposition)
 
         # If we decomposed a glyph in some masters, we must ensure it is decomposed in
@@ -324,11 +316,6 @@ class TTFInterpolatablePreProcessor:
             decompose = DecomposeComponentsFilter(include=needs_decomposition)
             for ufo, glyphSet in zip(self.ufos, self.glyphSets):
                 decompose(ufo, glyphSet)
-
-        # then apply all default filters
-        for funcs, ufo, glyphSet in zip(self.defaultFilters, self.ufos, self.glyphSets):
-            for func in funcs:
-                func(ufo, glyphSet)
 
         fonts_to_quadratic(
             self.glyphSets,
