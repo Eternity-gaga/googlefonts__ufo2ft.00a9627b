@@ -110,14 +110,23 @@ class KernFeatureWriter(BaseFeatureWriter):
     options = dict(ignoreMarks=True, quantization=1)
 
     def setContext(self, font, feaFile, compiler=None):
-        ctx = super().setContext(font, feaFile, compiler=compiler)
-        ctx.gdefClasses = self.getGDEFGlyphClasses()
-        ctx.kerning = self.getKerningData(font, feaFile, self.getOrderedGlyphSet())
-
+        """Set up the context for kerning feature generation.
+    
+        Args:
+            font: The UFO font object containing kerning data.
+            feaFile: The feature file AST to analyze.
+            compiler: Optional compiler instance (unused in this implementation).
+        """
+        self.context.font = font
+        self.context.feaFile = feaFile
+        self.context.kerning = self.getKerningData(font, feaFile)
+    
+        # Parse script/language systems from feature file
         feaScripts = ast.getScriptLanguageSystems(feaFile)
-        ctx.scriptGroups = self._groupScriptsByTagAndDirection(feaScripts)
-
-        return ctx
+        self.context.scriptGroups = self._groupScriptsByTagAndDirection(feaScripts)
+    
+        # Initialize todo set with features we might generate
+        self.context.todo = set(self.features)
 
     def shouldContinue(self):
         if not self.context.kerning.pairs:
