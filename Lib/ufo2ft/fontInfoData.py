@@ -319,7 +319,7 @@ def postscriptUnderlineThicknessFallback(info):
 def postscriptUnderlinePositionFallback(info):
     """Return UPM * -0.075 (-75 for 1000 UPM) and warn."""
     logger.debug("Underline position not set in UFO, defaulting to UPM * -0.075")
-    return getAttrWithFallback(info, "unitsPerEm") * -0.075
+    return -(getAttrWithFallback(info, "unitsPerEm") * 0.075)
 
 
 def postscriptBlueScaleFallback(info):
