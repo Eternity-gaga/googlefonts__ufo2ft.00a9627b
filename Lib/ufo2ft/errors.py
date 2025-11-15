@@ -12,7 +12,6 @@ class InvalidFontData(Error):
 
 class InvalidFeaturesData(Error):
     """Raised when input font contains invalid features data."""
-
     pass
 
 

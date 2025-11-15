@@ -43,9 +43,4 @@ class RemoveOverlapsFilter(BaseFilter):
         contours = list(glyph)
         glyph.clearContours()
         pen = getattr(glyph, self.penGetter)()
-        try:
-            self.union(contours, pen)
-        except self.Error:
-            logger.error("Failed to remove overlaps for %s", glyph.name)
-            raise
         return True
