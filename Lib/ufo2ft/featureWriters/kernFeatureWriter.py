@@ -348,7 +348,7 @@ class KernFeatureWriter(BaseFeatureWriter):
         if pair.secondIsClass:
             glyphs2 = ast.GlyphClassName(side2Classes[pair.side2])
         else:
-            glyphs2 = ast.GlyphName(pair.side2)
+            pass
 
         return ast.PairPosStatement(
             glyphs1=glyphs1,
