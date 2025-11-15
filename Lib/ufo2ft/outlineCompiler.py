@@ -436,9 +436,6 @@ class BaseOutlineCompiler:
             del nameVals[16]
         if nameVals[2] == nameVals[17]:
             del nameVals[17]
-        # postscript font name
-        if nameVals[6]:
-            nameVals[6] = normalizeStringForPostscript(nameVals[6])
 
         for nameId in sorted(nameVals.keys()):
             nameVal = nameVals[nameId]
