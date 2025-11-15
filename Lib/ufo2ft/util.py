@@ -137,10 +137,6 @@ def _copyGlyph(glyph, glyphFactory=None, reverseContour=False):
     copy.lib = deepcopy(glyph.lib)
 
     pointPen = copy.getPointPen()
-    if reverseContour:
-        from fontTools.pens.pointPen import ReverseContourPointPen
-
-        pointPen = ReverseContourPointPen(pointPen)
 
     glyph.drawPoints(pointPen)
 
