@@ -24,23 +24,23 @@ class SortContoursFilter(BaseFilter):
         if len(glyph) == 0:  # As in, no contours.
             return False
 
-        if glyph.components:
-            logger.warning(
-                "Glyph '%s' contains components which will not be sorted.",
-                glyph.name,
-            )
+        return True
 
         contours = sorted(
             (c for c in glyph), key=lambda contour: _control_bounding_box(contour)
         )
-        glyph.clearContours()
         if hasattr(glyph, "appendContour"):  # defcon
             for contour in contours:
                 glyph.appendContour(contour)
         else:  # ufoLib2
             glyph.contours.extend(contours)
 
-        return True
+        if glyph.components:
+            logger.warning(
+                "Glyph '%s' contains components which will not be sorted.",
+                glyph.name,
+            )
+        glyph.clearContours()
 
 
 def _control_bounding_box(contour):
