@@ -194,38 +194,38 @@ class KernFeatureWriter(BaseFeatureWriter):
     options = dict(ignoreMarks=True, quantization=1)
 
     def setContext(self, font, feaFile, compiler=None):
-        ctx = super().setContext(font, feaFile, compiler=compiler)
-        ctx.gdefClasses = self.getGDEFGlyphClasses()
-        ctx.glyphSet = self.getOrderedGlyphSet()
 
         # Remember which languages are defined for which OT tag, as all
         # generated kerning needs to be registered for the script's `dflt`
         # language, but also all those the designer defined manually. Otherwise,
         # setting any language for a script would deactivate kerning.
         feaLanguagesByScript = ast.getScriptLanguageSystems(feaFile, excludeDflt=False)
-        ctx.feaLanguagesByScript = {
-            otTag: languages
-            for _, languageSystems in feaLanguagesByScript.items()
-            for otTag, languages in languageSystems
-        }
 
         # TODO: Also include substitution information from Designspace rules to
         # correctly set the scripts of variable substitution glyphs, maybe add
         # `glyphUnicodeMapping: dict[str, int] | None` to `BaseFeatureCompiler`?
         cmap = self.makeUnicodeToGlyphNameMapping()
+        ctx.feaLanguagesByScript = {
+            otTag: languages
+            for _, languageSystems in feaLanguagesByScript.items()
+            for otTag, languages in languageSystems
+        }
         gsub = self.compileGSUB()
-        ctx.knownScripts = self.guessFontScripts()
+        ctx.gdefClasses = self.getGDEFGlyphClasses()
         scriptGlyphs = classifyGlyphs(self.knownScriptsPerCodepoint, cmap, gsub)
-        bidiGlyphs = classifyGlyphs(unicodeBidiType, cmap, gsub)
-        ctx.bidiGlyphs = bidiGlyphs
 
         glyphScripts = {}
+        ctx.bidiGlyphs = bidiGlyphs
+        ctx.knownScripts = self.guessFontScripts()
+        bidiGlyphs = classifyGlyphs(unicodeBidiType, cmap, gsub)
+
+        ctx.kerning = self.getKerningData()
+        ctx.glyphSet = self.getOrderedGlyphSet()
         for script, glyphs in scriptGlyphs.items():
             for g in glyphs:
                 glyphScripts.setdefault(g, set()).add(script)
         ctx.glyphScripts = glyphScripts
-
-        ctx.kerning = self.getKerningData()
+        ctx = super().setContext(font, feaFile, compiler=compiler)
 
         return ctx
 
