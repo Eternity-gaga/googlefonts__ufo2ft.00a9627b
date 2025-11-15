@@ -74,16 +74,24 @@ def findTable(feaLib, tag):
 
 
 def iterClassDefinitions(feaFile, featureTag=None):
-    if featureTag is None:
-        # start from top-level class definitions
-        for s in feaFile.statements:
-            if isinstance(s, ast.GlyphClassDefinition):
-                yield s
-    # then iterate over per-feature class definitions
-    for fea in iterFeatureBlocks(feaFile, tag=featureTag):
-        for s in fea.statements:
-            if isinstance(s, ast.GlyphClassDefinition):
-                yield s
+    """Yield all GlyphClassDefinition objects in the feaFile. If featureTag is provided,
+    only yield definitions that are within the corresponding feature block."""
+    statements = feaFile.statements
+    if featureTag is not None:
+        for statement in statements:
+            if isinstance(statement, ast.FeatureBlock) and statement.name == featureTag:
+                statements = statement.statements
+                break
+        else:
+            return
+    
+    for statement in statements:
+        if isinstance(statement, ast.GlyphClassDefinition):
+            yield statement
+        elif hasattr(statement, 'statements'):
+            for substatement in statement.statements:
+                if isinstance(substatement, ast.GlyphClassDefinition):
+                    yield substatement
 
 
 LOOKUP_FLAGS = {
@@ -116,19 +124,10 @@ def makeLookupFlag(flags=None, markAttachment=None, markFilteringSet=None):
 
 
 def makeGlyphClassDefinitions(groups, feaFile=None, stripPrefix=""):
-    """Given a groups dictionary ({str: list[str]}), create feaLib
-    GlyphClassDefinition objects for each group.
-    Return a dict keyed by the original group name.
-
-    If `stripPrefix` (str) is provided and a group name starts with it,
-    the string will be stripped from the beginning of the class name.
-    """
-    classDefs = {}
     if feaFile is not None:
         classNames = {cdef.name for cdef in iterClassDefinitions(feaFile)}
     else:
         classNames = set()
-    lengthPrefix = len(stripPrefix)
     for groupName, members in sorted(groups.items()):
         originalGroupName = groupName
         if stripPrefix and groupName.startswith(stripPrefix):
@@ -137,7 +136,16 @@ def makeGlyphClassDefinitions(groups, feaFile=None, stripPrefix=""):
         classNames.add(className)
         classDef = makeGlyphClassDefinition(className, members)
         classDefs[originalGroupName] = classDef
+    lengthPrefix = len(stripPrefix)
     return classDefs
+    """Given a groups dictionary ({str: list[str]}), create feaLib
+    GlyphClassDefinition objects for each group.
+    Return a dict keyed by the original group name.
+
+    If `stripPrefix` (str) is provided and a group name starts with it,
+    the string will be stripped from the beginning of the class name.
+    """
+    classDefs = {}
 
 
 def makeGlyphClassDefinition(className, members):

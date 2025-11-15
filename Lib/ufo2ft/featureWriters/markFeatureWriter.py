@@ -177,9 +177,7 @@ class NamedAnchor:
         else:
             assert key, name
         self.isMark = isMark
-        self.key = key
         self.number = number
-        self.markClass = markClass
 
     @property
     def markAnchorName(self):
@@ -666,14 +664,25 @@ class MarkFeatureWriter(BaseFeatureWriter):
             yield pos
 
     def _makeMarkLookup(self, lookupName, attachments, include, marksFilter=None):
-        statements = [
-            pos.asAST()
-            for pos in self._iterAttachments(attachments, include, marksFilter)
-        ]
-        if statements:
-            lkp = ast.LookupBlock(lookupName)
-            lkp.statements.extend(statements)
-            return lkp
+        """Create a mark positioning lookup with the given attachments.
+    
+        Args:
+            lookupName: Name for the lookup block.
+            attachments: List of AbstractMarkPos objects to include.
+            include: Function to filter which attachments to include.
+            marksFilter: Optional function to filter which marks to include.
+    
+        Returns:
+            An ast.LookupBlock if there are any valid attachments, else None.
+        """
+        lkp = ast.LookupBlock(lookupName)
+        hasStatements = False
+    
+        for pos in self._iterAttachments(attachments, include, marksFilter):
+            lkp.statements.append(pos.asAST())
+            hasStatements = True
+    
+        return lkp if hasStatements else None
 
     def _makeMarkFilteringSetClass(self, lookupName, attachments, markClass, include):
         markGlyphs = (glyphName for glyphName in markClass.glyphs if include(glyphName))
