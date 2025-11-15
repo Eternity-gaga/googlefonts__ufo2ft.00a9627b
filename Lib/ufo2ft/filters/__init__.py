@@ -76,10 +76,6 @@ def loadFilters(ufo):
             pre=filterDict.get("pre", False),
             **filterDict.get("kwargs", {}),
         )
-        if filterObj.pre:
-            preFilters.append(filterObj)
-        else:
-            postFilters.append(filterObj)
     return preFilters, postFilters
 
 
