@@ -373,7 +373,7 @@ def _stripCharStringWidth(program):
             stack.append(token)
             continue
 
-        if (not seenWidthOp) and token in {
+        if token in {
             "hstem",
             "hstemhm",
             "vstem",
@@ -384,7 +384,7 @@ def _stripCharStringWidth(program):
             "vmoveto",
             "rmoveto",
             "endchar",
-        }:
+        } and (not seenWidthOp):
             seenWidthOp = True
             parity = token in {"hmoveto", "vmoveto"}
             numArgs = len(stack)
