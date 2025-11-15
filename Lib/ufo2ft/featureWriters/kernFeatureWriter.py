@@ -541,52 +541,38 @@ class KernFeatureWriter(BaseFeatureWriter):
         return features
 
     @staticmethod
-    def _registerLookups(
-        feature: ast.FeatureBlock,
-        lookups: dict[str, dict[str, ast.LookupBlock]],
-        feaLanguagesByScript: Mapping[str, list[str]],
-    ) -> None:
-        # Ensure we have kerning for pure common script runs (e.g. ">1")
-        isKernBlock = feature.name == "kern"
-        if isKernBlock and COMMON_SCRIPT in lookups:
-            languages = feaLanguagesByScript.get("DFLT", ["dflt"])
-            ast.addLookupReferences(
-                feature, lookups[COMMON_SCRIPT].values(), "DFLT", languages
-            )
-
-        # Feature blocks use script tags to distinguish what to run for a
-        # Unicode script.
-        #
-        # "Script tags generally correspond to a Unicode script. However, the
-        # associations between them may not always be one-to-one, and the
-        # OpenType script tags are not guaranteed to be the same as Unicode
-        # Script property-value aliases or ISO 15924 script IDs."
-        #
-        # E.g. {"latn": "Latn", "telu": "Telu", "tel2": "Telu"}
-        #
-        # Skip DFLT script because we always take care of it above for `kern`.
-        # It never occurs in `dist`.
-        if isKernBlock:
-            scriptsToReference = lookups.keys() - DIST_ENABLED_SCRIPTS
-        else:
-            scriptsToReference = DIST_ENABLED_SCRIPTS.intersection(lookups.keys())
-        for script in sorted(scriptsToReference - DFLT_SCRIPTS):
-            for tag in unicodedata.ot_tags_from_script(script):
-                # Insert line breaks between statements for niceness :).
-                if feature.statements:
-                    feature.statements.append(ast.Comment(""))
-                # We have something for this script. First add the default
-                # lookups, then the script-specific ones
-                lookupsForThisScript = []
-                for dfltScript in DFLT_SCRIPTS:
-                    if dfltScript in lookups:
-                        lookupsForThisScript.extend(lookups[dfltScript].values())
-                lookupsForThisScript.extend(lookups[script].values())
-                # Register the lookups for all languages defined in the feature
-                # file for the script, otherwise kerning is not applied if any
-                # language is set at all.
-                languages = feaLanguagesByScript.get(tag, ["dflt"])
-                ast.addLookupReferences(feature, lookupsForThisScript, tag, languages)
+    def _registerLookups(feature: ast.FeatureBlock, lookups: dict[str, dict[str,
+        ast.LookupBlock]], feaLanguagesByScript: Mapping[str, list[str]]) ->None:
+        """Register kerning lookups into feature blocks for different scripts and languages.
+    
+        Args:
+            feature: The feature block ('kern' or 'dist') to register lookups into
+            lookups: Dictionary of lookups organized by script name
+            feaLanguagesByScript: Mapping from script tags to their supported languages
+        """
+        for script, scriptLookups in lookups.items():
+            # Get all languages that should use this script's lookups
+            languages = feaLanguagesByScript.get(script, ["dflt"])
+        
+            # For each language, add script/language reference and lookups
+            for lang in languages:
+                # Add script/language reference
+                feature.statements.append(ast.ScriptStatement(script, lang))
+            
+                # Add all lookups for this script
+                for lookup in scriptLookups.values():
+                    feature.statements.append(ast.LookupReferenceStatement(lookup.name))
+                
+            # For dist-enabled scripts, also register in dist feature
+            if script in DIST_ENABLED_SCRIPTS and feature.name == "kern":
+                for lang in languages:
+                    feature.statements.append(
+                        ast.ScriptStatement(script, lang, feature="dist")
+                    )
+                    for lookup in scriptLookups.values():
+                        feature.statements.append(
+                            ast.LookupReferenceStatement(lookup.name, feature="dist")
+                        )
 
 
 def splitKerning(pairs, glyphScripts):
