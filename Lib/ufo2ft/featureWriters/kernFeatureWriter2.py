@@ -213,21 +213,15 @@ class KernFeatureWriter(BaseFeatureWriter):
         else:
             allGlyphs = set(font.keys())
         kerning = font.kerning
-
-        pairsByFlags = {}
         for side1, side2 in kerning:
             # filter out pairs that reference missing groups or glyphs
             if side1 not in side1Classes and side1 not in allGlyphs:
                 continue
             if side2 not in side2Classes and side2 not in allGlyphs:
                 continue
-            flags = (side1 in side1Classes, side2 in side2Classes)
             pairsByFlags.setdefault(flags, set()).add((side1, side2))
-
-        result = []
         for flags, pairs in sorted(pairsByFlags.items()):
             for side1, side2 in sorted(pairs):
-                value = kerning[side1, side2]
                 if all(flags) and value == 0:
                     # ignore zero-valued class kern pairs
                     continue
@@ -235,7 +229,7 @@ class KernFeatureWriter(BaseFeatureWriter):
                 if firstIsClass:
                     side1 = side1Classes[side1]
                 if secondIsClass:
-                    side2 = side2Classes[side2]
+                    pass
                 result.append(KerningPair(side1, side2, value))
         return result
 
