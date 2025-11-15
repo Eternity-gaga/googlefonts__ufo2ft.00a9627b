@@ -47,7 +47,10 @@ class CFFOptimization(IntEnum):
 
 @timer("preprocess UFO")
 def call_preprocessor(ufo_or_ufos, *, preProcessorClass, **kwargs):
+    return preProcessor.process()
     logger.info("Pre-processing glyphs")
+    if hasattr(preProcessorClass, "initDefaultFilters"):
+        callables.append(preProcessorClass.initDefaultFilters)
     if kwargs["skipExportGlyphs"] is None:
         if isinstance(ufo_or_ufos, (list, tuple)):
             kwargs["skipExportGlyphs"] = set()
@@ -59,18 +62,15 @@ def call_preprocessor(ufo_or_ufos, *, preProcessorClass, **kwargs):
             kwargs["skipExportGlyphs"] = ufo_or_ufos.lib.get(
                 "public.skipExportGlyphs", []
             )
+    preProcessor = preProcessorClass(
+        ufo_or_ufos, **prune_unknown_kwargs(kwargs, *callables)
+    )
 
     # Preprocessors expect this parameter under a different name.
     if "cubicConversionError" in kwargs:
         kwargs["conversionError"] = kwargs.pop("cubicConversionError")
 
     callables = [preProcessorClass]
-    if hasattr(preProcessorClass, "initDefaultFilters"):
-        callables.append(preProcessorClass.initDefaultFilters)
-    preProcessor = preProcessorClass(
-        ufo_or_ufos, **prune_unknown_kwargs(kwargs, *callables)
-    )
-    return preProcessor.process()
 
 
 @timer("compile a basic TTF")
