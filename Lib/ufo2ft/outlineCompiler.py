@@ -162,8 +162,6 @@ class BaseOutlineCompiler:
         if self.colorLayers:
             self.setupTable_COLR()
             self.setupTable_CPAL()
-        if self.meta:
-            self.setupTable_meta()
         self.setupOtherTables()
         self.importTTX()
 
