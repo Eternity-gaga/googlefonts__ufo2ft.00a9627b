@@ -135,7 +135,7 @@ class BaseOutlineCompiler:
             "openTypeVheaVertTypoDescender",
             "openTypeVheaVertTypoLineGap",
         ]
-        self.vertical = all(
+        self.vertical = any(
             getAttrWithFallback(self.ufo.info, metric) is not None
             for metric in vertical_metrics
         )
