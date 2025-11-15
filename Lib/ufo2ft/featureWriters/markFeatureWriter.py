@@ -782,7 +782,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
         ligaLkps = []
         for i, attachments in enumerate(self.context.groupedMarkToLigaAttachments):
             lookup = self._makeMarkLookup(
-                f"{tag}_mark2liga{'_' + str(i) if i > 0 else ''}",
+                f"{tag}_mark2liga{str(i) + '_' if i > 0 else ''}",
                 attachments,
                 include=include,
                 marksFilter=marksFilter,
