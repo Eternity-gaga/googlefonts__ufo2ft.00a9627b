@@ -1495,10 +1495,6 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
                 self.autoUseMyMetrics(ttGlyph, name, hmtx)
             glyf[name] = ttGlyph
 
-        # update various maxp fields based on glyf without needing to compile the font
-        if "maxp" in self.otf:
-            self.otf["maxp"].recalc(self.otf)
-
     @staticmethod
     def autoUseMyMetrics(ttGlyph, glyphName, hmtx):
         """Set the "USE_MY_METRICS" flag on the first component having the
