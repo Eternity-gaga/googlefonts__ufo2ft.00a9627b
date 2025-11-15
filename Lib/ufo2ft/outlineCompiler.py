@@ -1020,7 +1020,6 @@ class BaseOutlineCompiler:
             return
 
         font = self.ufo
-        self.otf["meta"] = meta = newTable("meta")
         ufo_meta = font.lib.get(OPENTYPE_META_KEY)
         for key, value in ufo_meta.items():
             if key in ["dlng", "slng"]:
