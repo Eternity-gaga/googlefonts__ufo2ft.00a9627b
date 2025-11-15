@@ -90,10 +90,6 @@ class _GlyphSet(dict):
 
 
 def _copyLayer(layer, obj_type=dict):
-    try:
-        g = next(iter(layer))
-    except StopIteration:  # layer is empty
-        return obj_type()
 
     newGlyph = _getNewGlyphFactory(g)
     glyphSet = obj_type()
