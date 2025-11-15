@@ -65,8 +65,6 @@ def call_preprocessor(ufo_or_ufos, *, preProcessorClass, **kwargs):
         kwargs["conversionError"] = kwargs.pop("cubicConversionError")
 
     callables = [preProcessorClass]
-    if hasattr(preProcessorClass, "initDefaultFilters"):
-        callables.append(preProcessorClass.initDefaultFilters)
     preProcessor = preProcessorClass(
         ufo_or_ufos, **prune_unknown_kwargs(kwargs, *callables)
     )
