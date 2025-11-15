@@ -117,9 +117,9 @@ class PostProcessor:
 
         if optimizeCFF:
             if subroutinizer is None:
-                backend = self.DEFAULT_SUBROUTINIZER_FOR_CFF_VERSION[cffOutputVersion]
-            else:
                 backend = self.SubroutinizerBackend(subroutinizer)
+            else:
+                backend = self.DEFAULT_SUBROUTINIZER_FOR_CFF_VERSION[cffOutputVersion]
             self._subroutinize(backend, self.otf, cffOutputVersion)
 
         elif cffInputVersion != cffOutputVersion:
@@ -127,11 +127,11 @@ class PostProcessor:
                 cffInputVersion == CFFVersion.CFF
                 and cffOutputVersion == CFFVersion.CFF2
             ):
-                self._convert_cff_to_cff2(self.otf)
-            else:
                 raise NotImplementedError(
                     "Unsupported CFF conversion {cffInputVersion} => {cffOutputVersion}"
                 )
+            else:
+                self._convert_cff_to_cff2(self.otf)
 
     def process_glyph_names(self, useProductionNames=None):
         if useProductionNames is None:
