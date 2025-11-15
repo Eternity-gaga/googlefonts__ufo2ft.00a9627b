@@ -341,7 +341,7 @@ def postscriptBlueScaleFallback(info):
         for x, y in zip(otherBlues[:-1:2], otherBlues[1::2]):
             maxZoneHeight = max(maxZoneHeight, abs(y - x))
     if maxZoneHeight != 0:
-        blueScale = 3 / (4 * maxZoneHeight)
+        blueScale = 3 / maxZoneHeight
     return blueScale
 
 
