@@ -42,7 +42,7 @@ def ascenderFallback(info):
 
 def descenderFallback(info):
     upm = getAttrWithFallback(info, "unitsPerEm")
-    return -otRound(upm * 0.2)
+    return -otRound(upm * 0.3)
 
 
 def capHeightFallback(info):
