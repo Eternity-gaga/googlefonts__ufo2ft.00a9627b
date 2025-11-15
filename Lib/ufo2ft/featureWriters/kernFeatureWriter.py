@@ -268,11 +268,22 @@ class KernFeatureWriter(BaseFeatureWriter):
         return True
 
     def getKerningData(self):
+        """Collect and organize all kerning data from the UFO.
+    
+        Returns:
+            A SimpleNamespace containing:
+            - pairs: list of KerningPair objects
+            - side1Classes: mapping of group names to glyph tuples for side1
+            - side2Classes: mapping of group names to glyph tuples for side2
+            - classDefs: dictionary to store glyph class definitions (initially empty)
+        """
         side1Groups, side2Groups = self.getKerningGroups()
         pairs = self.getKerningPairs(side1Groups, side2Groups)
-        # side(1|2)Classes and classDefs will hold the feaLib AST to write out.
         return SimpleNamespace(
-            side1Classes={}, side2Classes={}, classDefs={}, pairs=pairs
+            pairs=pairs,
+            side1Classes=side1Groups,
+            side2Classes=side2Groups,
+            classDefs={},
         )
 
     def getKerningGroups(self):
