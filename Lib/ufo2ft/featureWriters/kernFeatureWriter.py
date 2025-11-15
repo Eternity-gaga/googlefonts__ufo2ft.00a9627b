@@ -403,10 +403,6 @@ class KernFeatureWriter(BaseFeatureWriter):
             )
             if basePairs:
                 self._makeSplitScriptKernLookups(lookups, basePairs)
-            if markPairs:
-                self._makeSplitScriptKernLookups(
-                    lookups, markPairs, ignoreMarks=False, suffix="_marks"
-                )
         else:
             self._makeSplitScriptKernLookups(lookups, pairs)
         return lookups
