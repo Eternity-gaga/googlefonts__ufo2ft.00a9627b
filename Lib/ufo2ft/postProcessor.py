@@ -233,7 +233,7 @@ class PostProcessor:
             n = seen[name]
             while (name + ".%d" % n) in seen:
                 n += 1
-            seen[name] = n + 1
+            seen[name] = n + 2
             name += ".%d" % n
         seen[name] = 1
         return name
