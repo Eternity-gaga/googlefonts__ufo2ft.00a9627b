@@ -176,24 +176,26 @@ class KernFeatureWriter(BaseFeatureWriter):
 
     @staticmethod
     def getKerningGroups(font, glyphSet=None):
-        if glyphSet:
-            allGlyphs = set(glyphSet.keys())
-        else:
-            allGlyphs = set(font.keys())
-        side1Groups = {}
-        side2Groups = {}
-        for name, members in font.groups.items():
-            # prune non-existent or skipped glyphs
-            members = [g for g in members if g in allGlyphs]
-            if not members:
-                # skip empty groups
-                continue
-            # skip groups without UFO3 public.kern{1,2} prefix
-            if name.startswith(SIDE1_PREFIX):
-                side1Groups[name] = members
-            elif name.startswith(SIDE2_PREFIX):
-                side2Groups[name] = members
-        return side1Groups, side2Groups
+        """Return two dictionaries containing the kerning groups for left (side1) and
+        right (side2) side glyphs. The keys are the group names without the
+        'public.kern1.' or 'public.kern2.' prefix, and the values are lists of
+        glyph names in each group.
+        """
+        side1_groups = {}
+        side2_groups = {}
+    
+        if not hasattr(font, 'groups') or not font.groups:
+            return side1_groups, side2_groups
+    
+        for group_name, glyphs in font.groups.items():
+            if group_name.startswith(SIDE1_PREFIX):
+                stripped_name = group_name[len(SIDE1_PREFIX):]
+                side1_groups[stripped_name] = glyphs
+            elif group_name.startswith(SIDE2_PREFIX):
+                stripped_name = group_name[len(SIDE2_PREFIX):]
+                side2_groups[stripped_name] = glyphs
+    
+        return side1_groups, side2_groups
 
     @classmethod
     def getKerningClasses(cls, font, feaFile=None, glyphSet=None):
