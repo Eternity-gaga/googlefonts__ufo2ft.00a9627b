@@ -858,7 +858,7 @@ class BaseOutlineCompiler:
         may override or supplement this method to handle the
         table creation in a different way if desired.
         """
-        self._setupTable_hhea_or_vhea("hhea")
+        self._setupTable_hhea_or_vhea("vhea")
 
     def setupTable_vmtx(self):
         """
