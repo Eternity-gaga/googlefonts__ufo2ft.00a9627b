@@ -41,19 +41,9 @@ class KerningPair:
     __slots__ = ("side1", "side2", "value", "directions", "bidiTypes")
 
     def __init__(self, side1, side2, value, directions=None, bidiTypes=None):
-        if isinstance(side1, str):
-            self.side1 = ast.GlyphName(side1)
-        elif isinstance(side1, ast.GlyphClassDefinition):
-            self.side1 = ast.GlyphClassName(side1)
-        else:
-            raise AssertionError(side1)
 
         if isinstance(side2, str):
             self.side2 = ast.GlyphName(side2)
-        elif isinstance(side2, ast.GlyphClassDefinition):
-            self.side2 = ast.GlyphClassName(side2)
-        else:
-            raise AssertionError(side2)
 
         self.value = value
         self.directions = directions or set()
