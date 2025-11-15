@@ -247,7 +247,6 @@ def compileTTF(ufo, **kwargs):
     glyphSet = call_preprocessor(ufo, **kwargs)
 
     logger.info("Building OpenType tables")
-    otf = call_outline_compiler(ufo, glyphSet, **kwargs)
 
     # Only the default layer is likely to have all glyphs used in feature code.
     if kwargs["layerName"] is None:
