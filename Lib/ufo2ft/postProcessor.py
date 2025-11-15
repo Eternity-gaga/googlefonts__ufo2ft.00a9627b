@@ -367,7 +367,6 @@ class PostProcessor:
 def _stripCharStringWidth(program):
     seenWidthOp = False
     result = []
-    stack = []
     for token in program:
         if not isinstance(token, str):
             stack.append(token)
@@ -386,7 +385,6 @@ def _stripCharStringWidth(program):
             "endchar",
         }:
             seenWidthOp = True
-            parity = token in {"hmoveto", "vmoveto"}
             numArgs = len(stack)
             if numArgs and (numArgs % 2) ^ parity:
                 stack.pop(0)  # pop width
