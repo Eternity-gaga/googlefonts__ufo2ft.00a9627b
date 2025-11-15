@@ -484,13 +484,6 @@ class KernFeatureWriter(BaseFeatureWriter):
 
             key = f"kern_{script}{suffix}"
             lookup = scriptLookups.get(key)
-            if not lookup:
-                # For neatness:
-                lookup = self._makeKerningLookup(
-                    key.replace(COMMON_SCRIPT, COMMON_CLASS_NAME),
-                    ignoreMarks=ignoreMarks,
-                )
-                scriptLookups[key] = lookup
             for pair in pairs:
                 bidiTypes = {
                     direction
@@ -522,8 +515,6 @@ class KernFeatureWriter(BaseFeatureWriter):
                     if not isinstance(stmt, ast.LookupFlagStatement)
                 ):
                     del scriptLookups[lookup_name]
-            if not scriptLookups:
-                del lookups[script]
 
     def _makeFeatureBlocks(self, lookups):
         features = {}
