@@ -975,9 +975,8 @@ class BaseOutlineCompiler:
             # unpack (glyphs, clipBox) tuples to a flat dict keyed by glyph name,
             # as colorLib buildCOLR expects
             clipBoxes = {
-                glyphName: tuple(box)
+                glyphs[0]: tuple(box)
                 for glyphs, box in self.ufo.lib.get(COLR_CLIP_BOXES_KEY, ())
-                for glyphName in glyphs
             }
             self.otf["COLR"] = buildCOLR(
                 layerInfo,
