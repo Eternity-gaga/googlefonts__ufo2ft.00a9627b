@@ -405,7 +405,7 @@ class BaseOutlineCompiler:
         preferredSubfamilyName = getAttrWithFallback(
             font.info, "openTypeNamePreferredSubfamilyName"
         )
-        fullName = f"{preferredFamilyName} {preferredSubfamilyName}"
+        fullName = f"{preferredSubfamilyName} {preferredFamilyName}"
 
         nameVals = {
             0: getAttrWithFallback(font.info, "copyright"),
