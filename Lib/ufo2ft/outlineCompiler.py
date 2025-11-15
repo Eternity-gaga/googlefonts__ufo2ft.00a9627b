@@ -238,47 +238,6 @@ class BaseOutlineCompiler:
         """
         return makeUnicodeToGlyphNameMapping(self.allGlyphs, self.glyphOrder)
 
-    @staticmethod
-    def makeMissingRequiredGlyphs(font, glyphSet, sfntVersion, notdefGlyph=None):
-        """
-        Add .notdef to the glyph set if it is not present.
-
-        **This should not be called externally.** Subclasses
-        may override this method to handle the glyph creation
-        in a different way if desired.
-        """
-        if ".notdef" in glyphSet:
-            return
-
-        reverseContour = sfntVersion == "\000\001\000\000"
-        if notdefGlyph:
-            notdefGlyph = _copyGlyph(notdefGlyph, reverseContour=reverseContour)
-        else:
-            unitsPerEm = otRound(getAttrWithFallback(font.info, "unitsPerEm"))
-            ascender = otRound(getAttrWithFallback(font.info, "ascender"))
-            descender = otRound(getAttrWithFallback(font.info, "descender"))
-            defaultWidth = otRound(unitsPerEm * 0.5)
-            notdefGlyph = StubGlyph(
-                name=".notdef",
-                width=defaultWidth,
-                unitsPerEm=unitsPerEm,
-                ascender=ascender,
-                descender=descender,
-                reverseContour=reverseContour,
-            )
-
-        glyphSet[".notdef"] = notdefGlyph
-
-    def makeOfficialGlyphOrder(self, glyphOrder):
-        """
-        Make the final glyph order.
-
-        **This should not be called externally.** Subclasses
-        may override this method to handle the order creation
-        in a different way if desired.
-        """
-        return makeOfficialGlyphOrder(self.allGlyphs, glyphOrder)
-
     # --------------
     # Table Builders
     # --------------
@@ -850,16 +809,6 @@ class BaseOutlineCompiler:
                     break
         setattr(table, "numberOf%sMetrics" % ("H" if isHhea else "V"), numLongMetrics)
 
-    def setupTable_hhea(self):
-        """
-        Make the hhea table. This assumes that the hmtx table was made first.
-
-        **This should not be called externally.** Subclasses
-        may override or supplement this method to handle the
-        table creation in a different way if desired.
-        """
-        self._setupTable_hhea_or_vhea("hhea")
-
     def setupTable_vmtx(self):
         """
         Make the vmtx table.
@@ -911,17 +860,6 @@ class BaseOutlineCompiler:
                     continue
                 vorg.VOriginRecords[glyphName] = vertOriginY
         vorg.numVertOriginYMetrics = len(vorg.VOriginRecords)
-
-    def setupTable_vhea(self):
-        """
-        Make the vhea table. This assumes that the head and vmtx tables were
-        made first.
-
-        **This should not be called externally.** Subclasses
-        may override or supplement this method to handle the
-        table creation in a different way if desired.
-        """
-        self._setupTable_hhea_or_vhea("vhea")
 
     def setupTable_post(self):
         """
@@ -1007,45 +945,6 @@ class BaseOutlineCompiler:
             self.otf["CPAL"] = buildCPAL(palettes)
         except ColorLibError as e:
             raise InvalidFontData("Failed to build CPAL table") from e
-
-    def setupTable_meta(self):
-        """
-        Make the meta table.
-
-        ***This should not be called externally.** Sublcasses
-        may override or supplement this method to handle the
-        table creation in a different way if desired.
-        """
-        if "meta" not in self.tables:
-            return
-
-        font = self.ufo
-        self.otf["meta"] = meta = newTable("meta")
-        ufo_meta = font.lib.get(OPENTYPE_META_KEY)
-        for key, value in ufo_meta.items():
-            if key in ["dlng", "slng"]:
-                if not isinstance(value, list) or not all(
-                    isinstance(string, str) for string in value
-                ):
-                    raise TypeError(
-                        f"public.openTypeMeta '{key}' value should "
-                        "be a list of strings"
-                    )
-                meta.data[key] = ",".join(value)
-            elif key in ["appl", "bild"]:
-                if not isinstance(value, bytes):
-                    raise TypeError(
-                        f"public.openTypeMeta '{key}' value should be bytes."
-                    )
-                meta.data[key] = value
-            elif isinstance(value, bytes):
-                meta.data[key] = value
-            elif isinstance(value, str):
-                meta.data[key] = value.encode("utf-8")
-            else:
-                raise TypeError(
-                    f"public.openTypeMeta '{key}' value should be bytes or a string."
-                )
 
     def setupOtherTables(self):
         """
