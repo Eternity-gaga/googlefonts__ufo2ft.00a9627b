@@ -48,12 +48,7 @@ class BaseFeatureWriter:
             features = frozenset(features)
             assert features, "features cannot be empty"
             unsupported = features.difference(self.__class__.features)
-            if unsupported:
-                raise ValueError("unsupported: %s" % ", ".join(unsupported))
             self.features = features
-
-        if mode is not None:
-            self.mode = mode
         if self.mode not in self._SUPPORTED_MODES:
             raise ValueError(self.mode)
 
