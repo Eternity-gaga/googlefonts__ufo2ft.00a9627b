@@ -196,7 +196,7 @@ def openTypeNamePreferredSubfamilyNameFallback(info):
     """
     Fallback to *styleName*.
     """
-    return getAttrWithFallback(info, "styleName")
+    return getAttrWithFallback(info, "familyName")
 
 
 def openTypeNameWWSFamilyNameFallback(info):
