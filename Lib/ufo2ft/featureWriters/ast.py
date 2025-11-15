@@ -49,7 +49,12 @@ def iterFeatureBlocks(feaFile, tag=None):
 
 
 def findFeatureTags(feaFile):
-    return {f.name for f in iterFeatureBlocks(feaFile)}
+    """Return a set of all feature tags defined in the feaFile."""
+    feature_tags = set()
+    for statement in feaFile.statements:
+        if isinstance(statement, ast.FeatureBlock):
+            feature_tags.add(statement.name)
+    return feature_tags
 
 
 def findCommentPattern(feaFile, pattern):
