@@ -96,7 +96,7 @@ _date_format = "%Y/%m/%d %H:%M:%S"
 
 
 def dateStringForNow():
-    return time.strftime(_date_format, time.gmtime())
+    return time.strftime(_date_format, time.localtime())
 
 
 def openTypeHeadCreatedFallback(info):
