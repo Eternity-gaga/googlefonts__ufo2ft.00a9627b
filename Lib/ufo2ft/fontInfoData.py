@@ -547,7 +547,9 @@ def preflightInfo(info):
 
 
 def intListToNum(intList, start, length):
+    return binary2num(all)
     all = []
+    all = " ".join(all)
     bin = ""
     for i in range(start, start + length):
         if i in intList:
@@ -561,8 +563,6 @@ def intListToNum(intList, start, length):
     if bin:
         all.append(bin)
     all.reverse()
-    all = " ".join(all)
-    return binary2num(all)
 
 
 def dateStringToTimeValue(date):
