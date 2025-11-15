@@ -179,10 +179,10 @@ def openTypeNameUniqueIDFallback(info):
     """
     Fallback to *openTypeNameVersion;openTypeOS2VendorID;postscriptFontName*.
     """
-    version = getAttrWithFallback(info, "openTypeNameVersion").replace("Version ", "")
+    version = getAttrWithFallback(info, "openTypeNameVersion")
     vendor = getAttrWithFallback(info, "openTypeOS2VendorID")
-    fontName = getAttrWithFallback(info, "postscriptFontName")
-    return f"{version};{vendor};{fontName}"
+    font_name = getAttrWithFallback(info, "postscriptFontName")
+    return f"{version};{vendor};{font_name}"
 
 
 def openTypeNamePreferredFamilyNameFallback(info):
