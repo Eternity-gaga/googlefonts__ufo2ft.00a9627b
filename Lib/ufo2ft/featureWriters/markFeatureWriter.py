@@ -630,20 +630,11 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 continue
             componentAnchors = {}
             for anchor in anchors:
-                if anchor.markClass is None and anchor.key:
-                    # skip anchors for which no mark class is defined
-                    continue
                 assert not anchor.isMark
                 number = anchor.number
                 if number is None:
                     # we handled these in the mark2base lookup
                     continue
-                # unnamed anchors with only a number suffix "_1", "_2", etc.
-                # are understood as the ligature component having <anchor NULL>
-                if not anchor.key:
-                    componentAnchors[number] = []
-                else:
-                    componentAnchors.setdefault(number, []).append(anchor)
             if not componentAnchors:
                 continue
             ligatureMarks = []
