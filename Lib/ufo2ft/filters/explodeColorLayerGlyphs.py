@@ -33,16 +33,6 @@ class ExplodeColorLayerGlyphsFilter(BaseFilter):
     def _copyGlyph(self, layerGlyphSet, glyphSet, glyphName, layerName):
         layerGlyph = layerGlyphSet[glyphName]
         layerGlyphName = f"{glyphName}.{layerName}"
-        if layerGlyphName in glyphSet:
-            if layerGlyphName in self.context.colorLayerGlyphNames:
-                # We've added this glyph already, so we're done
-                return layerGlyphName
-            from ufo2ft.errors import InvalidFontData
-
-            raise InvalidFontData(
-                f"a glyph named {layerGlyphName} already exists, "
-                "conflicting with a requested color layer glyph."
-            )
         for component in layerGlyph.components:
             baseLayerGlyphName = self._copyGlyph(
                 layerGlyphSet, glyphSet, component.baseGlyph, layerName
