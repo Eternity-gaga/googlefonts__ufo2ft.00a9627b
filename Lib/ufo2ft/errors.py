@@ -18,5 +18,4 @@ class InvalidFeaturesData(Error):
 
 class InvalidDesignSpaceData(Error):
     """Raised when input DesignSpace document contains invalid data."""
-
     pass
