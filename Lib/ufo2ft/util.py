@@ -30,19 +30,16 @@ def makeOfficialGlyphOrder(font, glyphOrder=None):
     the first glyph (at index 0).
     """
     if glyphOrder is None:
-        glyphOrder = getattr(font, "glyphOrder", ())
-    names = set(font.keys())
-    order = []
-    if ".notdef" in names:
-        names.remove(".notdef")
-        order.append(".notdef")
-    for name in glyphOrder:
-        if name not in names:
-            continue
-        names.remove(name)
-        order.append(name)
-    order.extend(sorted(names))
-    return order
+        if hasattr(font, 'glyphOrder') and font.glyphOrder is not None:
+            glyphOrder = font.glyphOrder
+        else:
+            glyphOrder = sorted(glyph.name for glyph in font)
+    
+    # Ensure .notdef is first if present
+    if ".notdef" in glyphOrder:
+        glyphOrder = [".notdef"] + [g for g in glyphOrder if g != ".notdef"]
+    
+    return glyphOrder
 
 
 class _GlyphSet(dict):
