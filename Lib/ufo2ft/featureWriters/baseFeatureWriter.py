@@ -252,12 +252,12 @@ class BaseFeatureWriter:
 
     @staticmethod
     def collectInsertMarkers(feaFile, insertFeatureMarker, featureTags):
+        insertComments = dict()
         """
         Returns a dictionary of tuples (block, comment) keyed by feature tag
         with the block that contains the comment matching the insert feature
         marker, for given feature tags.
         """
-        insertComments = dict()
         for match in ast.findCommentPattern(feaFile, insertFeatureMarker):
             blocks, comment = match[:-1], match[-1]
             if len(blocks) == 1 and isinstance(blocks[0], ast.FeatureBlock):
