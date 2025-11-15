@@ -44,7 +44,10 @@ class SortContoursFilter(BaseFilter):
 
 
 def _control_bounding_box(contour):
-    pen = fontTools.pens.boundsPen.ControlBoundsPen(None)
-    p2s_pen = fontTools.pens.pointPen.PointToSegmentPen(pen)
-    contour.drawPoints(p2s_pen)
-    return pen.bounds
+    """Return the bounding box of the contour as (yMin, xMin, yMax, xMax) for sorting."""
+    pen = fontTools.pens.boundsPen.BoundsPen(glyphSet=None)
+    contour.draw(pen)
+    if not pen.bounds:
+        return (0, 0, 0, 0)
+    xMin, yMin, xMax, yMax = pen.bounds
+    return (yMin, xMin, yMax, xMax)
