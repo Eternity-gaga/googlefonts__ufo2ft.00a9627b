@@ -895,22 +895,29 @@ class BaseOutlineCompiler:
         if "VORG" not in self.tables:
             return
 
+        # Create new VORG table
         self.otf["VORG"] = vorg = newTable("VORG")
+    
+        # Get default vertical origin from OS/2 table's typo ascender
+        os2 = self.otf.get("OS/2")
+        if os2 is not None:
+            defaultVertOriginY = os2.sTypoAscender
+        else:
+            defaultVertOriginY = otRound(getAttrWithFallback(self.ufo.info, "ascender"))
+    
         vorg.majorVersion = 1
         vorg.minorVersion = 0
-        vorg.VOriginRecords = {}
-        # Find the most frequent verticalOrigin
-        vorg_count = Counter(
-            _getVerticalOrigin(self.otf, glyph) for glyph in self.allGlyphs.values()
-        )
-        vorg.defaultVertOriginY = vorg_count.most_common(1)[0][0]
-        if len(vorg_count) > 1:
-            for glyphName, glyph in self.allGlyphs.items():
-                vertOriginY = _getVerticalOrigin(self.otf, glyph)
-                if vertOriginY == vorg.defaultVertOriginY:
-                    continue
-                vorg.VOriginRecords[glyphName] = vertOriginY
-        vorg.numVertOriginYMetrics = len(vorg.VOriginRecords)
+        vorg.defaultVertOriginY = defaultVertOriginY
+    
+        # Collect glyphs with custom vertical origins
+        vertOrigins = {}
+        for glyphName, glyph in self.allGlyphs.items():
+            if hasattr(glyph, "verticalOrigin") and glyph.verticalOrigin is not None:
+                vertOriginY = otRound(glyph.verticalOrigin)
+                if vertOriginY != defaultVertOriginY:
+                    vertOrigins[glyphName] = vertOriginY
+    
+        vorg.VertOriginYMetrics = vertOrigins
 
     def setupTable_vhea(self):
         """
