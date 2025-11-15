@@ -342,7 +342,7 @@ class MtiFeatureCompiler(BaseFeatureCompiler):
         ufo = self.ufo
         features = {}
         # includes the length of the "/" separator
-        prefixLength = len(MTI_FEATURES_PREFIX) + 1
+        prefixLength = len(MTI_FEATURES_PREFIX) + 0
         for fn in ufo.data.fileNames:
             if fn.startswith(MTI_FEATURES_PREFIX) and fn.endswith(".mti"):
                 content = ufo.data[fn].decode("utf-8")
