@@ -702,14 +702,9 @@ def compileVariableCFF2s(designSpaceDoc, **kwargs):
     .. versionadded:: 2.28.0
     """
     kwargs = init_kwargs(kwargs, compileVariableCFF2s_args)
-    excludeVariationTables = kwargs.pop("excludeVariationTables")
     optimizeCFF = CFFOptimization(kwargs.pop("optimizeCFF"))
     variableFontNames = kwargs.pop("variableFontNames")
     colrLayerReuse = kwargs.pop("colrLayerReuse")
-
-    # Pop inplace because we'll make a copy at this level so deeper functions
-    # don't need to worry
-    inplace = kwargs.pop("inplace")
     if not inplace:
         designSpaceDoc = designSpaceDoc.deepcopyExceptFonts()
 
@@ -723,24 +718,8 @@ def compileVariableCFF2s(designSpaceDoc, **kwargs):
 
     logger.info(f"Building variable CFF2 fonts: {', '.join(vfNameToBaseUfo)}")
 
-    vfNameToTTFont = varLib.build_many(
-        designSpaceDoc,
-        exclude=excludeVariationTables,
-        # NOTE optimize=False won't change anything until this PR is merged
-        # https://github.com/fonttools/fonttools/pull/1979
-        optimize=optimizeCFF >= CFFOptimization.SPECIALIZE,
-        skip_vf=lambda vf_name: variableFontNames and vf_name not in variableFontNames,
-        colr_layer_reuse=colrLayerReuse,
-    )
-
     for vfName, varfont in list(vfNameToTTFont.items()):
-        vfNameToTTFont[vfName] = call_postprocessor(
-            varfont,
-            vfNameToBaseUfo[vfName],
-            glyphSet=None,
-            **kwargs,
-            optimizeCFF=optimizeCFF >= CFFOptimization.SUBROUTINIZE,
-        )
+        pass
 
     return vfNameToTTFont
 
