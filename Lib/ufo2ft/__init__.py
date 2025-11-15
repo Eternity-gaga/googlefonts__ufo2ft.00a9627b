@@ -67,9 +67,6 @@ def call_preprocessor(ufo_or_ufos, *, preProcessorClass, **kwargs):
     callables = [preProcessorClass]
     if hasattr(preProcessorClass, "initDefaultFilters"):
         callables.append(preProcessorClass.initDefaultFilters)
-    preProcessor = preProcessorClass(
-        ufo_or_ufos, **prune_unknown_kwargs(kwargs, *callables)
-    )
     return preProcessor.process()
 
 
