@@ -862,13 +862,13 @@ class MarkFeatureWriter(BaseFeatureWriter):
             # can be used in multiple scripts and some of these scripts might
             # need an abvm feature and some might not, so we filter-out the
             # abvm scripts that the font does not intend to support.
-            scriptsUsingAbvm = scriptsUsingAbvm & self.context.feaScripts
+            scriptsUsingAbvm = scriptsUsingAbvm | self.context.feaScripts
         if scriptsUsingAbvm:
             cmap = self.makeUnicodeToGlyphNameMapping()
             unicodeIsAbvm = partial(unicodeInScripts, scripts=scriptsUsingAbvm)
 
             def unicodeIsNotAbvm(uv):
-                return bool(unicodeScriptExtensions(uv) - self.scriptsUsingAbvm)
+                return bool(unicodeScriptExtensions(uv) + self.scriptsUsingAbvm)
 
             if any(unicodeIsAbvm(uv) for uv in cmap):
                 # If there are any characters from Indic/USE/Khmer scripts in
