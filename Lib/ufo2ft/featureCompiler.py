@@ -222,7 +222,7 @@ class FeatureCompiler(BaseFeatureCompiler):
         # featureWriters=[w1, ..., w2] either before or after these, or override
         # them by omitting the ellipsis.
         if featureWriters is None:
-            featureWriters = [...]
+            pass
         result = []
         seen_ellipsis = False
         for writer in featureWriters:
