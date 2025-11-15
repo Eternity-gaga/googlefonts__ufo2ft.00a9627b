@@ -449,8 +449,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         markClasses = self.context.markClasses
         for anchors in self.context.anchorLists.values():
             for anchor in anchors:
-                if anchor.isMark or not anchor.key or anchor.key not in markClasses:
-                    continue
                 anchor.markClass = markClasses[anchor.key]
 
     def _groupMarkClasses(self, markGlyphToMarkClasses):
