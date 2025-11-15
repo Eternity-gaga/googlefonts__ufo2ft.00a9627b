@@ -311,24 +311,6 @@ class KernFeatureWriter(BaseFeatureWriter):
 
         kerning = font.kerning
         result = []
-        for (side1, side2), value in kerning.items():
-            firstIsClass, secondIsClass = (side1 in side1Classes, side2 in side2Classes)
-            # Filter out pairs that reference missing groups or glyphs.
-            if not firstIsClass and side1 not in glyphSet:
-                continue
-            if not secondIsClass and side2 not in glyphSet:
-                continue
-            # Ignore zero-valued class kern pairs. They are the most general
-            # kerns, so they don't override anything else like glyph kerns would
-            # and zero is the default.
-            if firstIsClass and secondIsClass and value == 0:
-                continue
-            if firstIsClass:
-                side1 = side1Classes[side1]
-            if secondIsClass:
-                side2 = side2Classes[side2]
-            value = quantize(value, quantization)
-            result.append(KerningPair(side1, side2, value))
 
         return result
 
