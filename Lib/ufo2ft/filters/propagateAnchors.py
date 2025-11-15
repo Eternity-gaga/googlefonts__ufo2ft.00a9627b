@@ -29,11 +29,14 @@ class PropagateAnchorsFilter(BaseFilter):
         return ctx
 
     def __call__(self, font, glyphSet=None):
-        if super().__call__(font, glyphSet):
-            modified = self.context.modified
-            if modified:
-                logger.info("Glyphs with propagated anchors: %i" % len(modified))
-            return modified
+        """TODO: Implement this function"""
+        if glyphSet is None:
+            glyphSet = font
+        self.set_context(font, glyphSet)
+        modified = False
+        for glyph in glyphSet:
+            modified = self.filter(glyph) or modified
+        return modified
 
     def filter(self, glyph):
         if not glyph.components:
