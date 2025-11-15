@@ -1091,58 +1091,10 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
     sfntVersion = "OTTO"
     tables = BaseOutlineCompiler.tables | {"CFF", "VORG"}
 
-    def __init__(
-        self,
-        font,
-        glyphSet=None,
-        glyphOrder=None,
-        tables=None,
-        notdefGlyph=None,
-        roundTolerance=None,
-        optimizeCFF=True,
-    ):
-        if roundTolerance is not None:
-            self.roundTolerance = float(roundTolerance)
-        else:
-            # round all coordinates to integers by default
-            self.roundTolerance = 0.5
-        super().__init__(
-            font,
-            glyphSet=glyphSet,
-            glyphOrder=glyphOrder,
-            tables=tables,
-            notdefGlyph=notdefGlyph,
-        )
-        self.optimizeCFF = optimizeCFF
-        self._defaultAndNominalWidths = None
-
-    def getDefaultAndNominalWidths(self):
-        """Return (defaultWidthX, nominalWidthX).
-
-        If fontinfo.plist doesn't define these explicitly, compute optimal values
-        from the glyphs' advance widths.
-        """
-        if self._defaultAndNominalWidths is None:
-            info = self.ufo.info
-            # populate the width values
-            if all(
-                getattr(info, attr, None) is None
-                for attr in ("postscriptDefaultWidthX", "postscriptNominalWidthX")
-            ):
-                # no custom values set in fontinfo.plist; compute optimal ones
-                from fontTools.cffLib.width import optimizeWidths
-
-                widths = [otRound(glyph.width) for glyph in self.allGlyphs.values()]
-                defaultWidthX, nominalWidthX = optimizeWidths(widths)
-            else:
-                defaultWidthX = otRound(
-                    getAttrWithFallback(info, "postscriptDefaultWidthX")
-                )
-                nominalWidthX = otRound(
-                    getAttrWithFallback(info, "postscriptNominalWidthX")
-                )
-            self._defaultAndNominalWidths = (defaultWidthX, nominalWidthX)
-        return self._defaultAndNominalWidths
+    def setupOtherTables(self):
+        self.setupTable_CFF()
+        if self.vertical:
+            self.setupTable_VORG()
 
     def compileGlyphs(self):
         """Compile and return the CFF T2CharStrings for this font."""
@@ -1197,30 +1149,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
             glyphBoxes[name] = bounds
         return glyphBoxes
 
-    def getCharStringForGlyph(self, glyph, private, globalSubrs=None):
-        """
-        Get a Type2CharString for the *glyph*
-
-        **This should not be called externally.** Subclasses
-        may override this method to handle the charstring creation
-        in a different way if desired.
-        """
-        width = glyph.width
-        defaultWidth = private.defaultWidthX
-        nominalWidth = private.nominalWidthX
-        if width == defaultWidth:
-            # if width equals the default it can be omitted from charstring
-            width = None
-        else:
-            # subtract the nominal width
-            width -= nominalWidth
-        if width is not None:
-            width = otRound(width)
-        pen = T2CharStringPen(width, self.allGlyphs, roundTolerance=self.roundTolerance)
-        glyph.draw(pen)
-        charString = pen.getCharString(private, globalSubrs, optimize=self.optimizeCFF)
-        return charString
-
     def setupTable_maxp(self):
         """Make the maxp table."""
         if "maxp" not in self.tables:
@@ -1229,11 +1157,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         self.otf["maxp"] = maxp = newTable("maxp")
         maxp.tableVersion = 0x00005000
         maxp.numGlyphs = len(self.glyphOrder)
-
-    def setupOtherTables(self):
-        self.setupTable_CFF()
-        if self.vertical:
-            self.setupTable_VORG()
 
     def setupTable_CFF(self):
         """Make the CFF table."""
@@ -1395,6 +1318,83 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
                 charStrings.charStrings[glyphName] = glyphID
                 topDict.charset.append(glyphName)
         topDict.FontBBox = self.fontBoundingBox
+
+    def getDefaultAndNominalWidths(self):
+        """Return (defaultWidthX, nominalWidthX).
+
+        If fontinfo.plist doesn't define these explicitly, compute optimal values
+        from the glyphs' advance widths.
+        """
+        if self._defaultAndNominalWidths is None:
+            info = self.ufo.info
+            # populate the width values
+            if all(
+                getattr(info, attr, None) is None
+                for attr in ("postscriptDefaultWidthX", "postscriptNominalWidthX")
+            ):
+                # no custom values set in fontinfo.plist; compute optimal ones
+                from fontTools.cffLib.width import optimizeWidths
+
+                widths = [otRound(glyph.width) for glyph in self.allGlyphs.values()]
+                defaultWidthX, nominalWidthX = optimizeWidths(widths)
+            else:
+                defaultWidthX = otRound(
+                    getAttrWithFallback(info, "postscriptDefaultWidthX")
+                )
+                nominalWidthX = otRound(
+                    getAttrWithFallback(info, "postscriptNominalWidthX")
+                )
+            self._defaultAndNominalWidths = (defaultWidthX, nominalWidthX)
+        return self._defaultAndNominalWidths
+
+    def __init__(
+        self,
+        font,
+        glyphSet=None,
+        glyphOrder=None,
+        tables=None,
+        notdefGlyph=None,
+        roundTolerance=None,
+        optimizeCFF=True,
+    ):
+        if roundTolerance is not None:
+            self.roundTolerance = float(roundTolerance)
+        else:
+            # round all coordinates to integers by default
+            self.roundTolerance = 0.5
+        super().__init__(
+            font,
+            glyphSet=glyphSet,
+            glyphOrder=glyphOrder,
+            tables=tables,
+            notdefGlyph=notdefGlyph,
+        )
+        self.optimizeCFF = optimizeCFF
+        self._defaultAndNominalWidths = None
+
+    def getCharStringForGlyph(self, glyph, private, globalSubrs=None):
+        """
+        Get a Type2CharString for the *glyph*
+
+        **This should not be called externally.** Subclasses
+        may override this method to handle the charstring creation
+        in a different way if desired.
+        """
+        width = glyph.width
+        defaultWidth = private.defaultWidthX
+        nominalWidth = private.nominalWidthX
+        if width == defaultWidth:
+            # if width equals the default it can be omitted from charstring
+            width = None
+        else:
+            # subtract the nominal width
+            width -= nominalWidth
+        if width is not None:
+            width = otRound(width)
+        pen = T2CharStringPen(width, self.allGlyphs, roundTolerance=self.roundTolerance)
+        glyph.draw(pen)
+        charString = pen.getCharString(private, globalSubrs, optimize=self.optimizeCFF)
+        return charString
 
 
 class OutlineTTFCompiler(BaseOutlineCompiler):
