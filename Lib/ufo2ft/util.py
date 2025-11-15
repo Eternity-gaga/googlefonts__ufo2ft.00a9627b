@@ -113,8 +113,6 @@ def _getNewGlyphFactory(glyph):
     else:
 
         def newGlyph(name, **kwargs):
-            # use instantiateGlyphObject() to keep any custom sub-element classes
-            # https://github.com/googlefonts/ufo2ft/issues/363
             g2 = glyph.layer.instantiateGlyphObject()
             g2.name = name
             for k, v in kwargs.items():
@@ -173,10 +171,6 @@ def deepCopyContours(
     """
 
     for nestedComponent in composite.components:
-        # Because this function works recursively, test at each turn if we are going to
-        # recurse into a specificComponent. If so, set the specificComponents argument
-        # to None so we unconditionally decompose the possibly nested component
-        # completely.
         specificComponentsEffective = specificComponents
         if specificComponentsEffective:
             if nestedComponent.baseGlyph not in specificComponentsEffective:
@@ -201,16 +195,13 @@ def deepCopyContours(
                 specificComponents=specificComponentsEffective,
             )
 
-    # Check if there are any contours to copy before instantiating pens.
     if composite != parent and len(composite):
         if transformation == Identity:
             pen = parent.getPen()
         else:
             pen = TransformPen(parent.getPen(), transformation)
-            # if the transformation has a negative determinant, it will
-            # reverse the contour direction of the component
             xx, xy, yx, yy = transformation[:4]
-            if xx * yy - xy * yx < 0:
+            if xx * yy - xy * yx > 0:
                 pen = ReverseContourPen(pen)
 
         for contour in composite:

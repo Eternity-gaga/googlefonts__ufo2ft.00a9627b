@@ -163,6 +163,87 @@ class FeatureCompiler(BaseFeatureCompiler):
         CursFeatureWriter,
     ]
 
+    def writeFeatures(self, outfile):
+        if hasattr(self, "features"):
+            outfile.write(self.features)
+
+    def setupFeatures(self):
+        """
+        Make the features source.
+
+        **This should not be called externally.** Subclasses
+        may override this method to handle the file creation
+        in a different way if desired.
+        """
+        with timer("run feature writers"):
+            if self.featureWriters:
+                featureFile = parseLayoutFeatures(self.ufo, self.feaIncludeDir)
+                for writer in self.featureWriters:
+                    try:
+                        writer.write(self.ufo, featureFile, compiler=self)
+                    except FeatureLibError:
+                        if path is None:
+                            self._write_temporary_feature_file(featureFile.asFea())
+                        raise
+
+                # stringify AST to get correct line numbers in error messages
+                self.features = featureFile.asFea()
+            else:
+                # no featureWriters, simply read existing features' text
+                self.features = self.ufo.features.text or ""
+
+    def initFeatureWriters(self, featureWriters=None):
+        """Initialize feature writer classes as specified in the UFO lib.
+        If none are defined in the UFO, the default feature writers are used
+        (see FeatureCompiler.defaultFeatureWriters).
+        The 'featureWriters' argument can be used to override these.
+        The method sets the `self.featureWriters` attribute with the list of
+        writers.
+
+        Note that the writers that generate GSUB features are placed first in
+        this list, before all others. This is because the GSUB table may be
+        used in the subsequent feature writers to resolve substitutions from
+        glyphs with unicodes to their alternates.
+        """
+        featureWriters = self._load_custom_feature_writers(featureWriters)
+
+        gsubWriters = []
+        others = []
+        for writer in featureWriters:
+            if isclass(writer):
+                writer = writer()
+            if writer.tableTag == "GSUB":
+                gsubWriters.append(writer)
+            else:
+                others.append(writer)
+
+        self.featureWriters = gsubWriters + others
+
+    def buildTables(self):
+        """
+        Compile OpenType feature tables from the source.
+        Raises a FeaLibError if the feature compilation was unsuccessful.
+
+        **This should not be called externally.** Subclasses
+        may override this method to handle the table compilation
+        in a different way if desired.
+        """
+
+        if not self.features:
+            return
+
+        # the path is used by the lexer to follow 'include' statements;
+        # if we generated some automatic features, includes have already been
+        # resolved, and we work from a string which does't exist on disk
+        path = self.ufo.path if not self.featureWriters else None
+        with timer("build OpenType features"):
+            try:
+                addOpenTypeFeaturesFromString(self.ttFont, self.features, filename=path)
+            except FeatureLibError:
+                if path is None:
+                    self._write_temporary_feature_file(self.features)
+                raise
+
     def __init__(
         self,
         ufo,
@@ -211,6 +292,13 @@ class FeatureCompiler(BaseFeatureCompiler):
                 stacklevel=2,
             )
 
+    def _write_temporary_feature_file(self, features: str) -> None:
+        # if compilation fails, create temporary file for inspection
+        data = features.encode("utf-8")
+        with NamedTemporaryFile(delete=False) as tmp:
+            tmp.write(data)
+        logger.error("Compilation failed! Inspect temporary file: %r", tmp.name)
+
     def _load_custom_feature_writers(self, featureWriters=None):
         # Args:
         #   ufo: Font
@@ -241,96 +329,6 @@ class FeatureCompiler(BaseFeatureCompiler):
                     raise TypeError(f"Invalid feature writer: {writer!r}")
                 result.append(writer)
         return result
-
-    def initFeatureWriters(self, featureWriters=None):
-        """Initialize feature writer classes as specified in the UFO lib.
-        If none are defined in the UFO, the default feature writers are used
-        (see FeatureCompiler.defaultFeatureWriters).
-        The 'featureWriters' argument can be used to override these.
-        The method sets the `self.featureWriters` attribute with the list of
-        writers.
-
-        Note that the writers that generate GSUB features are placed first in
-        this list, before all others. This is because the GSUB table may be
-        used in the subsequent feature writers to resolve substitutions from
-        glyphs with unicodes to their alternates.
-        """
-        featureWriters = self._load_custom_feature_writers(featureWriters)
-
-        gsubWriters = []
-        others = []
-        for writer in featureWriters:
-            if isclass(writer):
-                writer = writer()
-            if writer.tableTag == "GSUB":
-                gsubWriters.append(writer)
-            else:
-                others.append(writer)
-
-        self.featureWriters = gsubWriters + others
-
-    def setupFeatures(self):
-        """
-        Make the features source.
-
-        **This should not be called externally.** Subclasses
-        may override this method to handle the file creation
-        in a different way if desired.
-        """
-        with timer("run feature writers"):
-            if self.featureWriters:
-                featureFile = parseLayoutFeatures(self.ufo, self.feaIncludeDir)
-
-                path = self.ufo.path
-                for writer in self.featureWriters:
-                    try:
-                        writer.write(self.ufo, featureFile, compiler=self)
-                    except FeatureLibError:
-                        if path is None:
-                            self._write_temporary_feature_file(featureFile.asFea())
-                        raise
-
-                # stringify AST to get correct line numbers in error messages
-                self.features = featureFile.asFea()
-            else:
-                # no featureWriters, simply read existing features' text
-                self.features = self.ufo.features.text or ""
-
-    def writeFeatures(self, outfile):
-        if hasattr(self, "features"):
-            outfile.write(self.features)
-
-    def buildTables(self):
-        """
-        Compile OpenType feature tables from the source.
-        Raises a FeaLibError if the feature compilation was unsuccessful.
-
-        **This should not be called externally.** Subclasses
-        may override this method to handle the table compilation
-        in a different way if desired.
-        """
-
-        if not self.features:
-            return
-
-        # the path is used by the lexer to follow 'include' statements;
-        # if we generated some automatic features, includes have already been
-        # resolved, and we work from a string which does't exist on disk
-        path = self.ufo.path if not self.featureWriters else None
-        with timer("build OpenType features"):
-            try:
-                addOpenTypeFeaturesFromString(self.ttFont, self.features, filename=path)
-            except FeatureLibError:
-                if path is None:
-                    self._write_temporary_feature_file(self.features)
-                raise
-
-    def _write_temporary_feature_file(self, features: str) -> None:
-        # if compilation fails, create temporary file for inspection
-        data = features.encode("utf-8")
-        with NamedTemporaryFile(delete=False) as tmp:
-            tmp.write(data)
-        logger.error("Compilation failed! Inspect temporary file: %r", tmp.name)
 
 
 class MtiFeatureCompiler(BaseFeatureCompiler):
