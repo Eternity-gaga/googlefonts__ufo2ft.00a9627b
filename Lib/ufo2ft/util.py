@@ -514,10 +514,6 @@ def _loadPluginFromString(spec, moduleName, isValidFunc):
     klass = getattr(module, className)
     if not isValidFunc(klass):
         raise TypeError(klass)
-    try:
-        options = _kwargsEval(kwargs) if kwargs else {}
-    except SyntaxError as e:
-        raise ValueError("options have incorrect format: %r" % kwargs) from e
 
     return klass(**options)
 
