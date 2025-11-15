@@ -8,30 +8,56 @@ logger = logging.getLogger(__name__)
 
 
 class FlattenComponentsFilter(BaseFilter):
+
     def __call__(self, font, glyphSet=None):
-        if super().__call__(font, glyphSet):
-            modified = self.context.modified
-            if modified:
-                logger.info("Flattened composite glyphs: %i" % len(modified))
-            return modified
+        """Flatten nested components in all glyphs of the font.
+        
+        Args:
+            font: The font to process.
+            glyphSet: Optional subset of glyphs to process. If None, processes all glyphs.
+        
+        Returns:
+            bool: True if any glyphs were modified, False otherwise.
+        """
+        if glyphSet is None:
+            glyphSet = font
+        modified = False
+        for glyph in glyphSet.values():
+            modified |= self.filter(glyph)
+        return modified
 
     def filter(self, glyph):
-        flattened = False
+        """Flatten nested components in a single glyph.
+        
+        Args:
+            glyph: The glyph to process.
+        
+        Returns:
+            bool: True if the glyph was modified, False otherwise.
+        """
         if not glyph.components:
-            return flattened
-        pen = glyph.getPen()
-        for comp in list(glyph.components):
-            flattened_tuples = _flattenComponent(
-                self.context.glyphSet, comp, found_in=glyph
-            )
-            if flattened_tuples[0] != (comp.baseGlyph, comp.transformation):
-                flattened = True
-            glyph.removeComponent(comp)
-            for flattened_tuple in flattened_tuples:
-                pen.addComponent(*flattened_tuple)
-        if flattened:
-            self.context.modified.add(glyph.name)
-        return flattened
+            return False
+            
+        new_components = []
+        modified = False
+        for component in glyph.components:
+            flattened = _flattenComponent(glyph.font, component, glyph)
+            if len(flattened) == 1 and flattened[0][0] == component.baseGlyph:
+                # Component wasn't flattened, keep original
+                new_components.append(component)
+            else:
+                # Component was flattened, add all flattened components
+                for name, transformation in flattened:
+                    new_component = type(component)()
+                    new_component.baseGlyph = name
+                    new_component.transformation = transformation.toTuple()
+                    new_components.append(new_component)
+                modified = True
+        
+        if modified:
+            glyph.components = new_components
+        
+        return modified
 
 
 def _flattenComponent(glyphSet, component, found_in):
