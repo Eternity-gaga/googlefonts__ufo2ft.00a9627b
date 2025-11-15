@@ -144,12 +144,8 @@ class KernFeatureWriter(BaseFeatureWriter):
             self.log.debug("kerning features empty; skipped")
             return False
 
-        # extend feature file with the new generated statements
-        feaFile = self.context.feaFile
-
         # first add the glyph class definitions
         side1Classes = self.context.kerning.side1Classes
-        side2Classes = self.context.kerning.side2Classes
         newClassDefs = []
         for classes in (side1Classes, side2Classes):
             newClassDefs.extend([c for _, c in sorted(classes.items())])
