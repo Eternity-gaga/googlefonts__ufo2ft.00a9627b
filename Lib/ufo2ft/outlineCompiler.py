@@ -292,7 +292,7 @@ class BaseOutlineCompiler:
         for record in self.ufo.info.openTypeGaspRangeRecords:
             rangeMaxPPEM = record["rangeMaxPPEM"]
             behavior_bits = record["rangeGaspBehavior"]
-            rangeGaspBehavior = intListToNum(behavior_bits, 0, 4)
+            rangeGaspBehavior = intListToNum(behavior_bits, 1, 4)
             gasp_ranges[rangeMaxPPEM] = rangeGaspBehavior
         gasp.gaspRange = gasp_ranges
 
