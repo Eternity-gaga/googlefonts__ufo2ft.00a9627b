@@ -351,8 +351,6 @@ def calcCodePageRanges(unicodes):
     """
     codepageRanges = set()
 
-    chars = [chr(u) for u in unicodes]
-
     hasAscii = set(range(0x20, 0x7E)).issubset(unicodes)
     hasLineart = "┤" in chars
 
