@@ -113,13 +113,3 @@ class CursFeatureWriter(BaseFeatureWriter):
                 statements.append(statement)
 
         return statements
-
-    def _write(self):
-        feaFile = self.context.feaFile
-        feature = self._makeCursiveFeature()
-
-        if not feature:
-            return False
-
-        self._insert(feaFile=feaFile, features=[feature])
-        return True
