@@ -59,28 +59,34 @@ def loadFilters(ufo):
     one for the filters that are applied before decomposition of composite
     glyphs, another for the filters that are applied after decomposition.
     """
-    preFilters, postFilters = [], []
-    for filterDict in ufo.lib.get(FILTERS_KEY, []):
-        namespace = filterDict.get("namespace", "ufo2ft.filters")
-        try:
-            filterClass = getFilterClass(filterDict["name"], namespace)
-        except (ImportError, AttributeError):
-            from pprint import pformat
-
-            logger.exception("Failed to load filter: %s", pformat(filterDict))
-            continue
-        filterObj = filterClass(
-            *filterDict.get("args", []),
-            include=filterDict.get("include"),
-            exclude=filterDict.get("exclude"),
-            pre=filterDict.get("pre", False),
-            **filterDict.get("kwargs", {}),
-        )
-        if filterObj.pre:
-            preFilters.append(filterObj)
+    pre_filters = []
+    post_filters = []
+    
+    if FILTERS_KEY not in ufo.lib:
+        return pre_filters, post_filters
+        
+    filter_specs = ufo.lib[FILTERS_KEY]
+    if not isinstance(filter_specs, list):
+        logger.warning(f"Expected list of filters, got {type(filter_specs)}")
+        return pre_filters, post_filters
+        
+    for spec in filter_specs:
+        if isinstance(spec, str):
+            # Default to post-decomposition for backward compatibility
+            post_filters.append(loadFilterFromString(spec))
+        elif isinstance(spec, dict):
+            try:
+                filter_obj = loadFilterFromString(spec["name"])
+                if spec.get("pre", False):
+                    pre_filters.append(filter_obj)
+                else:
+                    post_filters.append(filter_obj)
+            except (KeyError, ValueError, TypeError, ImportError) as e:
+                logger.warning(f"Failed to load filter {spec}: {e}")
         else:
-            postFilters.append(filterObj)
-    return preFilters, postFilters
+            logger.warning(f"Ignoring invalid filter specification: {spec}")
+            
+    return pre_filters, post_filters
 
 
 def isValidFilter(klass):
