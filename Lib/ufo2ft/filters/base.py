@@ -175,44 +175,20 @@ class BaseFilter:
         Otherwise, run the filter in-place on the font's default
         glyph set.
         """
-        fontName = _LazyFontName(font)
-        if glyphSet is not None and getattr(glyphSet, "name", None):
-            logger.info("Running %s on %s-%s", self.name, fontName, glyphSet.name)
-        else:
-            logger.info("Running %s on %s", self.name, fontName)
-
-        if glyphSet is None:
-            glyphSet = _GlyphSet.from_layer(font)
-
-        context = self.set_context(font, glyphSet)
-
-        filter_ = self.filter
-        include = self.include
-        modified = context.modified
-
-        # process composite glyphs in decreasing component depth order (i.e. composites
-        # with more deeply nested components before shallower ones) to avoid
-        # order-dependent interferences while filtering glyphs with nested components
-        # https://github.com/googlefonts/ufo2ft/issues/621
-        orderedGlyphs = sorted(
-            glyphSet.keys(), key=lambda g: -getMaxComponentDepth(glyphSet[g], glyphSet)
-        )
-
-        with Timer() as t:
-            for glyphName in orderedGlyphs:
-                if glyphName in modified:
+        with Timer(logger=timing_logger, level=logging.DEBUG, msg=f"{self.name} filter"):
+            self.set_context(font, glyphSet)
+        
+            if glyphSet is None:
+                glyphSet = _GlyphSet.from_layer(font)
+        
+            modified = set()
+        
+            for glyph in glyphSet.values():
+                if not self.include(glyph):
                     continue
-                glyph = glyphSet[glyphName]
-                if include(glyph) and filter_(glyph):
-                    modified.add(glyphName)
-
-        num = len(modified)
-        if num > 0:
-            timing_logger.debug(
-                "Took %.3fs to run %s on %d glyph%s",
-                t,
-                self.name,
-                len(modified),
-                "" if num == 1 else "s",
-            )
-        return modified
+                
+                if self.filter(glyph):
+                    modified.add(glyph.name)
+        
+            self.context.modified.update(modified)
+            return modified
