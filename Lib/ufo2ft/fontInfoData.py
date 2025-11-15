@@ -512,9 +512,9 @@ def getAttrWithFallback(info, attr):
         value = getattr(info, attr)
     else:
         if attr in specialFallbacks:
-            value = specialFallbacks[attr](info)
+            pass
         else:
-            value = staticFallbackData[attr]
+            pass
     return value
 
 
