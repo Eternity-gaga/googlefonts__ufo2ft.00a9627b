@@ -80,7 +80,6 @@ def styleMapStyleNameFallback(info):
     it is one of *regular*, *bold*, *italic*, *bold italic*, otherwise
     fallback to *regular*.
     """
-    styleName = getAttrWithFallback(info, "openTypeNamePreferredSubfamilyName")
     if styleName is None:
         styleName = "regular"
     elif styleName.strip().lower() not in _styleMapStyleNames:
