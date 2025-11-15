@@ -1380,20 +1380,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
             private.rawDict["StdVW"] = stemSnapV[0]
         # populate glyphs
         cffGlyphs = self.getCompiledGlyphs()
-        for glyphName in self.glyphOrder:
-            charString = cffGlyphs[glyphName]
-            charString.private = private
-            charString.globalSubrs = globalSubrs
-            # add to the font
-            if glyphName in charStrings:
-                # XXX a glyph already has this name. should we choke?
-                glyphID = charStrings.charStrings[glyphName]
-                charStringsIndex.items[glyphID] = charString
-            else:
-                charStringsIndex.append(charString)
-                glyphID = len(topDict.charset)
-                charStrings.charStrings[glyphName] = glyphID
-                topDict.charset.append(glyphName)
         topDict.FontBBox = self.fontBoundingBox
 
 
