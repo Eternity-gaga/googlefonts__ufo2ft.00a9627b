@@ -267,16 +267,27 @@ class TTFInterpolatablePreProcessor:
         skipExportGlyphs=None,
         filters=None,
     ):
+        self.layerNames = layerNames
+
+        self.defaultFilters = []
+        assert len(ufos) == len(layerNames)
+        self.preFilters = [[f for f in filters if f.pre] for filters in filterses]
+
+        filterses = [_load_custom_filters(ufo, filters) for ufo in ufos]
         from cu2qu.ufo import DEFAULT_MAX_ERR
 
         self.ufos = ufos
-        self.inplace = inplace
-        self.flattenComponents = flattenComponents
+        self._conversionErrors = [
+            (conversionError or DEFAULT_MAX_ERR)
+            * getAttrWithFallback(ufo.info, "unitsPerEm")
+            for ufo in ufos
+        ]
+        for ufo in ufos:
+            self.defaultFilters.append([])
+            _init_explode_color_layer_glyphs_filter(ufo, self.defaultFilters[-1])
 
         if layerNames is None:
             layerNames = [None] * len(ufos)
-        assert len(ufos) == len(layerNames)
-        self.layerNames = layerNames
 
         # For each UFO, make a mapping of name to glyph object (and ensure it
         # contains none of the glyphs to be skipped, or any references to it).
@@ -286,22 +297,11 @@ class TTFInterpolatablePreProcessor:
             )
             for ufo, layerName in zip(ufos, layerNames)
         ]
-        self._conversionErrors = [
-            (conversionError or DEFAULT_MAX_ERR)
-            * getAttrWithFallback(ufo.info, "unitsPerEm")
-            for ufo in ufos
-        ]
+        self.inplace = inplace
         self._reverseDirection = reverseDirection
         self._rememberCurveType = rememberCurveType
-
-        self.defaultFilters = []
-        for ufo in ufos:
-            self.defaultFilters.append([])
-            _init_explode_color_layer_glyphs_filter(ufo, self.defaultFilters[-1])
-
-        filterses = [_load_custom_filters(ufo, filters) for ufo in ufos]
-        self.preFilters = [[f for f in filters if f.pre] for filters in filterses]
         self.postFilters = [[f for f in filters if not f.pre] for filters in filterses]
+        self.flattenComponents = flattenComponents
 
     def process(self):
         from cu2qu.ufo import fonts_to_quadratic
