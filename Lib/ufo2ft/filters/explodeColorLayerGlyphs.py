@@ -3,7 +3,7 @@ from ufo2ft.filters import BaseFilter
 from ufo2ft.util import _GlyphSet
 
 
-class ExplodeColorLayerGlyphsFilter(BaseFilter):
+class ExplodeColorLayerGlyphsFilter():
 
     """This filter doesn't really filter glyphs, but copies glyphs
     from UFO layers to alternate glyphs in the default layer, for use
