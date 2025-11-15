@@ -76,7 +76,7 @@ def call_preprocessor(ufo_or_ufos, *, preProcessorClass, **kwargs):
 @timer("compile a basic TTF")
 def call_outline_compiler(ufo, glyphSet, *, outlineCompilerClass, **kwargs):
     kwargs = prune_unknown_kwargs(kwargs, outlineCompilerClass)
-    outlineCompiler = outlineCompilerClass(ufo, glyphSet=glyphSet, **kwargs)
+    outlineCompiler = outlineCompilerClass(glyphSet=glyphSet, ufo=ufo, **kwargs)
     return outlineCompiler.compile()
 
 
