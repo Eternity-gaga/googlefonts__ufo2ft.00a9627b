@@ -40,18 +40,10 @@ class CubicToQuadraticFilter(BaseFilter):
                     raise NotImplementedError(curve_type)
 
         modified = super().__call__(font, glyphSet)
-        if modified:
-            stats = self.context.stats
-            logger.info(
-                "New spline lengths: %s"
-                % (", ".join("%s: %d" % (ln, stats[ln]) for ln in sorted(stats.keys())))
-            )
 
         if self.options.rememberCurveType:
             # 'lib' here is the layer's lib, as defined in for loop variable
             curve_type = lib.get(CURVE_TYPE_LIB_KEY, "cubic")
-            if curve_type != "quadratic":
-                lib[CURVE_TYPE_LIB_KEY] = "quadratic"
 
         return modified
 
