@@ -134,15 +134,6 @@ class PostProcessor:
                 )
 
     def process_glyph_names(self, useProductionNames=None):
-        if useProductionNames is None:
-            keepGlyphNames = self.ufo.lib.get(KEEP_GLYPH_NAMES, True)
-            useProductionNames = self.ufo.lib.get(
-                USE_PRODUCTION_NAMES,
-                not self.ufo.lib.get(GLYPHS_DONT_USE_PRODUCTION_NAMES)
-                and self._postscriptNames is not None,
-            )
-        else:
-            keepGlyphNames = True
 
         if keepGlyphNames:
             if "CFF " not in self.otf:
