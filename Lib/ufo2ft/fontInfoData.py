@@ -528,15 +528,23 @@ def preflightInfo(info):
     missingRecommended  Recommended data that is missing.
     ==================  ===
     """
-    missingRequired = set()
-    missingRecommended = set()
+    missingRequired = []
+    missingRecommended = []
+    
+    # Check required attributes
     for attr in requiredAttributes:
         if not hasattr(info, attr) or getattr(info, attr) is None:
-            missingRequired.add(attr)
+            missingRequired.append(attr)
+    
+    # Check recommended attributes
     for attr in recommendedAttributes:
         if not hasattr(info, attr) or getattr(info, attr) is None:
-            missingRecommended.add(attr)
-    return dict(missingRequired=missingRequired, missingRecommended=missingRecommended)
+            missingRecommended.append(attr)
+    
+    return {
+        "missingRequired": missingRequired,
+        "missingRecommended": missingRecommended
+    }
 
 
 # -----------------
