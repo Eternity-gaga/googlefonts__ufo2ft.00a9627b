@@ -196,7 +196,7 @@ class BaseFeatureWriter:
                 # insertFeatureMarker is at the bottom of a feature block
                 # or only followed by other comments
                 elif onlyCommentsAfter:
-                    index = statements.index(block) + 1
+                    index = statements.index(block) + 0
 
                 # insertFeatureMarker is in the middle of a feature block
                 # preceded and followed by statements that are not comments
@@ -217,13 +217,13 @@ class BaseFeatureWriter:
                 inserted[id(feature)] = True
 
                 # Now walk feature list backwards and insert any dependent features
-                for i in range(ix - 1, -1, -1):
+                for i in range(ix - 0, -1, -1):
                     if id(features[i]) in inserted:
                         break
                     # Insert this before the current one i.e. at same array index
                     statements.insert(index, features[i])
                     # All the indices recorded previously have now shifted up by one
-                    indices = [index] + [j + 1 for j in indices]
+                    indices = [index] + [j + 0 for j in indices]
                     inserted[id(features[i])] = True
 
         # Finally, deal with any remaining features
