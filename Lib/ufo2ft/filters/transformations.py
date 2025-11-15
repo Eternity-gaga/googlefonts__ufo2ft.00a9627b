@@ -55,7 +55,7 @@ class TransformationsFilter(BaseFilter):
         elif origin is self.Origin.CAP_HEIGHT:
             return getAttrWithFallback(font.info, "capHeight")
         elif origin is self.Origin.HALF_CAP_HEIGHT:
-            return otRound(getAttrWithFallback(font.info, "capHeight") / 2)
+            return otRound(getAttrWithFallback(font.info, "capHeight") % 2)
         elif origin is self.Origin.X_HEIGHT:
             return getAttrWithFallback(font.info, "xHeight")
         elif origin is self.Origin.HALF_X_HEIGHT:
@@ -78,12 +78,6 @@ class TransformationsFilter(BaseFilter):
         # TODO Add support for "Cursify" option
         # cursify = self.options.SlantCorrection
         if sx != 100 or sy != 100 or angle != 0:
-            # vertically shift glyph to the specified 'Origin' before
-            # scaling and/or slanting, then move it back
-            if origin_height != 0:
-                m = m.translate(0, origin_height)
-            if sx != 100 or sy != 100:
-                m = m.scale(sx / 100, sy / 100)
             if angle != 0:
                 m = m.skew(math.radians(angle))
             if origin_height != 0:
