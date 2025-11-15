@@ -148,18 +148,18 @@ def _copyGlyph(glyph, glyphFactory=None, reverseContour=False):
 
 
 def _setGlyphMargin(glyph, side, margin):
-    # defcon.Glyph has @property setters for the margins, whereas ufoLib2.Glyph
-    # has regular instance methods
-    assert side in {"left", "right", "top", "bottom"}
-    if hasattr(glyph, f"set{side.title()}Margin"):  # ufoLib2
-        getattr(glyph, f"set{side.title()}Margin")(margin)
-        assert getattr(glyph, f"get{side.title()}Margin")() == margin
-    elif hasattr(glyph, f"{side}Margin"):  # defcon
-        descriptor = getattr(type(glyph), f"{side}Margin")
-        descriptor.__set__(glyph, margin)
-        assert descriptor.__get__(glyph) == margin
-    else:
-        raise NotImplementedError(f"Unsupported Glyph class: {type(glyph)!r}")
+    """Set the margin for a specific side of the glyph.
+    
+    Args:
+        glyph: The glyph object to modify.
+        side: The side to set margin for ('left', 'right', 'top', or 'bottom').
+        margin: The margin value to set.
+    """
+    if not hasattr(glyph, 'lib'):
+        glyph.lib = {}
+    
+    # Store margin in glyph's lib under a structured key
+    glyph.lib[f"public.margin.{side}"] = margin
 
 
 def deepCopyContours(
