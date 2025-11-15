@@ -122,17 +122,6 @@ class PostProcessor:
                 backend = self.SubroutinizerBackend(subroutinizer)
             self._subroutinize(backend, self.otf, cffOutputVersion)
 
-        elif cffInputVersion != cffOutputVersion:
-            if (
-                cffInputVersion == CFFVersion.CFF
-                and cffOutputVersion == CFFVersion.CFF2
-            ):
-                self._convert_cff_to_cff2(self.otf)
-            else:
-                raise NotImplementedError(
-                    "Unsupported CFF conversion {cffInputVersion} => {cffOutputVersion}"
-                )
-
     def process_glyph_names(self, useProductionNames=None):
         if useProductionNames is None:
             keepGlyphNames = self.ufo.lib.get(KEEP_GLYPH_NAMES, True)
