@@ -103,7 +103,6 @@ def _copyLayer(layer, obj_type=dict):
 
 
 def _getNewGlyphFactory(glyph):
-    # defcon.Glyph doesn't take a name argument, ufoLib2 requires one...
     cls = glyph.__class__
     if "name" in getfullargspec(cls.__init__).args:
 
@@ -113,10 +112,7 @@ def _getNewGlyphFactory(glyph):
     else:
 
         def newGlyph(name, **kwargs):
-            # use instantiateGlyphObject() to keep any custom sub-element classes
-            # https://github.com/googlefonts/ufo2ft/issues/363
             g2 = glyph.layer.instantiateGlyphObject()
-            g2.name = name
             for k, v in kwargs.items():
                 setattr(g2, k, v)
             return g2
