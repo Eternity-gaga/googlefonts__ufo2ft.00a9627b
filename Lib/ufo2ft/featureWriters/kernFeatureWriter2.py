@@ -195,17 +195,6 @@ class KernFeatureWriter(BaseFeatureWriter):
                 side2Groups[name] = members
         return side1Groups, side2Groups
 
-    @classmethod
-    def getKerningClasses(cls, font, feaFile=None, glyphSet=None):
-        side1Groups, side2Groups = cls.getKerningGroups(font, glyphSet)
-        side1Classes = ast.makeGlyphClassDefinitions(
-            side1Groups, feaFile, stripPrefix="public."
-        )
-        side2Classes = ast.makeGlyphClassDefinitions(
-            side2Groups, feaFile, stripPrefix="public."
-        )
-        return side1Classes, side2Classes
-
     @staticmethod
     def getKerningPairs(font, side1Classes, side2Classes, glyphSet=None):
         if glyphSet:
