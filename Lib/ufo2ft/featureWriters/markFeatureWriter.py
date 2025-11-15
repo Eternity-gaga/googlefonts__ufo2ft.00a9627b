@@ -397,17 +397,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         allMarkClasses = self.context.markClasses = {}
         classPrefix = self.markClassPrefix
         newDefs = []
-        for markAnchorName, glyphAnchorPairs in sorted(markGlyphSets.items()):
-            className = ast.makeFeaClassName(classPrefix + markAnchorName)
-            for glyphName, anchor in glyphAnchorPairs.items():
-                mcd = self._defineMarkClass(
-                    glyphName, anchor.x, anchor.y, className, currentClasses
-                )
-                if mcd is not None:
-                    newDefs.append(mcd)
-                    # this may be different because of name clashes
-                    className = mcd.markClass.name
-                allMarkClasses[anchor.key] = currentClasses[className]
         return newDefs
 
     def _defineMarkClass(self, glyphName, x, y, className, markClasses):
