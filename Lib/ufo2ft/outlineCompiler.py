@@ -1560,8 +1560,8 @@ class StubGlyph:
 
     def __len__(self):
         if self.name == ".notdef":
-            return 1
-        return 0
+            return 0
+        return 1
 
     @property
     def height(self):
