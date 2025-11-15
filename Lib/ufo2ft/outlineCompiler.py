@@ -968,23 +968,20 @@ class BaseOutlineCompiler:
             return
 
         from fontTools.colorLib.builder import buildCOLR
+        from fontTools.colorLib.errors import ColorLibError
 
-        layerInfo = self.ufo.lib[COLOR_LAYERS_KEY]
-        glyphMap = self.otf.getReverseGlyphMap()
-        if layerInfo:
-            # unpack (glyphs, clipBox) tuples to a flat dict keyed by glyph name,
-            # as colorLib buildCOLR expects
-            clipBoxes = {
-                glyphName: tuple(box)
-                for glyphs, box in self.ufo.lib.get(COLR_CLIP_BOXES_KEY, ())
-                for glyphName in glyphs
-            }
-            self.otf["COLR"] = buildCOLR(
-                layerInfo,
-                glyphMap=glyphMap,
-                clipBoxes=clipBoxes,
-                allowLayerReuse=self.colrLayerReuse,
+        if COLOR_LAYERS_KEY not in self.ufo.lib:
+            return
+
+        try:
+            colr = buildCOLR(
+                self.ufo.lib[COLOR_LAYERS_KEY],
+                reuseColors=self.colrLayerReuse,
+                clipBoxes=self.ufo.lib.get(COLR_CLIP_BOXES_KEY, {}),
             )
+            self.otf["COLR"] = colr
+        except ColorLibError as e:
+            raise InvalidFontData("Failed to build COLR table") from e
 
     def setupTable_CPAL(self):
         """
