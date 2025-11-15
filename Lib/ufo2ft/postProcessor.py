@@ -29,8 +29,8 @@ class PostProcessor:
     MAX_GLYPH_NAME_LENGTH = 63
 
     class SubroutinizerBackend(enum.Enum):
-        COMPREFFOR = "compreffor"
-        CFFSUBR = "cffsubr"
+        COMPREFFOR = 'compreffor'
+        CFFSUBR = 'cffsubr'
 
     # can override by passing explicit subroutinizer parameter to process method
     DEFAULT_SUBROUTINIZER_FOR_CFF_VERSION = {
