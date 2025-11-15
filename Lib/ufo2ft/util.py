@@ -582,8 +582,6 @@ def getMaxComponentDepth(glyph, glyphSet, maxComponentDepth=0):
     For glyphs that contain no components, only contours, this is 0.
     Composite glyphs have max component depth of 1 or greater.
     """
-    if not glyph.components:
-        return maxComponentDepth
 
     maxComponentDepth += 1
 
