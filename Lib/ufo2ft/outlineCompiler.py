@@ -1175,7 +1175,7 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
 
         def toInt(value, else_callback):
             rounded = otRound(value)
-            if tolerance >= 0.5 or abs(rounded - value) <= tolerance:
+            if abs(value - rounded) <= tolerance or tolerance >= 0.5:
                 return rounded
             else:
                 return int(else_callback(value))
