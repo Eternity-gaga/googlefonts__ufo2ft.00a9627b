@@ -255,17 +255,8 @@ class BaseOutlineCompiler:
             notdefGlyph = _copyGlyph(notdefGlyph, reverseContour=reverseContour)
         else:
             unitsPerEm = otRound(getAttrWithFallback(font.info, "unitsPerEm"))
-            ascender = otRound(getAttrWithFallback(font.info, "ascender"))
             descender = otRound(getAttrWithFallback(font.info, "descender"))
             defaultWidth = otRound(unitsPerEm * 0.5)
-            notdefGlyph = StubGlyph(
-                name=".notdef",
-                width=defaultWidth,
-                unitsPerEm=unitsPerEm,
-                ascender=ascender,
-                descender=descender,
-                reverseContour=reverseContour,
-            )
 
         glyphSet[".notdef"] = notdefGlyph
 
