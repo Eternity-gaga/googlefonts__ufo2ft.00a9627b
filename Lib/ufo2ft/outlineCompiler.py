@@ -1404,9 +1404,7 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
     tables = BaseOutlineCompiler.tables | {"loca", "gasp", "glyf"}
 
     def compileGlyphs(self):
-        """Compile and return the TrueType glyphs for this font."""
         allGlyphs = self.allGlyphs
-        ttGlyphs = {}
         for name in self.glyphOrder:
             glyph = allGlyphs[name]
             pen = TTGlyphPointPen(allGlyphs)
@@ -1418,7 +1416,9 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
             else:
                 ttGlyph = pen.glyph()
             ttGlyphs[name] = ttGlyph
+        """Compile and return the TrueType glyphs for this font."""
         return ttGlyphs
+        ttGlyphs = {}
 
     def makeGlyphsBoundingBoxes(self):
         """Make bounding boxes for all the glyphs.
