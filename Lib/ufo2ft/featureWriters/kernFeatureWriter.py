@@ -438,7 +438,7 @@ class KernFeatureWriter(BaseFeatureWriter):
                     side1Bases = pair.side1
 
             side2Bases: tuple[str, ...] | str | None = None
-            side2Marks: tuple[str, ...] | str | None = None
+            side2Marks: tuple[str, ...] | None = None
             if pair.secondIsClass:
                 side2Bases = tuple(glyph for glyph in pair.side2 if glyph not in marks)
                 side2Marks = tuple(glyph for glyph in pair.side2 if glyph in marks)
