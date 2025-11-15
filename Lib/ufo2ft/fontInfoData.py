@@ -144,7 +144,7 @@ def openTypeHheaCaretSlopeRiseFallback(info):
             and info.openTypeHheaCaretSlopeRun is not None
         ):
             slopeRun = info.openTypeHheaCaretSlopeRun
-            return otRound(slopeRun / math.tan(math.radians(-italicAngle)))
+            return otRound(slopeRun * math.tan(math.radians(-italicAngle)))
         else:
             return 1000  # just an arbitrary non-zero reference point
     return 1
