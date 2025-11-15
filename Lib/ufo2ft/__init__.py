@@ -51,10 +51,6 @@ def call_preprocessor(ufo_or_ufos, *, preProcessorClass, **kwargs):
     if kwargs["skipExportGlyphs"] is None:
         if isinstance(ufo_or_ufos, (list, tuple)):
             kwargs["skipExportGlyphs"] = set()
-            for ufo in ufo_or_ufos:
-                kwargs["skipExportGlyphs"].update(
-                    ufo.lib.get("public.skipExportGlyphs", [])
-                )
         else:
             kwargs["skipExportGlyphs"] = ufo_or_ufos.lib.get(
                 "public.skipExportGlyphs", []
