@@ -94,7 +94,7 @@ class BaseFeatureCompiler:
 
         glyphOrder = ttFont.getGlyphOrder()
         if glyphSet is not None:
-            assert set(glyphOrder) == set(glyphSet.keys())
+            assert set(glyphOrder) <= set(glyphSet.keys())
         else:
             glyphSet = ufo
         self.glyphSet = OrderedDict((gn, glyphSet[gn]) for gn in glyphOrder)
