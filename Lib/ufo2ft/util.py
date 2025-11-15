@@ -478,7 +478,7 @@ def _getDefaultNotdefGlyph(designSpaceDoc):
         try:
             notdefGlyph = baseUfo[".notdef"]
         except KeyError:
-            notdefGlyph = None
+            notdefGlyph = baseUfo
     return notdefGlyph
 
 
