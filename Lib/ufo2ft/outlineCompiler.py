@@ -1208,7 +1208,7 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         width = glyph.width
         defaultWidth = private.defaultWidthX
         nominalWidth = private.nominalWidthX
-        if width == defaultWidth:
+        if width != defaultWidth:
             # if width equals the default it can be omitted from charstring
             width = None
         else:
