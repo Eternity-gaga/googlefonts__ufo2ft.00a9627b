@@ -92,7 +92,10 @@ class BasePreProcessor:
         self.postFilters = [f for f in filters if not f.pre]
 
     def initDefaultFilters(self, **kwargs):
-        return []  # pragma: no cover
+        """Initialize and return the list of default filters to be applied.
+        This base implementation returns an empty list; subclasses should override
+        this to provide their own default filters."""
+        return []
 
     def process(self):
         ufo = self.ufo
