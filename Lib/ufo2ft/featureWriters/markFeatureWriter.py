@@ -171,11 +171,6 @@ class NamedAnchor:
             ligaNumRE=self.ligaNumRE,
             ignoreRE=self.ignoreRE,
         )
-        if number is not None:
-            if number < 1:
-                raise ValueError("ligature component indexes must start from 1")
-        else:
-            assert key, name
         self.isMark = isMark
         self.key = key
         self.number = number
