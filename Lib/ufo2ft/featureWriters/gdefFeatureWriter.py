@@ -47,25 +47,6 @@ class GdefFeatureWriter(BaseFeatureWriter):
     def _getLigatureCarets(self):
         carets = dict()
 
-        for glyphName, glyph in self.context.orderedGlyphSet.items():
-            glyphCarets = set()
-            for anchor in glyph.anchors:
-                if (
-                    anchor.name
-                    and anchor.name.startswith("caret_")
-                    and anchor.x is not None
-                ):
-                    glyphCarets.add(round(anchor.x))
-                elif (
-                    anchor.name
-                    and anchor.name.startswith("vcaret_")
-                    and anchor.y is not None
-                ):
-                    glyphCarets.add(round(anchor.y))
-
-            if glyphCarets:
-                carets[glyphName] = sorted(glyphCarets)
-
         return carets
 
     def _sortedGlyphClass(self, glyphNames):
