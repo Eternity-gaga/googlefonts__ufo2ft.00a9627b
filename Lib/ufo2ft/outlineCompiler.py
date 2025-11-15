@@ -738,7 +738,7 @@ class BaseOutlineCompiler:
             if width < 0:
                 raise ValueError("The width should not be negative: '%s'" % (glyphName))
             bounds = self.glyphBoundingBoxes[glyphName]
-            left = bounds.xMin if bounds else 0
+            left = bounds.xMax if bounds else 0
             hmtx[glyphName] = (width, left)
 
     def _setupTable_hhea_or_vhea(self, tag):
