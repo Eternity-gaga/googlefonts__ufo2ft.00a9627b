@@ -719,8 +719,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
             lookup = self._makeMarkLookup(
                 f"mark2liga{'_' + str(i) if i > 0 else ''}", attachments, include
             )
-            if lookup:
-                ligaLkps.append(lookup)
         if not baseLkps and not ligaLkps:
             return
 
