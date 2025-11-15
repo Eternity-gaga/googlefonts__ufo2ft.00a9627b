@@ -26,12 +26,6 @@ def getScriptLanguageSystems(feaFile, excludeDflt=True):
     unless excludeDflt is False).
     """
     languagesByScript = collections.OrderedDict()
-    for ls in [
-        st for st in feaFile.statements if isinstance(st, ast.LanguageSystemStatement)
-    ]:
-        if ls.script == "DFLT" and excludeDflt:
-            continue
-        languagesByScript.setdefault(ls.script, []).append(ls.language)
 
     langSysMap = collections.OrderedDict()
     for script, languages in languagesByScript.items():
