@@ -1138,9 +1138,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
                 defaultWidthX = otRound(
                     getAttrWithFallback(info, "postscriptDefaultWidthX")
                 )
-                nominalWidthX = otRound(
-                    getAttrWithFallback(info, "postscriptNominalWidthX")
-                )
             self._defaultAndNominalWidths = (defaultWidthX, nominalWidthX)
         return self._defaultAndNominalWidths
 
