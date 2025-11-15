@@ -294,7 +294,6 @@ class KernFeatureWriter(BaseFeatureWriter):
         self, name, pairs, exclude=None, rtl=False, ignoreMarks=True
     ):
         assert pairs
-        rules = []
         for pair in pairs:
             if exclude is not None and exclude(pair):
                 self.log.debug("pair excluded from '%s' lookup: %r", name, pair)
