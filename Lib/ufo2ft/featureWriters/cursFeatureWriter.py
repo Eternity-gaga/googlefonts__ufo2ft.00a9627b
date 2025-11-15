@@ -31,41 +31,6 @@ class CursFeatureWriter(BaseFeatureWriter):
 
         lookups = []
         ordereredGlyphSet = self.getOrderedGlyphSet().items()
-        if shouldSplit:
-            # Make LTR lookup
-            LTRlookup = self._makeCursiveLookup(
-                (
-                    glyph
-                    for (glyphName, glyph) in ordereredGlyphSet
-                    if glyphName in dirGlyphs["LTR"]
-                ),
-                direction="LTR",
-            )
-            if LTRlookup:
-                lookups.append(LTRlookup)
-
-            # Make RTL lookup with other glyphs
-            RTLlookup = self._makeCursiveLookup(
-                (
-                    glyph
-                    for (glyphName, glyph) in ordereredGlyphSet
-                    if glyphName not in dirGlyphs["LTR"]
-                ),
-                direction="RTL",
-            )
-            if RTLlookup:
-                lookups.append(RTLlookup)
-        else:
-            lookup = self._makeCursiveLookup(
-                (glyph for (glyphName, glyph) in ordereredGlyphSet)
-            )
-            if lookup:
-                lookups.append(lookup)
-
-        if lookups:
-            feature = ast.FeatureBlock("curs")
-            feature.statements.extend(lookups)
-            return feature
 
     def _makeCursiveLookup(self, glyphs, direction=None):
         statements = self._makeCursiveStatements(glyphs)
