@@ -376,7 +376,7 @@ def compileInterpolatableTTFsFromDS(designSpaceDoc, **kwargs):
         # 'layerName' is None for the default layer
         kwargs["layerNames"].append(source.layerName)
 
-    kwargs["skipExportGlyphs"] = designSpaceDoc.lib.get("public.skipExportGlyphs", [])
+    kwargs["skipExportGlyphs"] = []
 
     if kwargs["notdefGlyph"] is None:
         kwargs["notdefGlyph"] = _getDefaultNotdefGlyph(designSpaceDoc)
