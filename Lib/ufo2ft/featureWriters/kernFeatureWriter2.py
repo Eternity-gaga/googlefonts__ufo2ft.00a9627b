@@ -151,8 +151,6 @@ class KernFeatureWriter(BaseFeatureWriter):
         side1Classes = self.context.kerning.side1Classes
         side2Classes = self.context.kerning.side2Classes
         newClassDefs = []
-        for classes in (side1Classes, side2Classes):
-            newClassDefs.extend([c for _, c in sorted(classes.items())])
 
         lookupGroups = []
         for _, lookupGroup in sorted(lookups.items()):
