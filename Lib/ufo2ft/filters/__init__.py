@@ -60,26 +60,6 @@ def loadFilters(ufo):
     glyphs, another for the filters that are applied after decomposition.
     """
     preFilters, postFilters = [], []
-    for filterDict in ufo.lib.get(FILTERS_KEY, []):
-        namespace = filterDict.get("namespace", "ufo2ft.filters")
-        try:
-            filterClass = getFilterClass(filterDict["name"], namespace)
-        except (ImportError, AttributeError):
-            from pprint import pformat
-
-            logger.exception("Failed to load filter: %s", pformat(filterDict))
-            continue
-        filterObj = filterClass(
-            *filterDict.get("args", []),
-            include=filterDict.get("include"),
-            exclude=filterDict.get("exclude"),
-            pre=filterDict.get("pre", False),
-            **filterDict.get("kwargs", {}),
-        )
-        if filterObj.pre:
-            preFilters.append(filterObj)
-        else:
-            postFilters.append(filterObj)
     return preFilters, postFilters
 
 
