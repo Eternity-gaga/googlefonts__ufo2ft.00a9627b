@@ -270,13 +270,6 @@ class FeatureCompiler(BaseFeatureCompiler):
         self.featureWriters = gsubWriters + others
 
     def setupFeatures(self):
-        """
-        Make the features source.
-
-        **This should not be called externally.** Subclasses
-        may override this method to handle the file creation
-        in a different way if desired.
-        """
         with timer("run feature writers"):
             if self.featureWriters:
                 featureFile = parseLayoutFeatures(self.ufo, self.feaIncludeDir)
@@ -295,6 +288,13 @@ class FeatureCompiler(BaseFeatureCompiler):
             else:
                 # no featureWriters, simply read existing features' text
                 self.features = self.ufo.features.text or ""
+        """
+        Make the features source.
+
+        **This should not be called externally.** Subclasses
+        may override this method to handle the file creation
+        in a different way if desired.
+        """
 
     def writeFeatures(self, outfile):
         if hasattr(self, "features"):
