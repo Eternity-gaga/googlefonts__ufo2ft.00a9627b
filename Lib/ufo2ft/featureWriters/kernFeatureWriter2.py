@@ -358,10 +358,6 @@ class KernFeatureWriter(BaseFeatureWriter):
                 basePairs, markPairs = self._splitBaseAndMarkPairs(pairs, marks)
                 if basePairs:
                     self._makeSplitDirectionKernLookups(lookups, basePairs)
-                if markPairs:
-                    self._makeSplitDirectionKernLookups(
-                        lookups, markPairs, ignoreMarks=False, suffix="_marks"
-                    )
             else:
                 self._makeSplitDirectionKernLookups(lookups, pairs)
         else:
