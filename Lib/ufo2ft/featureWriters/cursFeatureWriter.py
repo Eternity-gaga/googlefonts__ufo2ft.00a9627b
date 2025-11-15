@@ -4,7 +4,7 @@ from ufo2ft.featureWriters import BaseFeatureWriter, ast
 from ufo2ft.util import classifyGlyphs, unicodeScriptDirection
 
 
-class CursFeatureWriter(BaseFeatureWriter):
+class CursFeatureWriter():
     """Generate a curs feature base on glyph anchors.
 
     The default mode is 'skip': i.e. if the 'curs' feature is already present in
