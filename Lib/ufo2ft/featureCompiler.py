@@ -142,12 +142,16 @@ class BaseFeatureCompiler:
 
 
 def _deprecateMethod(arg, repl):
-    import warnings
-
-    warnings.warn(
-        f"{arg!r} method is deprecated; use {repl!r} instead",
-        category=UserWarning,
-        stacklevel=3,
+    """Log a warning that a method is deprecated and should be replaced.
+    
+    Args:
+        arg: The name of the deprecated method.
+        repl: The name of the replacement method.
+    """
+    logger.warning(
+        "%s is deprecated; use %s instead",
+        arg,
+        repl,
     )
 
 
