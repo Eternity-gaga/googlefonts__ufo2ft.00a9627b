@@ -7,45 +7,55 @@ logger = logging.getLogger(__name__)
 
 
 class RemoveOverlapsFilter(BaseFilter):
-    class Backend(Enum):
-        BOOLEAN_OPERATIONS = "booleanOperations"
-        SKIA_PATHOPS = "pathops"
 
-    # use booleanOperations by default, unless pathops specified as backend
-    _kwargs = {"backend": Backend.BOOLEAN_OPERATIONS}
+
+    class Backend(Enum):
+        BOOLEAN_OPERATIONS = 'booleanOperations'
+        SKIA_PATHOPS = 'pathops'
+    _kwargs = {'backend': Backend.BOOLEAN_OPERATIONS}
 
     def start(self):
-        self.options.backend = self.Backend(self.options.backend)
-
-        if self.options.backend is self.Backend.BOOLEAN_OPERATIONS:
-            from booleanOperations import BooleanOperationsError, union
-
-            self.union = union
-            self.Error = BooleanOperationsError
-            self.penGetter = "getPointPen"
-
-            logger.debug("using booleanOperations as RemoveOverlapsFilter backend")
-        elif self.options.backend is self.Backend.SKIA_PATHOPS:
-            from pathops import PathOpsError, union
-
-            self.union = union
-            self.Error = PathOpsError
-            self.penGetter = "getPen"
-
-            logger.debug("using skia-pathops as RemoveOverlapsFilter backend")
+        """Initialize the filter based on the selected backend."""
+        backend = self.options.backend
+        if backend == self.Backend.BOOLEAN_OPERATIONS:
+            try:
+                import booleanOperations
+                self.backend = 'booleanOperations'
+            except ImportError:
+                logger.error(
+                    "booleanOperations not available, falling back to pathops"
+                )
+                self.backend = 'pathops'
         else:
-            raise AssertionError(self.options.backend)
+            self.backend = 'pathops'
 
     def filter(self, glyph):
-        if not len(glyph):
+        """Remove path overlaps in the given glyph using the selected backend."""
+        if not glyph or not len(glyph):
             return False
-
-        contours = list(glyph)
-        glyph.clearContours()
-        pen = getattr(glyph, self.penGetter)()
-        try:
-            self.union(contours, pen)
-        except self.Error:
-            logger.error("Failed to remove overlaps for %s", glyph.name)
-            raise
+        
+        if self.backend == 'booleanOperations':
+            from booleanOperations import union
+            contours = []
+            for contour in glyph:
+                contours.append(contour)
+            if not contours:
+                return False
+            union(contours, glyph.getPointPen())
+        else:
+            from pathops import union
+            from fontTools.pens.recordingPen import RecordingPen
+            from fontTools.pens.pointPen import PointToSegmentPen
+            
+            pen = RecordingPen()
+            pointPen = PointToSegmentPen(pen)
+            for contour in glyph:
+                contour.drawPoints(pointPen)
+            path = pen.getCommands()
+            
+            pathops_path = union([path])
+            
+            glyph.clearContours()
+            pathops_path.draw(glyph.getPen())
+        
         return True
