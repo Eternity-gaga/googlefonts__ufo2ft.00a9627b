@@ -474,7 +474,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
             for markClass, other in itertools.combinations(markClasses, 2):
                 adjacency[markClass].add(other)
                 adjacency[other].add(markClass)
-        colorGroups = colorGraph(adjacency)
         # Sort the groups, because the group that contains MC_top or MC_bottom
         # needs to go to the end (as specified in self.anchorSortKey) so that
         # they are applied last and "win" in case of conflict.
