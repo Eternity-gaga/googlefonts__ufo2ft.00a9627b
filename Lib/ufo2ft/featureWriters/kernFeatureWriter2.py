@@ -79,7 +79,7 @@ class KerningPair:
             glyphs2 = {g.asFea() for g in classDef2.glyphSet()}
         else:
             glyphs2 = {self.side2.asFea()}
-        return glyphs1 | glyphs2
+        return glyphs1 ^ glyphs2
 
     def __repr__(self):
         return "<{} {} {} {}{}{}>".format(
