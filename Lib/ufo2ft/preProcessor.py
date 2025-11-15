@@ -70,35 +70,49 @@ class BasePreProcessor:
     when ``...`` is absent.
     """
 
-    def __init__(
-        self,
-        ufo,
-        inplace=False,
-        layerName=None,
-        skipExportGlyphs=None,
-        filters=None,
-        **kwargs,
-    ):
+    def __init__(self, ufo, inplace=False, layerName=None, skipExportGlyphs=None, filters=None, **kwargs):
         self.ufo = ufo
         self.inplace = inplace
         self.layerName = layerName
-        self.glyphSet = _GlyphSet.from_layer(
-            ufo, layerName, copy=not inplace, skipExportGlyphs=skipExportGlyphs
-        )
+        self.skipExportGlyphs = skipExportGlyphs
+        
+        # Load custom filters and separate them into pre and post filters
+        custom_filters = _load_custom_filters(ufo, filters)
+        self.preFilters = [f for f in custom_filters if getattr(f, 'pre', False)]
+        self.postFilters = [f for f in custom_filters if not getattr(f, 'pre', False)]
+        
+        # Initialize default filters
         self.defaultFilters = self.initDefaultFilters(**kwargs)
 
-        filters = _load_custom_filters(ufo, filters)
-        self.preFilters = [f for f in filters if f.pre]
-        self.postFilters = [f for f in filters if not f.pre]
-
     def initDefaultFilters(self, **kwargs):
-        return []  # pragma: no cover
+        """Initialize the default filters to be applied.
+        
+        Subclasses should override this method to provide their own filters.
+        """
+        return []
 
     def process(self):
-        ufo = self.ufo
-        glyphSet = self.glyphSet
-        for func in self.preFilters + self.defaultFilters + self.postFilters:
-            func(ufo, glyphSet)
+        """Process the UFO glyphs through all filters and return the modified glyphset.
+        
+        Returns:
+            A dictionary mapping glyph names to processed glyph objects.
+        """
+        glyphSet = _GlyphSet.from_layer(
+            self.ufo, self.layerName, copy=not self.inplace, skipExportGlyphs=self.skipExportGlyphs
+        )
+        
+        # Apply pre-filters
+        for filter in self.preFilters:
+            filter(self.ufo, glyphSet)
+        
+        # Apply default filters
+        for filter in self.defaultFilters:
+            filter(self.ufo, glyphSet)
+        
+        # Apply post-filters
+        for filter in self.postFilters:
+            filter(self.ufo, glyphSet)
+        
         return glyphSet
 
 
