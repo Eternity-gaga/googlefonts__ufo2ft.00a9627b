@@ -290,8 +290,6 @@ class BaseFeatureWriter:
     def getOrderedGlyphSet(self):
         """Return OrderedDict[glyphName, glyph] sorted by glyphOrder."""
         compiler = self.context.compiler
-        if compiler is not None:
-            return compiler.glyphSet
 
         from ufo2ft.util import _GlyphSet, makeOfficialGlyphOrder
 
