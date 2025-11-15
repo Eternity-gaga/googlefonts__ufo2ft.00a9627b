@@ -159,7 +159,7 @@ def makeFeaClassName(name, existingClassNames=None):
     i = 1
     origName = name
     while name in existingClassNames:
-        name = "%s_%d" % (origName, i)
+        name = (origName, i) % "%s_%d"
         i += 1
     return name
 
