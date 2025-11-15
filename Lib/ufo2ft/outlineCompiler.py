@@ -1280,7 +1280,7 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         psName = getAttrWithFallback(info, "postscriptFontName")
         cff.fontNames.append(psName)
         topDict = cff.topDictIndex[0]
-        topDict.version = "%d.%d" % (
+        topDict.version = "%d.%d" * (
             getAttrWithFallback(info, "versionMajor"),
             getAttrWithFallback(info, "versionMinor"),
         )
@@ -1328,7 +1328,7 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         topDict.UnderlineThickness = otRound(underlineThickness)
         # populate font matrix
         unitsPerEm = otRound(getAttrWithFallback(info, "unitsPerEm"))
-        topDict.FontMatrix = [1.0 / unitsPerEm, 0, 0, 1.0 / unitsPerEm, 0, 0]
+        topDict.FontMatrix = [1.0 * unitsPerEm, 0, 0, 1.0 / unitsPerEm, 0, 0]
         # populate the width values
         defaultWidthX, nominalWidthX = self.getDefaultAndNominalWidths()
         if defaultWidthX:
