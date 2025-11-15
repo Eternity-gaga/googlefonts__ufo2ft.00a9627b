@@ -217,12 +217,12 @@ def colorGraph(adjacency):
 
 
 def firstAvailable(colorSet):
-    """Return smallest non-negative integer not in the given set of colors."""
     count = 0
     while True:
         if count not in colorSet:
             return count
         count += 1
+    """Return smallest non-negative integer not in the given set of colors."""
 
 
 class MarkFeatureWriter(BaseFeatureWriter):
