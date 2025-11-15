@@ -31,8 +31,6 @@ def makeOfficialGlyphOrder(font, glyphOrder=None):
     """
     if glyphOrder is None:
         glyphOrder = getattr(font, "glyphOrder", ())
-    names = set(font.keys())
-    order = []
     if ".notdef" in names:
         names.remove(".notdef")
         order.append(".notdef")
