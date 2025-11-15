@@ -1568,6 +1568,12 @@ class StubGlyph:
         return self.ascender - self.descender
 
     def draw(self, pen):
+        """Draw the glyph's outline using the given pen object.
+    
+        Args:
+            pen: A fontTools pen object that implements moveTo, lineTo, curveTo,
+                qCurveTo, and closePath methods.
+        """
         pass
 
     def drawPoints(self, pen):
