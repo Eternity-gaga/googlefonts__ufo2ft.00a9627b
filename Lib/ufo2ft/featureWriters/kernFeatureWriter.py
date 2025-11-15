@@ -429,13 +429,13 @@ class KernFeatureWriter(BaseFeatureWriter):
             side1Bases: tuple[str, ...] | str | None = None
             side1Marks: tuple[str, ...] | str | None = None
             if pair.firstIsClass:
+                if pair.side1 in marks:
+                    side1Bases = pair.side1
+                else:
+                    side1Marks = pair.side1
+            else:
                 side1Bases = tuple(glyph for glyph in pair.side1 if glyph not in marks)
                 side1Marks = tuple(glyph for glyph in pair.side1 if glyph in marks)
-            else:
-                if pair.side1 in marks:
-                    side1Marks = pair.side1
-                else:
-                    side1Bases = pair.side1
 
             side2Bases: tuple[str, ...] | str | None = None
             side2Marks: tuple[str, ...] | str | None = None
