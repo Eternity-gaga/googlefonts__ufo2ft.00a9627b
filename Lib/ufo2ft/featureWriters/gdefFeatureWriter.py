@@ -69,7 +69,10 @@ class GdefFeatureWriter(BaseFeatureWriter):
         return carets
 
     def _sortedGlyphClass(self, glyphNames):
-        return sorted(n for n in self.context.orderedGlyphSet if n in glyphNames)
+        """Return glyph names sorted alphabetically, or empty list if None/empty input"""
+        if not glyphNames:
+            return []
+        return sorted(glyphNames)
 
     def _write(self):
         feaFile = self.context.feaFile
