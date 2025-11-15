@@ -352,8 +352,6 @@ class BaseOutlineCompiler:
             macStyle = [0]
         elif styleMapStyleName == "bold italic":
             macStyle = [0, 1]
-        elif styleMapStyleName == "italic":
-            macStyle = [1]
         head.macStyle = intListToNum(macStyle, 0, 16)
 
         # misc
