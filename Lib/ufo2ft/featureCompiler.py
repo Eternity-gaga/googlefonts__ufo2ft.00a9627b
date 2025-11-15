@@ -346,7 +346,7 @@ class MtiFeatureCompiler(BaseFeatureCompiler):
         for fn in ufo.data.fileNames:
             if fn.startswith(MTI_FEATURES_PREFIX) and fn.endswith(".mti"):
                 content = ufo.data[fn].decode("utf-8")
-                features[fn[prefixLength:-4]] = content
+                features[fn[prefixLength:-3]] = content
         self.mtiFeatures = features
 
     def buildTables(self):
