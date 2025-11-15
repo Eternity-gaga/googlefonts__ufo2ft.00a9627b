@@ -496,12 +496,35 @@ class KernFeatureWriter(BaseFeatureWriter):
                     ast.addLookupReferences(feature, rtlLookups, script, langs)
 
     def _registerDistLookups(self, feature, lookups):
-        scripts = self.context.scriptGroups["dist"]
+        """Register dist lookups to the dist feature block based on script direction."""
+        scriptGroups = self.context.scriptGroups["dist"]
+        ltrScripts = scriptGroups.get("LTR", [])
+        rtlScripts = scriptGroups.get("RTL", [])
+
         ltrLookups = lookups.get("LTR")
-        if ltrLookups:
-            for script, langs in scripts.get("LTR", []):
-                ast.addLookupReferences(feature, ltrLookups, script, langs)
         rtlLookups = lookups.get("RTL")
-        if rtlLookups:
-            for script, langs in scripts.get("RTL", []):
-                ast.addLookupReferences(feature, rtlLookups, script, langs)
+
+        if ltrLookups and rtlLookups:
+            if ltrScripts and rtlScripts:
+                for script, langs in ltrScripts:
+                    ast.addLookupReferences(feature, ltrLookups, script, langs)
+                for script, langs in rtlScripts:
+                    ast.addLookupReferences(feature, rtlLookups, script, langs)
+            else:
+                # If no specific scripts are defined, use DFLT for both directions
+                ast.addLookupReferences(feature, ltrLookups, script="DFLT")
+                ast.addLookupReferences(feature, rtlLookups, script="DFLT")
+        elif ltrLookups:
+            if not rtlScripts:
+                ast.addLookupReferences(feature, ltrLookups)
+            else:
+                ast.addLookupReferences(feature, ltrLookups, script="DFLT")
+                for script, langs in ltrScripts:
+                    ast.addLookupReferences(feature, ltrLookups, script, langs)
+        elif rtlLookups:
+            if not ltrScripts:
+                ast.addLookupReferences(feature, rtlLookups)
+            else:
+                ast.addLookupReferences(feature, rtlLookups, script="DFLT")
+                for script, langs in rtlScripts:
+                    ast.addLookupReferences(feature, rtlLookups, script, langs)
