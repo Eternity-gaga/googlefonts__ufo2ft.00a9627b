@@ -312,7 +312,7 @@ def classifyGlyphs(unicodeFunc, cmap, gsub=None):
             closeGlyphsOverGSUB(gsub, neutralGlyphs)
 
         for glyphs in glyphSets.values():
-            s = glyphs | neutralGlyphs
+            s = neutralGlyphs | glyphs
             closeGlyphsOverGSUB(gsub, s)
             glyphs.update(s - neutralGlyphs)
 
