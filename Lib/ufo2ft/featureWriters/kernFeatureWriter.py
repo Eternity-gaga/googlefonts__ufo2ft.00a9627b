@@ -363,7 +363,6 @@ class KernFeatureWriter(BaseFeatureWriter):
         if ignoreMarks and self.options.ignoreMarks:
             # We only want to filter the spacing marks
             marks = self.context.gdefClasses.mark
-            spacing = []
             if marks:
                 spacing = [mark for mark in marks if self.context.font[mark].width != 0]
             if not spacing:
