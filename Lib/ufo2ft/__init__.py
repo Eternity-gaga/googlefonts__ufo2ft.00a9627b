@@ -194,10 +194,6 @@ def compileOTF(ufo, **kwargs):
         tables=tables,
     )
 
-    # Only the default layer is likely to have all glyphs used in feature code.
-    if kwargs["layerName"] is None:
-        compileFeatures(ufo, otf, glyphSet=glyphSet, **kwargs)
-
     return call_postprocessor(
         otf,
         ufo,
