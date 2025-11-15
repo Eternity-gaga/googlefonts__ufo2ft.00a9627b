@@ -734,13 +734,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
     def _makeMkmkFeature(self, include):
         feature = ast.FeatureBlock("mkmk")
 
-        for anchorName, attachments in sorted(
-            self.context.markToMarkAttachments.items()
-        ):
-            lkp = self._makeMarkToMarkLookup(anchorName, attachments, include)
-            if lkp is not None:
-                feature.statements.append(lkp)
-
         return feature if feature.statements else None
 
     def _isAboveMark(self, anchor):
