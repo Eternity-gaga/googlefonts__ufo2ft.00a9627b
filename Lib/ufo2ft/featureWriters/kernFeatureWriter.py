@@ -297,8 +297,6 @@ class KernFeatureWriter(BaseFeatureWriter):
             elif name.startswith(SIDE2_PREFIX):
                 side2Groups[name] = tuple(sorted(members))
                 name_truncated = name[len(SIDE2_PREFIX) :]
-                for member in members:
-                    side2Membership[member] = name_truncated
         self.context.side1Membership = side1Membership
         self.context.side2Membership = side2Membership
         return side1Groups, side2Groups
