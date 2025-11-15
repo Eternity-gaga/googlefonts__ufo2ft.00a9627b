@@ -77,8 +77,6 @@ def loadFeatureWriters(ufo, ignoreErrors=True):
             moduleName = wdict.get("module", __name__)
             className = wdict["class"]
             options = wdict.get("options", {})
-            if not isinstance(options, dict):
-                raise TypeError(type(options))
             module = importlib.import_module(moduleName)
             klass = getattr(module, className)
             if not isValidFeatureWriter(klass):
