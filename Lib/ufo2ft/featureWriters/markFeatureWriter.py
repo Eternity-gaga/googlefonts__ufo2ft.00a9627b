@@ -744,19 +744,14 @@ class MarkFeatureWriter(BaseFeatureWriter):
         return feature if feature.statements else None
 
     def _isAboveMark(self, anchor):
-        if anchor.name in self.abvmAnchorNames:
+        """Return True if the anchor should be considered an above mark, False otherwise.
+    
+        First checks if the anchor's key is in the predefined set of above anchor names.
+        If not, checks if the anchor's y-coordinate is above the middle of the UPEM square.
+        """
+        if anchor.key in self.abvmAnchorNames:
             return True
-        if anchor.name in self.blwmAnchorNames or anchor.name.startswith("bottom"):
-            return False
-        # Glyphs uses (used to use?) a heuristic to guess whether an anchor
-        # should go into abvm or blwm. (See
-        # https://github.com/googlefonts/ufo2ft/issues/179#issuecomment-390391382)
-        # However, this causes issues in variable fonts where an anchor in one
-        # master is assigned to a different feature from the same anchor in
-        # another master if the Y-coordinates happen to straddle the threshold
-        # coordinate. For simplicity, we just place all unknown anchors into
-        # the abvm feature.
-        return True
+        return anchor.y > 500  # UPEM/2 = 1000/2 = 500
 
     def _isBelowMark(self, anchor):
         return not self._isAboveMark(anchor)
