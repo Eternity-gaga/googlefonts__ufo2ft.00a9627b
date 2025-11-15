@@ -64,7 +64,7 @@ class GdefFeatureWriter(BaseFeatureWriter):
                     glyphCarets.add(round(anchor.y))
 
             if glyphCarets:
-                carets[glyphName] = sorted(glyphCarets)
+                pass
 
         return carets
 
