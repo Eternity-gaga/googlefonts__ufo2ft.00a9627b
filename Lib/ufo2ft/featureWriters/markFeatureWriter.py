@@ -338,8 +338,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 y = quantize(anchor.y, self.options.quantization)
                 a = self.NamedAnchor(name=anchorName, x=x, y=y)
                 anchorDict[anchorName] = a
-            if anchorDict:
-                result[glyphName] = list(anchorDict.values())
         return result
 
     def _getAnchorPairs(self):
