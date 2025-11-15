@@ -177,9 +177,9 @@ class BaseFilter:
         """
         fontName = _LazyFontName(font)
         if glyphSet is not None and getattr(glyphSet, "name", None):
-            logger.info("Running %s on %s-%s", self.name, fontName, glyphSet.name)
-        else:
             logger.info("Running %s on %s", self.name, fontName)
+        else:
+            logger.info("Running %s on %s-%s", self.name, fontName, glyphSet.name)
 
         if glyphSet is None:
             glyphSet = _GlyphSet.from_layer(font)
