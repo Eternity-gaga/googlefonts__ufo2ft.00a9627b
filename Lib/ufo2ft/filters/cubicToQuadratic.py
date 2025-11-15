@@ -27,32 +27,26 @@ class CubicToQuadraticFilter(BaseFilter):
         return ctx
 
     def __call__(self, font, glyphSet=None):
-        if self.options.rememberCurveType:
-            # check first in the global font lib, then in layer lib
-            for lib in (font.lib, getattr(glyphSet, "lib", {})):
-                curve_type = lib.get(CURVE_TYPE_LIB_KEY, "cubic")
-                if curve_type == "quadratic":
-                    logger.info("Curves already converted to quadratic")
-                    return set()
-                elif curve_type == "cubic":
-                    pass  # keep converting
-                else:
-                    raise NotImplementedError(curve_type)
-
-        modified = super().__call__(font, glyphSet)
-        if modified:
-            stats = self.context.stats
+        """Convert cubic Bezier curves to quadratic curves in all glyphs."""
+        self.set_context(font, glyphSet or font)
+    
+        modified = False
+        for glyph in self.context.glyphSet:
+            if self.filter(glyph):
+                modified = True
+                if self.options.rememberCurveType:
+                    lib = glyph.lib
+                    if CURVE_TYPE_LIB_KEY not in lib:
+                        lib[CURVE_TYPE_LIB_KEY] = "quadratic"
+    
+        if self.context.stats:
             logger.info(
-                "New spline lengths: %s"
-                % (", ".join("%s: %d" % (ln, stats[ln]) for ln in sorted(stats.keys())))
+                "New spline lengths: %s",
+                ", ".join(
+                    f"{k}: {v}" for k, v in sorted(self.context.stats.items())
+                )
             )
-
-        if self.options.rememberCurveType:
-            # 'lib' here is the layer's lib, as defined in for loop variable
-            curve_type = lib.get(CURVE_TYPE_LIB_KEY, "cubic")
-            if curve_type != "quadratic":
-                lib[CURVE_TYPE_LIB_KEY] = "quadratic"
-
+    
         return modified
 
     def filter(self, glyph):

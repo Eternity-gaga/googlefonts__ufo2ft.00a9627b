@@ -146,7 +146,7 @@ def _deprecateMethod(arg, repl):
 
     warnings.warn(
         f"{arg!r} method is deprecated; use {repl!r} instead",
-        category=UserWarning,
+        category=DeprecationWarning,
         stacklevel=3,
     )
 
