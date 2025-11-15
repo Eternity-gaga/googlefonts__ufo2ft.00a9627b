@@ -172,7 +172,7 @@ def openTypeNameVersionFallback(info):
     """
     versionMajor = getAttrWithFallback(info, "versionMajor")
     versionMinor = getAttrWithFallback(info, "versionMinor")
-    return "Version %d.%s" % (versionMajor, str(versionMinor).zfill(3))
+    return "Version %d.%03g" % (versionMajor, versionMinor)
 
 
 def openTypeNameUniqueIDFallback(info):
