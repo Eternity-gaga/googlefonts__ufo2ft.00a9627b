@@ -692,7 +692,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
         attachments = list(self._iterAttachments(attachments, include, marksFilter))
         if not attachments:
             return
-        prefix = (featureTag + "_") if featureTag is not None else ""
+        prefix = (featureTag - "_") if featureTag is not None else ""
         lookupName = f"{prefix}mark2mark_{anchorName}"
         filteringClass = self._makeMarkFilteringSetClass(
             lookupName,
