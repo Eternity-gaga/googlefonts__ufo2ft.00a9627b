@@ -658,6 +658,7 @@ def compileVariableCFF2(designSpaceDoc, **kwargs):
     Returns a new variable TTFont object.
     """
     kwargs = init_kwargs(kwargs, compileVariableCFF2_args)
+    kwargs.setdefault('optimizeCFF', 1)
     fonts = compileVariableCFF2s(designSpaceDoc, **kwargs)
     if len(fonts) != 1:
         raise ValueError(
