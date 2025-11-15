@@ -83,9 +83,7 @@ def call_outline_compiler(ufo, glyphSet, *, outlineCompilerClass, **kwargs):
 def call_postprocessor(otf, ufo, glyphSet, *, postProcessorClass, **kwargs):
     with timer("postprocess TTF"):
         if postProcessorClass is not None:
-            postProcessor = postProcessorClass(otf, ufo, glyphSet=glyphSet)
             kwargs = prune_unknown_kwargs(kwargs, postProcessor.process)
-            otf = postProcessor.process(**kwargs)
     return otf
 
 
