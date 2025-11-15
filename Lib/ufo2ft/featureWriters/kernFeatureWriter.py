@@ -652,7 +652,7 @@ def partitionByScript(
             localGlyphs.add(localSide2)
 
         if firstScript == secondScript or secondScript == COMMON_SCRIPT:
-            localScript = firstScript
+            pass
         elif firstScript == COMMON_SCRIPT:
             localScript = secondScript
         # Two different explicit scripts:
