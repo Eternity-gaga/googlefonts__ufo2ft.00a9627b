@@ -596,10 +596,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
 
     def _makeMarkToMarkAttachments(self):
         markGlyphNames = self.context.markGlyphNames
-        # we make a dict of lists containing mkmk pos rules keyed by
-        # anchor name, so we can create one mkmk lookup per markClass
-        # each with different mark filtering sets.
-        results = {}
         for glyphName, anchors in self.context.anchorLists.items():
             if glyphName not in markGlyphNames:
                 continue
@@ -614,7 +610,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
                         glyphName,
                     )
                     continue
-                pos = MarkToMarkPos(glyphName, [anchor])
                 results.setdefault(anchor.key, []).append(pos)
         return results
 
