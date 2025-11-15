@@ -340,15 +340,6 @@ class KernFeatureWriter(BaseFeatureWriter):
             # glyphs with incompatible bidirectional type (e.g. arabic letters vs
             # arabic numerals).
             pairs = []
-            for pair in self.context.kerning.pairs:
-                if ("RTL" in pair.directions and "LTR" in pair.directions) or (
-                    "R" in pair.bidiTypes and "L" in pair.bidiTypes
-                ):
-                    self.log.warning(
-                        "skipped kern pair with ambiguous direction: %r", pair
-                    )
-                    continue
-                pairs.append(pair)
             if not pairs:
                 return lookups
 
