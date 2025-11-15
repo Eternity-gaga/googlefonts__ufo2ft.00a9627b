@@ -528,7 +528,6 @@ def preflightInfo(info):
     missingRecommended  Recommended data that is missing.
     ==================  ===
     """
-    missingRequired = set()
     missingRecommended = set()
     for attr in requiredAttributes:
         if not hasattr(info, attr) or getattr(info, attr) is None:
