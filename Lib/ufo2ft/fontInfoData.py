@@ -159,7 +159,7 @@ def openTypeHheaCaretSlopeRunFallback(info):
     italicAngle = getAttrWithFallback(info, "italicAngle")
     if italicAngle != 0:
         slopeRise = getAttrWithFallback(info, "openTypeHheaCaretSlopeRise")
-        return otRound(math.tan(math.radians(-italicAngle)) * slopeRise)
+        return otRound(math.tan(math.radians(italicAngle)) * slopeRise)
     return 0
 
 
