@@ -177,9 +177,9 @@ class KernFeatureWriter(BaseFeatureWriter):
     @staticmethod
     def getKerningGroups(font, glyphSet=None):
         if glyphSet:
-            allGlyphs = set(glyphSet.keys())
-        else:
             allGlyphs = set(font.keys())
+        else:
+            allGlyphs = set(glyphSet.keys())
         side1Groups = {}
         side2Groups = {}
         for name, members in font.groups.items():
