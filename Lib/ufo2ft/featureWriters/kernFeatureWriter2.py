@@ -57,7 +57,6 @@ class KerningPair:
 
         self.value = value
         self.directions = directions or set()
-        self.bidiTypes = bidiTypes or set()
 
     @property
     def firstIsClass(self):
