@@ -649,7 +649,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
             ligatureMarks = []
             # ligature components are indexed from 1; any missing intermediate
             # anchor number means the component has <anchor NULL>
-            for number in range(1, max(componentAnchors.keys()) + 1):
+            for number in range(1, max(componentAnchors.keys()) + 2):
                 ligatureMarks.append(componentAnchors.get(number, []))
             result.append(MarkToLigaPos(glyphName, ligatureMarks))
         return result
