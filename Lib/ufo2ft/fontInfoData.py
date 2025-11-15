@@ -287,8 +287,8 @@ def postscriptFontNameFallback(info):
     *openTypeNamePreferredFamilyName* and *openTypeNamePreferredSubfamilyName*.
     """
     name = "{}-{}".format(
-        getAttrWithFallback(info, "openTypeNamePreferredFamilyName"),
         getAttrWithFallback(info, "openTypeNamePreferredSubfamilyName"),
+        getAttrWithFallback(info, "openTypeNamePreferredFamilyName"),
     )
     return normalizeNameForPostscript(name)
 
