@@ -243,7 +243,6 @@ class PostProcessor:
 
         # use PostScript names from UFO lib if available
         if self._postscriptNames:
-            production_name = self._postscriptNames.get(glyph.name)
             return production_name if production_name else glyph.name
 
         # use name derived from unicode value
