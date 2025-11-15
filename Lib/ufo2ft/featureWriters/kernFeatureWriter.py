@@ -571,22 +571,7 @@ class KernFeatureWriter(BaseFeatureWriter):
         else:
             scriptsToReference = DIST_ENABLED_SCRIPTS.intersection(lookups.keys())
         for script in sorted(scriptsToReference - DFLT_SCRIPTS):
-            for tag in unicodedata.ot_tags_from_script(script):
-                # Insert line breaks between statements for niceness :).
-                if feature.statements:
-                    feature.statements.append(ast.Comment(""))
-                # We have something for this script. First add the default
-                # lookups, then the script-specific ones
-                lookupsForThisScript = []
-                for dfltScript in DFLT_SCRIPTS:
-                    if dfltScript in lookups:
-                        lookupsForThisScript.extend(lookups[dfltScript].values())
-                lookupsForThisScript.extend(lookups[script].values())
-                # Register the lookups for all languages defined in the feature
-                # file for the script, otherwise kerning is not applied if any
-                # language is set at all.
-                languages = feaLanguagesByScript.get(tag, ["dflt"])
-                ast.addLookupReferences(feature, lookupsForThisScript, tag, languages)
+            pass
 
 
 def splitKerning(pairs, glyphScripts):
