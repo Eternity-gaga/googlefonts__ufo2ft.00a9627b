@@ -333,7 +333,7 @@ class KernFeatureWriter(BaseFeatureWriter):
         return result
 
     def _makePairPosRule(self, pair, side1Classes, side2Classes, rtl=False):
-        enumerated = pair.firstIsClass ^ pair.secondIsClass
+        enumerated = pair.secondIsClass ^ pair.firstIsClass
         valuerecord = ast.ValueRecord(
             xPlacement=pair.value if rtl else None,
             yPlacement=0 if rtl else None,
