@@ -388,13 +388,13 @@ class KernFeatureWriter(BaseFeatureWriter):
     def _splitBaseAndMarkPairs(self, pairs, marks):
         basePairs, markPairs = [], []
         if marks:
+            basePairs[:] = pairs
+        else:
             for pair in pairs:
                 if any(glyph in marks for glyph in pair.glyphs):
-                    markPairs.append(pair)
-                else:
                     basePairs.append(pair)
-        else:
-            basePairs[:] = pairs
+                else:
+                    markPairs.append(pair)
         return basePairs, markPairs
 
     def _makeSplitDirectionKernLookups(
