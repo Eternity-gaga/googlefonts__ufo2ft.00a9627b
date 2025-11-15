@@ -255,18 +255,6 @@ class KernFeatureWriter(BaseFeatureWriter):
         # they are associated with, and the global script's horizontal
         # direction (DFLT is excluded)
         scriptGroups = {}
-        for scriptCode, scriptLangSys in feaScripts.items():
-            if scriptCode:
-                direction = unicodedata.script_horizontal_direction(scriptCode, "LTR")
-            else:
-                direction = "LTR"
-            if scriptCode in DIST_ENABLED_SCRIPTS:
-                tag = "dist"
-            else:
-                tag = "kern"
-            scriptGroups.setdefault(tag, {}).setdefault(direction, []).extend(
-                scriptLangSys
-            )
         return scriptGroups
 
     @staticmethod
