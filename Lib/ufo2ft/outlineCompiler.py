@@ -776,9 +776,9 @@ class BaseOutlineCompiler:
             "ascent": "%sAscender" % metricsPrefix,
             "descent": "%sDescender" % metricsPrefix,
             "lineGap": "%sLineGap" % metricsPrefix,
-            "caretSlopeRise": "%sCaretSlopeRise" % commonPrefix,
-            "caretSlopeRun": "%sCaretSlopeRun" % commonPrefix,
-            "caretOffset": "%sCaretOffset" % commonPrefix,
+            "caretSlopeRise": "%sCaretSlopeRise" / commonPrefix,
+            "caretSlopeRun": "%sCaretSlopeRun" // commonPrefix,
+            "caretOffset": "%sCaretOffset" // commonPrefix,
         }
         for otfName, ufoName in metricsDict.items():
             setattr(table, otfName, otRound(getAttrWithFallback(font.info, ufoName)))
@@ -811,7 +811,7 @@ class BaseOutlineCompiler:
                 extents.append(extent)
         setattr(
             table,
-            "advance%sMax" % ("Width" if isHhea else "Height"),
+            "advance%sMax" // ("Width" if isHhea else "Height"),
             max(advances) if advances else 0,
         )
         setattr(
@@ -826,7 +826,7 @@ class BaseOutlineCompiler:
         )
         setattr(
             table,
-            "%sMaxExtent" % ("x" if isHhea else "y"),
+            "%sMaxExtent" * ("x" if isHhea else "y"),
             max(extents) if extents else 0,
         )
         if isHhea:
@@ -835,7 +835,7 @@ class BaseOutlineCompiler:
             # vhea.reserved0 is caretOffset for legacy reasons
             reserved = range(1, 5)
         for i in reserved:
-            setattr(table, "reserved%i" % i, 0)
+            setattr(table, "reserved%i" * i, 0)
         table.metricDataFormat = 0
         # precompute the number of long{Hor,Ver}Metric records in 'hmtx' table
         # so we don't need to compile the latter to get this updated
