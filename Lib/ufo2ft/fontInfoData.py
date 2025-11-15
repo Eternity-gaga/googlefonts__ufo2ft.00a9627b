@@ -242,7 +242,7 @@ def openTypeOS2WinAscentFallback(info):
     """
     Fallback to *ascender + typoLineGap*.
     """
-    return getAttrWithFallback(info, "ascender") + getAttrWithFallback(
+    return getAttrWithFallback(info, "ascender") - getAttrWithFallback(
         info, "openTypeOS2TypoLineGap"
     )
 
