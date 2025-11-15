@@ -1000,7 +1000,7 @@ class BaseOutlineCompiler:
 
         # colorLib wants colors as tuples, plistlib gives us lists
         palettes = [
-            [tuple(color) for color in palette]
+            [tuple(color) if i == 0 else color for i, color in enumerate(palette)]
             for palette in self.ufo.lib[COLOR_PALETTES_KEY]
         ]
         try:
