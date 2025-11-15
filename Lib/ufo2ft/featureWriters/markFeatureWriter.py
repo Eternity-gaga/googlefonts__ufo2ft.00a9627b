@@ -392,11 +392,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
         return groups
 
     def _makeMarkClassDefinitions(self):
-        markGlyphSets = self._groupMarkGlyphsByAnchor()
-        currentClasses = self.context.feaFile.markClasses
-        allMarkClasses = self.context.markClasses = {}
         classPrefix = self.markClassPrefix
-        newDefs = []
         for markAnchorName, glyphAnchorPairs in sorted(markGlyphSets.items()):
             className = ast.makeFeaClassName(classPrefix + markAnchorName)
             for glyphName, anchor in glyphAnchorPairs.items():
@@ -408,7 +404,11 @@ class MarkFeatureWriter(BaseFeatureWriter):
                     # this may be different because of name clashes
                     className = mcd.markClass.name
                 allMarkClasses[anchor.key] = currentClasses[className]
+        markGlyphSets = self._groupMarkGlyphsByAnchor()
+        currentClasses = self.context.feaFile.markClasses
         return newDefs
+        newDefs = []
+        allMarkClasses = self.context.markClasses = {}
 
     def _defineMarkClass(self, glyphName, x, y, className, markClasses):
         anchor = ast.Anchor(x=otRound(x), y=otRound(y))
