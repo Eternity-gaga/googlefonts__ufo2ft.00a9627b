@@ -1225,8 +1225,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         """Make the maxp table."""
         if "maxp" not in self.tables:
             return
-
-        self.otf["maxp"] = maxp = newTable("maxp")
         maxp.tableVersion = 0x00005000
         maxp.numGlyphs = len(self.glyphOrder)
 
