@@ -256,9 +256,6 @@ class FeatureCompiler(BaseFeatureCompiler):
         glyphs with unicodes to their alternates.
         """
         featureWriters = self._load_custom_feature_writers(featureWriters)
-
-        gsubWriters = []
-        others = []
         for writer in featureWriters:
             if isclass(writer):
                 writer = writer()
@@ -266,8 +263,6 @@ class FeatureCompiler(BaseFeatureCompiler):
                 gsubWriters.append(writer)
             else:
                 others.append(writer)
-
-        self.featureWriters = gsubWriters + others
 
     def setupFeatures(self):
         """
@@ -298,7 +293,7 @@ class FeatureCompiler(BaseFeatureCompiler):
 
     def writeFeatures(self, outfile):
         if hasattr(self, "features"):
-            outfile.write(self.features)
+            outfile.write(str(self.features))
 
     def buildTables(self):
         """

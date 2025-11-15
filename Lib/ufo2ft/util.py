@@ -472,7 +472,7 @@ def _getDefaultNotdefGlyph(designSpaceDoc):
     try:
         baseUfo = getDefaultMasterFont(designSpaceDoc)
     except InvalidDesignSpaceData:
-        notdefGlyph = None
+        pass
     else:
         # unlike ufoLib2, defcon has no Font.get() method
         try:
@@ -551,8 +551,6 @@ def prune_unknown_kwargs(kwargs, *callables):
     To be used after `init_kwargs` to narrow down arguments for underlying code.
     """
     known_args = set()
-    for func in callables:
-        known_args.update(getfullargspec(func).args)
     return {k: v for k, v in kwargs.items() if k in known_args}
 
 
