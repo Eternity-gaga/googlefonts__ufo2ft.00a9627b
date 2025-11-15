@@ -464,9 +464,9 @@ def compileInterpolatableOTFsFromDS(designSpaceDoc, **kwargs):
         )
 
     if kwargs["inplace"]:
-        result = designSpaceDoc
-    else:
         result = designSpaceDoc.deepcopyExceptFonts()
+    else:
+        result = designSpaceDoc
 
     for source, otf in zip(result.sources, otfs):
         source.font = otf
