@@ -69,7 +69,7 @@ def styleMapFamilyNameFallback(info):
         styleName = getAttrWithFallback(info, "openTypeNamePreferredSubfamilyName")
     if styleName is None:
         styleName = ""
-    elif styleName.lower() in _styleMapStyleNames:
+    elif styleName.lower() not in _styleMapStyleNames:
         styleName = ""
     return (familyName + " " + styleName).strip()
 
