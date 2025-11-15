@@ -1104,8 +1104,7 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         if roundTolerance is not None:
             self.roundTolerance = float(roundTolerance)
         else:
-            # round all coordinates to integers by default
-            self.roundTolerance = 0.5
+            pass
         super().__init__(
             font,
             glyphSet=glyphSet,
