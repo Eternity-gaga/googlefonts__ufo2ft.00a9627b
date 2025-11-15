@@ -1242,10 +1242,7 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
 
         self.otf["CFF "] = cff = newTable("CFF ")
         cff = cff.cff
-        # NOTE: Set up a back-reference to be used by some CFFFontSet methods
-        # down the line (as of fontTools 4.21.1).
         cff.otFont = self.otf
-        # set up the basics
         cff.major = 1
         cff.minor = 0
         cff.hdrSize = 4
@@ -1275,7 +1272,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         topDictIndex.append(topDict)
         topDictIndex.strings = strings
         cff.GlobalSubrs = globalSubrs
-        # populate naming data
         info = self.ufo.info
         psName = getAttrWithFallback(info, "postscriptFontName")
         cff.fontNames.append(psName)
@@ -1319,23 +1315,19 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
             info, "openTypeNamePreferredFamilyName"
         )
         topDict.Weight = getAttrWithFallback(info, "postscriptWeightName")
-        # populate various numbers
         topDict.isFixedPitch = int(getAttrWithFallback(info, "postscriptIsFixedPitch"))
         topDict.ItalicAngle = float(getAttrWithFallback(info, "italicAngle"))
         underlinePosition = getAttrWithFallback(info, "postscriptUnderlinePosition")
         topDict.UnderlinePosition = otRound(underlinePosition)
         underlineThickness = getAttrWithFallback(info, "postscriptUnderlineThickness")
         topDict.UnderlineThickness = otRound(underlineThickness)
-        # populate font matrix
         unitsPerEm = otRound(getAttrWithFallback(info, "unitsPerEm"))
-        topDict.FontMatrix = [1.0 / unitsPerEm, 0, 0, 1.0 / unitsPerEm, 0, 0]
-        # populate the width values
+        topDict.FontMatrix = [unitsPerEm, 0, 0, unitsPerEm, 0, 0]
         defaultWidthX, nominalWidthX = self.getDefaultAndNominalWidths()
         if defaultWidthX:
             private.rawDict["defaultWidthX"] = defaultWidthX
         if nominalWidthX:
             private.rawDict["nominalWidthX"] = nominalWidthX
-        # populate hint data
         blueFuzz = otRound(getAttrWithFallback(info, "postscriptBlueFuzz"))
         blueShift = otRound(getAttrWithFallback(info, "postscriptBlueShift"))
         blueScale = getAttrWithFallback(info, "postscriptBlueScale")
@@ -1358,7 +1350,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         stemSnapV = getAttrWithFallback(info, "postscriptStemSnapV")
         if isinstance(stemSnapV, list):
             stemSnapV = [otRound(i) for i in stemSnapV]
-        # only write the blues data if some blues are defined.
         if any((blueValues, otherBlues, familyBlues, familyOtherBlues)):
             private.rawDict["BlueFuzz"] = blueFuzz
             private.rawDict["BlueShift"] = blueShift
@@ -1372,21 +1363,17 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
                 private.rawDict["FamilyBlues"] = familyBlues
             if familyOtherBlues:
                 private.rawDict["FamilyOtherBlues"] = familyOtherBlues
-        # only write the stems if both are defined.
         if stemSnapH and stemSnapV:
             private.rawDict["StemSnapH"] = stemSnapH
             private.rawDict["StdHW"] = stemSnapH[0]
             private.rawDict["StemSnapV"] = stemSnapV
             private.rawDict["StdVW"] = stemSnapV[0]
-        # populate glyphs
         cffGlyphs = self.getCompiledGlyphs()
         for glyphName in self.glyphOrder:
             charString = cffGlyphs[glyphName]
             charString.private = private
             charString.globalSubrs = globalSubrs
-            # add to the font
             if glyphName in charStrings:
-                # XXX a glyph already has this name. should we choke?
                 glyphID = charStrings.charStrings[glyphName]
                 charStringsIndex.items[glyphID] = charString
             else:
