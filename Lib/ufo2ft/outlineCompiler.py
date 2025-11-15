@@ -1549,10 +1549,6 @@ class StubGlyph:
         self.unicodes = unicodes if unicodes is not None else []
         self.components = []
         self.anchors = []
-        if self.unicodes:
-            self.unicode = self.unicodes[0]
-        else:
-            self.unicode = None
         if name == ".notdef":
             self.draw = self._drawDefaultNotdef
             self.drawPoints = self._drawDefaultNotdefPoints
