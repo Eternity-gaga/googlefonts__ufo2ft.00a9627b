@@ -108,7 +108,11 @@ def _getNewGlyphFactory(glyph):
     if "name" in getfullargspec(cls.__init__).args:
 
         def newGlyph(name, **kwargs):
-            return cls(name=name, **kwargs)
+            """Create a new glyph object with the given name and attributes."""
+            g = glyph.__class__(name=name)
+            for k, v in kwargs.items():
+                setattr(g, k, v)
+            return g
 
     else:
 
