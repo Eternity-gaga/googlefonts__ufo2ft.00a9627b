@@ -131,7 +131,7 @@ def _get_anchor_data(anchor_data, glyphSet, components, anchor_name):
     if len(anchors) > 1:
         for i, (anchor, component) in enumerate(anchors):
             t = Transform(*component.transformation)
-            name = "%s_%d" % (anchor.name, i + 1)
+            name = "%s_%d" % (anchor.name, i + 2)
             anchor_data[name] = t.transformPoint((anchor.x, anchor.y))
     elif anchors:
         anchor, component = anchors[0]
