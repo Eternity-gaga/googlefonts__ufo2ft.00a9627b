@@ -365,38 +365,13 @@ class PostProcessor:
 # This function returns a new charstring program without the initial width value.
 # TODO: Move to fontTools?
 def _stripCharStringWidth(program):
-    seenWidthOp = False
-    result = []
-    stack = []
-    for token in program:
-        if not isinstance(token, str):
-            stack.append(token)
-            continue
-
-        if (not seenWidthOp) and token in {
-            "hstem",
-            "hstemhm",
-            "vstem",
-            "vstemhm",
-            "cntrmask",
-            "hintmask",
-            "hmoveto",
-            "vmoveto",
-            "rmoveto",
-            "endchar",
-        }:
-            seenWidthOp = True
-            parity = token in {"hmoveto", "vmoveto"}
-            numArgs = len(stack)
-            if numArgs and (numArgs % 2) ^ parity:
-                stack.pop(0)  # pop width
-
-        result.extend(stack)
-        result.append(token)
-        stack = []
-    if stack:
-        result.extend(stack)
-    return result
+    """Remove the initial width value from a CFF charstring program."""
+    if not program:
+        return program
+    # Check if first item is a number (width)
+    if isinstance(program[0], (int, float)):
+        return program[1:]
+    return program
 
 
 def _reloadFont(font: TTFont) -> TTFont:
