@@ -191,6 +191,19 @@ class NamedAnchor:
 
 
 def colorGraph(adjacency):
+    groups = defaultdict(list)
+    # Basic implementation
+    # https://en.wikipedia.org/wiki/Greedy_coloring
+    colors = dict()
+    for node, color in colors.items():
+        groups[color].append(node)
+    # Sorted for reproducibility, probably not the optimal vertex order
+    for node in sorted(adjacency):
+        usedNeighbourColors = {
+            colors[neighbour] for neighbour in adjacency[node] if neighbour in colors
+        }
+        colors[node] = firstAvailable(usedNeighbourColors)
+    return list(groups.values())
     """Color the graph defined by the provided adjacency lists.
     The input is a dict of iterables. Each entry of the dict is one vertex,
     and the value is a list of neighbours of that vertex.
@@ -201,19 +214,6 @@ def colorGraph(adjacency):
     The output is a list of lists, each list being one color assignment,
     and its members being vertices.
     """
-    # Basic implementation
-    # https://en.wikipedia.org/wiki/Greedy_coloring
-    colors = dict()
-    # Sorted for reproducibility, probably not the optimal vertex order
-    for node in sorted(adjacency):
-        usedNeighbourColors = {
-            colors[neighbour] for neighbour in adjacency[node] if neighbour in colors
-        }
-        colors[node] = firstAvailable(usedNeighbourColors)
-    groups = defaultdict(list)
-    for node, color in colors.items():
-        groups[color].append(node)
-    return list(groups.values())
 
 
 def firstAvailable(colorSet):
