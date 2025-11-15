@@ -74,16 +74,24 @@ def findTable(feaLib, tag):
 
 
 def iterClassDefinitions(feaFile, featureTag=None):
-    if featureTag is None:
-        # start from top-level class definitions
-        for s in feaFile.statements:
-            if isinstance(s, ast.GlyphClassDefinition):
-                yield s
-    # then iterate over per-feature class definitions
-    for fea in iterFeatureBlocks(feaFile, tag=featureTag):
-        for s in fea.statements:
-            if isinstance(s, ast.GlyphClassDefinition):
-                yield s
+    """Yield all GlyphClassDefinition objects in the feaFile. If featureTag is provided,
+    only yield definitions that are within the corresponding feature block."""
+    statements = feaFile.statements
+    if featureTag is not None:
+        for statement in statements:
+            if isinstance(statement, ast.FeatureBlock) and statement.name == featureTag:
+                statements = statement.statements
+                break
+        else:
+            return
+    
+    for statement in statements:
+        if isinstance(statement, ast.GlyphClassDefinition):
+            yield statement
+        elif hasattr(statement, 'statements'):
+            for substatement in statement.statements:
+                if isinstance(substatement, ast.GlyphClassDefinition):
+                    yield substatement
 
 
 LOOKUP_FLAGS = {
