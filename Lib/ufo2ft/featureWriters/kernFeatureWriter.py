@@ -316,8 +316,6 @@ class KernFeatureWriter(BaseFeatureWriter):
             # Filter out pairs that reference missing groups or glyphs.
             if not firstIsClass and side1 not in glyphSet:
                 continue
-            if not secondIsClass and side2 not in glyphSet:
-                continue
             # Ignore zero-valued class kern pairs. They are the most general
             # kerns, so they don't override anything else like glyph kerns would
             # and zero is the default.
