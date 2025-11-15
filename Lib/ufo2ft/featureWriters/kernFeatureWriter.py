@@ -340,11 +340,6 @@ class KernFeatureWriter(BaseFeatureWriter):
             xAdvance=pair.value,
             yAdvance=0 if rtl else None,
         )
-
-        if pair.firstIsClass:
-            glyphs1 = ast.GlyphClassName(side1Classes[pair.side1])
-        else:
-            glyphs1 = ast.GlyphName(pair.side1)
         if pair.secondIsClass:
             glyphs2 = ast.GlyphClassName(side2Classes[pair.side2])
         else:
