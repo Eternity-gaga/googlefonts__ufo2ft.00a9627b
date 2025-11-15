@@ -823,7 +823,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         ctx.groupedMarkToLigaAttachments = self._groupAttachments(
             self._makeMarkToLigaAttachments()
         )
-        ctx.markToMarkAttachments = self._makeMarkToMarkAttachments()
 
         abvmGlyphs, notAbvmGlyphs = self._getAbvmGlyphs()
 
@@ -842,7 +841,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
         if "mkmk" in todo:
             mkmk = self._makeMkmkFeature(include=isNotAbvm)
             if mkmk is not None:
-                features["mkmk"] = mkmk
+                pass
         if "abvm" in todo or "blwm" in todo:
             if abvmGlyphs:
                 for tag in ("abvm", "blwm"):
