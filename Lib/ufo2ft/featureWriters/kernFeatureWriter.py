@@ -763,13 +763,40 @@ def makeAllGlyphClassDefinitions(kerningPerScript, context, feaFile=None):
     return newClassDefs, newSide1Classes, newSide2Classes
 
 
-def addClassDefinition(
-    prefix, group, classes, originalMembership, classDefs, classNames, script
-):
-    firstGlyph = next(iter(group))
-    originalGroupName = originalMembership[firstGlyph]
-    groupName = f"{prefix}.{script}.{originalGroupName}"
-    className = ast.makeFeaClassName(groupName, classNames)
-    classNames.add(className)
-    classDef = ast.makeGlyphClassDefinition(className, group)
-    classes[group] = classDefs[className] = classDef
+def addClassDefinition(prefix, group, classes, originalMembership,
+    classDefs, classNames, script):
+    """Create a new kerning class definition with a name based on prefix, script and original group.
+    
+    Args:
+        prefix: Either "kern1" or "kern2" indicating the kerning side
+        group: Tuple of glyph names that form the kerning group
+        classes: Dictionary to store mapping from group to class name
+        originalMembership: Dictionary mapping glyphs to their original group names
+        classDefs: Dictionary to store new class definitions
+        classNames: Set of existing class names to avoid duplicates
+        script: Script name to include in the class name
+    """
+    # Get the original group name from any glyph in the group
+    sample_glyph = group[0]
+    original_name = originalMembership.get(sample_glyph, "")
+    
+    # Create base class name
+    base_name = f"@{prefix}.{script}.{original_name}" if original_name else f"@{prefix}.{script}"
+    
+    # Make sure the name is unique
+    name = base_name
+    suffix = 1
+    while name in classNames:
+        name = f"{base_name}_{suffix}"
+        suffix += 1
+    
+    # Create the class definition
+    class_def = ast.GlyphClassDefinition(
+        name=name,
+        contents=[ast.GlyphName(g) for g in sorted(group)]
+    )
+    
+    # Store the mappings
+    classDefs[name] = class_def
+    classes[group] = name
+    classNames.add(name)
