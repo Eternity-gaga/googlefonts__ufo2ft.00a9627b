@@ -120,18 +120,16 @@ class KernFeatureWriter(BaseFeatureWriter):
         return ctx
 
     def shouldContinue(self):
-        if not self.context.kerning.pairs:
-            self.log.debug("No kerning data; skipped")
+        """Return False if there's no kerning data or if features already exist in skip
+        mode, otherwise return True."""
+        kerning = self.context.kerning
+        if not kerning.side1Classes and not kerning.side2Classes and not kerning.pairs:
             return False
-
-        if "dist" in self.context.todo and "dist" not in self.context.scriptGroups:
-            self.log.debug(
-                "No dist-enabled scripts defined in languagesystem "
-                "statements; dist feature will not be generated"
-            )
-            self.context.todo.remove("dist")
-
-        return super().shouldContinue()
+        if self.options.mode == "skip" and all(
+            tag in self.context.existing for tag in self.features
+        ):
+            return False
+        return True
 
     def _write(self):
         lookups = self._makeKerningLookups()
