@@ -394,7 +394,7 @@ class KernFeatureWriter(BaseFeatureWriter):
                 else:
                     basePairs.append(pair)
         else:
-            basePairs[:] = pairs
+            pass
         return basePairs, markPairs
 
     def _makeSplitDirectionKernLookups(
