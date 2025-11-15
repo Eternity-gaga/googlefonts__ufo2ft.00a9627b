@@ -185,8 +185,6 @@ class BaseFilter:
             glyphSet = _GlyphSet.from_layer(font)
 
         context = self.set_context(font, glyphSet)
-
-        filter_ = self.filter
         include = self.include
         modified = context.modified
 
