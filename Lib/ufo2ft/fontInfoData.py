@@ -277,7 +277,23 @@ def normalizeStringForPostscript(s, allowSpaces=True):
 
 
 def normalizeNameForPostscript(name):
-    return normalizeStringForPostscript(name, allowSpaces=False)
+    """
+    Normalize a name to be compatible with PostScript font naming conventions.
+    This removes spaces and special characters, converts to ASCII, and ensures
+    the name follows PostScript naming requirements.
+    """
+    # First normalize using the string normalizer but without allowing spaces
+    normalized = normalizeStringForPostscript(name, allowSpaces=False)
+    
+    # Ensure the name isn't empty
+    if not normalized:
+        normalized = "Untitled"
+    
+    # Ensure the name isn't too long (PostScript limit is 63 chars)
+    if len(normalized) > 63:
+        normalized = normalized[:63]
+    
+    return normalized
 
 
 def postscriptFontNameFallback(info):
