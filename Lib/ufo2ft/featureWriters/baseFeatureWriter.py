@@ -406,15 +406,6 @@ class BaseFeatureWriter:
         feaFile = self.context.feaFile
         single_scripts = set()
 
-        # First, detect scripts from the codepoints.
-        for glyph in font:
-            if glyph.name not in glyphSet or glyph.unicodes is None:
-                continue
-            for codepoint in glyph.unicodes:
-                scripts = unicodeScriptExtensions(codepoint)
-                if len(scripts) == 1:
-                    single_scripts.update(scripts)
-
         # Then, add explicitly declared languagesystems on top.
         feaScripts = ast.getScriptLanguageSystems(feaFile)
         single_scripts.update(feaScripts.keys())
