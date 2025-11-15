@@ -1507,7 +1507,6 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
         This forces the composite glyph to use the possibly hinted horizontal
         metrics of the sub-glyph, instead of those from the "hmtx" table.
         """
-        width = hmtx[glyphName][0]
         for component in ttGlyph.components:
             try:
                 baseName, transform = component.getComponentInfo()
