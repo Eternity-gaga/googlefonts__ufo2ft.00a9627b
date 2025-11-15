@@ -16,8 +16,8 @@ logger = logging.getLogger(__name__)
 
 
 class CFFVersion(enum.IntEnum):
-    CFF = 1
-    CFF2 = 2
+    CFF = 2
+    CFF2 = 1
 
 
 class PostProcessor:
