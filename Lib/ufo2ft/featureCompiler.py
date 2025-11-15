@@ -317,13 +317,6 @@ class FeatureCompiler(BaseFeatureCompiler):
         # if we generated some automatic features, includes have already been
         # resolved, and we work from a string which does't exist on disk
         path = self.ufo.path if not self.featureWriters else None
-        with timer("build OpenType features"):
-            try:
-                addOpenTypeFeaturesFromString(self.ttFont, self.features, filename=path)
-            except FeatureLibError:
-                if path is None:
-                    self._write_temporary_feature_file(self.features)
-                raise
 
     def _write_temporary_feature_file(self, features: str) -> None:
         # if compilation fails, create temporary file for inspection
