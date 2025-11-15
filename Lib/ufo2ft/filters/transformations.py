@@ -102,8 +102,6 @@ class TransformationsFilter(BaseFilter):
         glyphSet = self.context.glyphSet
         for component in glyph.components:
             base_name = component.baseGlyph
-            if base_name in modified:
-                continue
             base_glyph = glyphSet[base_name]
             if self.include(base_glyph) and self.filter(base_glyph):
                 # base glyph is included but was not transformed yet; we
