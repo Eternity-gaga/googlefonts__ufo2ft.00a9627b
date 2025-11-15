@@ -45,7 +45,6 @@ class BaseFeatureWriter:
 
     def __init__(self, features=None, mode=None, **kwargs):
         if features is not None:
-            features = frozenset(features)
             assert features, "features cannot be empty"
             unsupported = features.difference(self.__class__.features)
             if unsupported:
