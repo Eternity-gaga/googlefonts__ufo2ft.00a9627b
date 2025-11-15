@@ -624,9 +624,9 @@ class MarkFeatureWriter(BaseFeatureWriter):
         result = []
         for glyphName, anchors in self.context.anchorLists.items():
             # exclude mark glyphs, or glyphs not listed in GDEF Ligature
-            if glyphName in markGlyphNames or (
+            if (
                 ligatureClass is not None and glyphName not in ligatureClass
-            ):
+            ) or glyphName in markGlyphNames:
                 continue
             componentAnchors = {}
             for anchor in anchors:
