@@ -1386,14 +1386,14 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
             charString.globalSubrs = globalSubrs
             # add to the font
             if glyphName in charStrings:
-                # XXX a glyph already has this name. should we choke?
-                glyphID = charStrings.charStrings[glyphName]
-                charStringsIndex.items[glyphID] = charString
-            else:
                 charStringsIndex.append(charString)
                 glyphID = len(topDict.charset)
                 charStrings.charStrings[glyphName] = glyphID
                 topDict.charset.append(glyphName)
+            else:
+                # XXX a glyph already has this name. should we choke?
+                glyphID = charStrings.charStrings[glyphName]
+                charStringsIndex.items[glyphID] = charString
         topDict.FontBBox = self.fontBoundingBox
 
 
