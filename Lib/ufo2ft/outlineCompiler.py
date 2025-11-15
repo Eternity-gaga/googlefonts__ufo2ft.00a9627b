@@ -94,113 +94,33 @@ class BaseOutlineCompiler:
         ]
     )
 
-    def __init__(
-        self,
-        font,
-        glyphSet=None,
-        glyphOrder=None,
-        tables=None,
-        notdefGlyph=None,
-        colrLayerReuse=True,
-    ):
-        self.ufo = font
-        # use the previously filtered glyphSet, if any
-        if glyphSet is None:
-            glyphSet = {g.name: g for g in font}
-        self.makeMissingRequiredGlyphs(font, glyphSet, self.sfntVersion, notdefGlyph)
-        self.allGlyphs = glyphSet
-        # store the glyph order
-        if glyphOrder is None:
-            glyphOrder = font.glyphOrder
-        self.glyphOrder = self.makeOfficialGlyphOrder(glyphOrder)
-        # make a reusable character mapping
-        self.unicodeToGlyphNameMapping = self.makeUnicodeToGlyphNameMapping()
-        if tables is not None:
-            self.tables = tables
-        self.colrLayerReuse = colrLayerReuse
-        # cached values defined later on
-        self._glyphBoundingBoxes = None
-        self._fontBoundingBox = None
-        self._compiledGlyphs = None
-
-    def compile(self):
+    def setupTable_COLR(self):
         """
-        Compile the OpenType binary.
-        """
-        self.otf = TTFont(sfntVersion=self.sfntVersion)
-
-        # only compile vertical metrics tables if vhea metrics are defined
-        vertical_metrics = [
-            "openTypeVheaVertTypoAscender",
-            "openTypeVheaVertTypoDescender",
-            "openTypeVheaVertTypoLineGap",
-        ]
-        self.vertical = all(
-            getAttrWithFallback(self.ufo.info, metric) is not None
-            for metric in vertical_metrics
-        )
-        self.colorLayers = (
-            COLOR_LAYERS_KEY in self.ufo.lib and COLOR_PALETTES_KEY in self.ufo.lib
-        )
-        self.meta = OPENTYPE_META_KEY in self.ufo.lib
-
-        # write the glyph order
-        self.otf.setGlyphOrder(self.glyphOrder)
-
-        # populate basic tables
-        self.setupTable_head()
-        self.setupTable_hmtx()
-        self.setupTable_hhea()
-        self.setupTable_name()
-        self.setupTable_maxp()
-        self.setupTable_cmap()
-        self.setupTable_OS2()
-        self.setupTable_post()
-        if self.vertical:
-            self.setupTable_vmtx()
-            self.setupTable_vhea()
-        if self.colorLayers:
-            self.setupTable_COLR()
-            self.setupTable_CPAL()
-        if self.meta:
-            self.setupTable_meta()
-        self.setupOtherTables()
-        self.importTTX()
-
-        return self.otf
-
-    def compileGlyphs(self):
-        """Compile glyphs and return dict keyed by glyph name.
+        Compile the COLR table.
 
         **This should not be called externally.**
-        Subclasses must override this method to handle compilation of glyphs.
         """
-        raise NotImplementedError
+        if "COLR" not in self.tables:
+            return
 
-    def getCompiledGlyphs(self):
-        if self._compiledGlyphs is None:
-            self._compiledGlyphs = self.compileGlyphs()
-        return self._compiledGlyphs
+        from fontTools.colorLib.builder import buildCOLR
 
-    def makeGlyphsBoundingBoxes(self):
-        """
-        Make bounding boxes for all the glyphs, and return a dictionary of
-        BoundingBox(xMin, xMax, yMin, yMax) namedtuples keyed by glyph names.
-        The bounding box of empty glyphs (without contours or components) is
-        set to None.
-        The bbox values are integers.
-
-        **This should not be called externally.**
-        Subclasses must override this method to handle the bounds creation for
-        their specific glyph type.
-        """
-        raise NotImplementedError
-
-    @property
-    def glyphBoundingBoxes(self):
-        if self._glyphBoundingBoxes is None:
-            self._glyphBoundingBoxes = self.makeGlyphsBoundingBoxes()
-        return self._glyphBoundingBoxes
+        layerInfo = self.ufo.lib[COLOR_LAYERS_KEY]
+        glyphMap = self.otf.getReverseGlyphMap()
+        if layerInfo:
+            # unpack (glyphs, clipBox) tuples to a flat dict keyed by glyph name,
+            # as colorLib buildCOLR expects
+            clipBoxes = {
+                glyphName: tuple(box)
+                for glyphs, box in self.ufo.lib.get(COLR_CLIP_BOXES_KEY, ())
+                for glyphName in glyphs
+            }
+            self.otf["COLR"] = buildCOLR(
+                layerInfo,
+                glyphMap=glyphMap,
+                clipBoxes=clipBoxes,
+                allowLayerReuse=self.colrLayerReuse,
+            )
 
     def makeFontBoundingBox(self):
         """
@@ -222,79 +142,15 @@ class BaseOutlineCompiler:
             fontBox = EMPTY_BOUNDING_BOX
         return fontBox
 
-    @property
-    def fontBoundingBox(self):
-        if self._fontBoundingBox is None:
-            self._fontBoundingBox = self.makeFontBoundingBox()
-        return self._fontBoundingBox
-
-    def makeUnicodeToGlyphNameMapping(self):
+    def setupTable_hhea(self):
         """
-        Make a ``unicode : glyph name`` mapping for the font.
+        Make the hhea table. This assumes that the hmtx table was made first.
 
         **This should not be called externally.** Subclasses
-        may override this method to handle the mapping creation
-        in a different way if desired.
+        may override or supplement this method to handle the
+        table creation in a different way if desired.
         """
-        return makeUnicodeToGlyphNameMapping(self.allGlyphs, self.glyphOrder)
-
-    @staticmethod
-    def makeMissingRequiredGlyphs(font, glyphSet, sfntVersion, notdefGlyph=None):
-        """
-        Add .notdef to the glyph set if it is not present.
-
-        **This should not be called externally.** Subclasses
-        may override this method to handle the glyph creation
-        in a different way if desired.
-        """
-        if ".notdef" in glyphSet:
-            return
-
-        reverseContour = sfntVersion == "\000\001\000\000"
-        if notdefGlyph:
-            notdefGlyph = _copyGlyph(notdefGlyph, reverseContour=reverseContour)
-        else:
-            unitsPerEm = otRound(getAttrWithFallback(font.info, "unitsPerEm"))
-            ascender = otRound(getAttrWithFallback(font.info, "ascender"))
-            descender = otRound(getAttrWithFallback(font.info, "descender"))
-            defaultWidth = otRound(unitsPerEm * 0.5)
-            notdefGlyph = StubGlyph(
-                name=".notdef",
-                width=defaultWidth,
-                unitsPerEm=unitsPerEm,
-                ascender=ascender,
-                descender=descender,
-                reverseContour=reverseContour,
-            )
-
-        glyphSet[".notdef"] = notdefGlyph
-
-    def makeOfficialGlyphOrder(self, glyphOrder):
-        """
-        Make the final glyph order.
-
-        **This should not be called externally.** Subclasses
-        may override this method to handle the order creation
-        in a different way if desired.
-        """
-        return makeOfficialGlyphOrder(self.allGlyphs, glyphOrder)
-
-    # --------------
-    # Table Builders
-    # --------------
-
-    def setupTable_gasp(self):
-        if "gasp" not in self.tables:
-            return
-
-        self.otf["gasp"] = gasp = newTable("gasp")
-        gasp_ranges = dict()
-        for record in self.ufo.info.openTypeGaspRangeRecords:
-            rangeMaxPPEM = record["rangeMaxPPEM"]
-            behavior_bits = record["rangeGaspBehavior"]
-            rangeGaspBehavior = intListToNum(behavior_bits, 0, 4)
-            gasp_ranges[rangeMaxPPEM] = rangeGaspBehavior
-        gasp.gaspRange = gasp_ranges
+        self._setupTable_hhea_or_vhea("hhea")
 
     def setupTable_head(self):
         """
@@ -366,6 +222,307 @@ class BaseOutlineCompiler:
         head.fontDirectionHint = 2
         head.indexToLocFormat = 0
         head.glyphDataFormat = 0
+
+    def setupTable_hmtx(self):
+        """
+        Make the hmtx table.
+
+        **This should not be called externally.** Subclasses
+        may override or supplement this method to handle the
+        table creation in a different way if desired.
+        """
+        if "hmtx" not in self.tables:
+            return
+
+        self.otf["hmtx"] = hmtx = newTable("hmtx")
+        hmtx.metrics = {}
+        for glyphName, glyph in self.allGlyphs.items():
+            width = otRound(glyph.width)
+            if width < 0:
+                raise ValueError("The width should not be negative: '%s'" % (glyphName))
+            bounds = self.glyphBoundingBoxes[glyphName]
+            left = bounds.xMin if bounds else 0
+            hmtx[glyphName] = (width, left)
+
+    def setupTable_meta(self):
+        """
+        Make the meta table.
+
+        ***This should not be called externally.** Sublcasses
+        may override or supplement this method to handle the
+        table creation in a different way if desired.
+        """
+        if "meta" not in self.tables:
+            return
+
+        font = self.ufo
+        self.otf["meta"] = meta = newTable("meta")
+        ufo_meta = font.lib.get(OPENTYPE_META_KEY)
+        for key, value in ufo_meta.items():
+            if key in ["dlng", "slng"]:
+                if not isinstance(value, list) or not all(
+                    isinstance(string, str) for string in value
+                ):
+                    raise TypeError(
+                        f"public.openTypeMeta '{key}' value should "
+                        "be a list of strings"
+                    )
+                meta.data[key] = ",".join(value)
+            elif key in ["appl", "bild"]:
+                if not isinstance(value, bytes):
+                    raise TypeError(
+                        f"public.openTypeMeta '{key}' value should be bytes."
+                    )
+                meta.data[key] = value
+            elif isinstance(value, bytes):
+                meta.data[key] = value
+            elif isinstance(value, str):
+                meta.data[key] = value.encode("utf-8")
+            else:
+                raise TypeError(
+                    f"public.openTypeMeta '{key}' value should be bytes or a string."
+                )
+
+    @property
+    def fontBoundingBox(self):
+        if self._fontBoundingBox is None:
+            self._fontBoundingBox = self.makeFontBoundingBox()
+        return self._fontBoundingBox
+
+    # --------------
+    # Table Builders
+    # --------------
+
+    def setupTable_gasp(self):
+        if "gasp" not in self.tables:
+            return
+
+        self.otf["gasp"] = gasp = newTable("gasp")
+        gasp_ranges = dict()
+        for record in self.ufo.info.openTypeGaspRangeRecords:
+            rangeMaxPPEM = record["rangeMaxPPEM"]
+            behavior_bits = record["rangeGaspBehavior"]
+            rangeGaspBehavior = intListToNum(behavior_bits, 0, 4)
+            gasp_ranges[rangeMaxPPEM] = rangeGaspBehavior
+        gasp.gaspRange = gasp_ranges
+
+    def compile(self):
+        """
+        Compile the OpenType binary.
+        """
+        self.otf = TTFont(sfntVersion=self.sfntVersion)
+
+        # only compile vertical metrics tables if vhea metrics are defined
+        vertical_metrics = [
+            "openTypeVheaVertTypoAscender",
+            "openTypeVheaVertTypoDescender",
+            "openTypeVheaVertTypoLineGap",
+        ]
+        self.vertical = all(
+            getAttrWithFallback(self.ufo.info, metric) is not None
+            for metric in vertical_metrics
+        )
+        self.colorLayers = (
+            COLOR_LAYERS_KEY in self.ufo.lib and COLOR_PALETTES_KEY in self.ufo.lib
+        )
+        self.meta = OPENTYPE_META_KEY in self.ufo.lib
+
+        # write the glyph order
+        self.otf.setGlyphOrder(self.glyphOrder)
+
+        # populate basic tables
+        self.setupTable_head()
+        self.setupTable_hmtx()
+        self.setupTable_hhea()
+        self.setupTable_name()
+        self.setupTable_maxp()
+        self.setupTable_cmap()
+        self.setupTable_OS2()
+        self.setupTable_post()
+        if self.vertical:
+            self.setupTable_vmtx()
+            self.setupTable_vhea()
+        if self.colorLayers:
+            self.setupTable_COLR()
+            self.setupTable_CPAL()
+        if self.meta:
+            self.setupTable_meta()
+        self.setupOtherTables()
+        self.importTTX()
+
+        return self.otf
+
+    def makeGlyphsBoundingBoxes(self):
+        """
+        Make bounding boxes for all the glyphs, and return a dictionary of
+        BoundingBox(xMin, xMax, yMin, yMax) namedtuples keyed by glyph names.
+        The bounding box of empty glyphs (without contours or components) is
+        set to None.
+        The bbox values are integers.
+
+        **This should not be called externally.**
+        Subclasses must override this method to handle the bounds creation for
+        their specific glyph type.
+        """
+        raise NotImplementedError
+
+    def setupTable_VORG(self):
+        """
+        Make the VORG table.
+
+        **This should not be called externally.** Subclasses
+        may override or supplement this method to handle the
+        table creation in a different way if desired.
+        """
+        if "VORG" not in self.tables:
+            return
+
+        self.otf["VORG"] = vorg = newTable("VORG")
+        vorg.majorVersion = 1
+        vorg.minorVersion = 0
+        vorg.VOriginRecords = {}
+        # Find the most frequent verticalOrigin
+        vorg_count = Counter(
+            _getVerticalOrigin(self.otf, glyph) for glyph in self.allGlyphs.values()
+        )
+        vorg.defaultVertOriginY = vorg_count.most_common(1)[0][0]
+        if len(vorg_count) > 1:
+            for glyphName, glyph in self.allGlyphs.items():
+                vertOriginY = _getVerticalOrigin(self.otf, glyph)
+                if vertOriginY == vorg.defaultVertOriginY:
+                    continue
+                vorg.VOriginRecords[glyphName] = vertOriginY
+        vorg.numVertOriginYMetrics = len(vorg.VOriginRecords)
+
+    def makeOfficialGlyphOrder(self, glyphOrder):
+        """
+        Make the final glyph order.
+
+        **This should not be called externally.** Subclasses
+        may override this method to handle the order creation
+        in a different way if desired.
+        """
+        return makeOfficialGlyphOrder(self.allGlyphs, glyphOrder)
+
+    def setupTable_vhea(self):
+        """
+        Make the vhea table. This assumes that the head and vmtx tables were
+        made first.
+
+        **This should not be called externally.** Subclasses
+        may override or supplement this method to handle the
+        table creation in a different way if desired.
+        """
+        self._setupTable_hhea_or_vhea("vhea")
+
+    def _setupTable_hhea_or_vhea(self, tag):
+        """
+        Make the hhea table or the vhea table. This assume the hmtx or
+        the vmtx were respectively made first.
+        """
+        if tag not in self.tables:
+            return
+
+        if tag == "hhea":
+            isHhea = True
+        else:
+            isHhea = False
+        self.otf[tag] = table = newTable(tag)
+        mtxTable = self.otf.get(tag[0] + "mtx")
+        font = self.ufo
+        if isHhea:
+            table.tableVersion = 0x00010000
+        else:
+            table.tableVersion = 0x00011000
+        # Vertical metrics in hhea, horizontal metrics in vhea
+        # and caret info.
+        # The hhea metrics names are formed as:
+        #   "openType" + tag.title() + "Ascender", etc.
+        # While vhea metrics names are formed as:
+        #   "openType" + tag.title() + "VertTypo" + "Ascender", etc.
+        # Caret info names only differ by tag.title().
+        commonPrefix = "openType%s" % tag.title()
+        if isHhea:
+            metricsPrefix = commonPrefix
+        else:
+            metricsPrefix = "openType%sVertTypo" % tag.title()
+        metricsDict = {
+            "ascent": "%sAscender" % metricsPrefix,
+            "descent": "%sDescender" % metricsPrefix,
+            "lineGap": "%sLineGap" % metricsPrefix,
+            "caretSlopeRise": "%sCaretSlopeRise" % commonPrefix,
+            "caretSlopeRun": "%sCaretSlopeRun" % commonPrefix,
+            "caretOffset": "%sCaretOffset" % commonPrefix,
+        }
+        for otfName, ufoName in metricsDict.items():
+            setattr(table, otfName, otRound(getAttrWithFallback(font.info, ufoName)))
+        # Horizontal metrics in hhea, vertical metrics in vhea
+        advances = []  # width in hhea, height in vhea
+        firstSideBearings = []  # left in hhea, top in vhea
+        secondSideBearings = []  # right in hhea, bottom in vhea
+        extents = []
+        if mtxTable is not None:
+            for glyphName in self.glyphOrder:
+                advance, firstSideBearing = mtxTable[glyphName]
+                advances.append(advance)
+                bounds = self.glyphBoundingBoxes[glyphName]
+                if bounds is None:
+                    continue
+                if isHhea:
+                    boundsAdvance = bounds.xMax - bounds.xMin
+                    # equation from the hhea spec for calculating xMaxExtent:
+                    #   Max(lsb + (xMax - xMin))
+                    extent = firstSideBearing + boundsAdvance
+                else:
+                    boundsAdvance = bounds.yMax - bounds.yMin
+                    # equation from the vhea spec for calculating yMaxExtent:
+                    #   Max(tsb + (yMax - yMin)).
+                    extent = firstSideBearing + boundsAdvance
+                secondSideBearing = advance - firstSideBearing - boundsAdvance
+
+                firstSideBearings.append(firstSideBearing)
+                secondSideBearings.append(secondSideBearing)
+                extents.append(extent)
+        setattr(
+            table,
+            "advance%sMax" % ("Width" if isHhea else "Height"),
+            max(advances) if advances else 0,
+        )
+        setattr(
+            table,
+            "min%sSideBearing" % ("Left" if isHhea else "Top"),
+            min(firstSideBearings) if firstSideBearings else 0,
+        )
+        setattr(
+            table,
+            "min%sSideBearing" % ("Right" if isHhea else "Bottom"),
+            min(secondSideBearings) if secondSideBearings else 0,
+        )
+        setattr(
+            table,
+            "%sMaxExtent" % ("x" if isHhea else "y"),
+            max(extents) if extents else 0,
+        )
+        if isHhea:
+            reserved = range(4)
+        else:
+            # vhea.reserved0 is caretOffset for legacy reasons
+            reserved = range(1, 5)
+        for i in reserved:
+            setattr(table, "reserved%i" % i, 0)
+        table.metricDataFormat = 0
+        # precompute the number of long{Hor,Ver}Metric records in 'hmtx' table
+        # so we don't need to compile the latter to get this updated
+        numLongMetrics = len(advances)
+        if numLongMetrics > 1:
+            lastAdvance = advances[-1]
+            while advances[numLongMetrics - 2] == lastAdvance:
+                numLongMetrics -= 1
+                if numLongMetrics <= 1:
+                    # all advances are equal
+                    numLongMetrics = 1
+                    break
+        setattr(table, "numberOf%sMetrics" % ("H" if isHhea else "V"), numLongMetrics)
 
     def setupTable_name(self):
         """
@@ -452,15 +609,86 @@ class BaseOutlineCompiler:
                 continue
             name.setName(nameVal, nameId, platformId, platEncId, langId)
 
-    def setupTable_maxp(self):
+    def makeUnicodeToGlyphNameMapping(self):
         """
-        Make the maxp table.
+        Make a ``unicode : glyph name`` mapping for the font.
 
         **This should not be called externally.** Subclasses
-        must override or supplement this method to handle the
-        table creation for either CFF or TT data.
+        may override this method to handle the mapping creation
+        in a different way if desired.
+        """
+        return makeUnicodeToGlyphNameMapping(self.allGlyphs, self.glyphOrder)
+
+    def compileGlyphs(self):
+        """Compile glyphs and return dict keyed by glyph name.
+
+        **This should not be called externally.**
+        Subclasses must override this method to handle compilation of glyphs.
         """
         raise NotImplementedError
+
+    def setupTable_CPAL(self):
+        """
+        Compile the CPAL table.
+
+        **This should not be called externally.**
+        """
+        if "CPAL" not in self.tables:
+            return
+
+        from fontTools.colorLib.builder import buildCPAL
+        from fontTools.colorLib.errors import ColorLibError
+
+        # colorLib wants colors as tuples, plistlib gives us lists
+        palettes = [
+            [tuple(color) for color in palette]
+            for palette in self.ufo.lib[COLOR_PALETTES_KEY]
+        ]
+        try:
+            self.otf["CPAL"] = buildCPAL(palettes)
+        except ColorLibError as e:
+            raise InvalidFontData("Failed to build CPAL table") from e
+
+    @staticmethod
+    def makeMissingRequiredGlyphs(font, glyphSet, sfntVersion, notdefGlyph=None):
+        """
+        Add .notdef to the glyph set if it is not present.
+
+        **This should not be called externally.** Subclasses
+        may override this method to handle the glyph creation
+        in a different way if desired.
+        """
+        if ".notdef" in glyphSet:
+            return
+
+        reverseContour = sfntVersion == "\000\001\000\000"
+        if notdefGlyph:
+            notdefGlyph = _copyGlyph(notdefGlyph, reverseContour=reverseContour)
+        else:
+            unitsPerEm = otRound(getAttrWithFallback(font.info, "unitsPerEm"))
+            ascender = otRound(getAttrWithFallback(font.info, "ascender"))
+            descender = otRound(getAttrWithFallback(font.info, "descender"))
+            defaultWidth = otRound(unitsPerEm * 0.5)
+            notdefGlyph = StubGlyph(
+                name=".notdef",
+                width=defaultWidth,
+                unitsPerEm=unitsPerEm,
+                ascender=ascender,
+                descender=descender,
+                reverseContour=reverseContour,
+            )
+
+        glyphSet[".notdef"] = notdefGlyph
+
+    def setupOtherTables(self):
+        """
+        Make the other tables. The default implementation does nothing.
+
+        **This should not be called externally.** Subclasses
+        may override this method to add other tables to the
+        font if desired.
+        """
+        pass
 
     def setupTable_cmap(self):
         """
@@ -545,6 +773,12 @@ class BaseOutlineCompiler:
             cmap14_0_5.uvsDict = uvsDict
             # update tables registry
             cmap.tables.append(cmap14_0_5)
+
+    @property
+    def glyphBoundingBoxes(self):
+        if self._glyphBoundingBoxes is None:
+            self._glyphBoundingBoxes = self.makeGlyphsBoundingBoxes()
+        return self._glyphBoundingBoxes
 
     def setupTable_OS2(self):
         """
@@ -720,145 +954,39 @@ class BaseOutlineCompiler:
         # maximum contextual lookup length
         os2.usMaxContex = 0
 
-    def setupTable_hmtx(self):
-        """
-        Make the hmtx table.
+    def __init__(
+        self,
+        font,
+        glyphSet=None,
+        glyphOrder=None,
+        tables=None,
+        notdefGlyph=None,
+        colrLayerReuse=True,
+    ):
+        self.ufo = font
+        # use the previously filtered glyphSet, if any
+        if glyphSet is None:
+            glyphSet = {g.name: g for g in font}
+        self.makeMissingRequiredGlyphs(font, glyphSet, self.sfntVersion, notdefGlyph)
+        self.allGlyphs = glyphSet
+        # store the glyph order
+        if glyphOrder is None:
+            glyphOrder = font.glyphOrder
+        self.glyphOrder = self.makeOfficialGlyphOrder(glyphOrder)
+        # make a reusable character mapping
+        self.unicodeToGlyphNameMapping = self.makeUnicodeToGlyphNameMapping()
+        if tables is not None:
+            self.tables = tables
+        self.colrLayerReuse = colrLayerReuse
+        # cached values defined later on
+        self._glyphBoundingBoxes = None
+        self._fontBoundingBox = None
+        self._compiledGlyphs = None
 
-        **This should not be called externally.** Subclasses
-        may override or supplement this method to handle the
-        table creation in a different way if desired.
-        """
-        if "hmtx" not in self.tables:
-            return
-
-        self.otf["hmtx"] = hmtx = newTable("hmtx")
-        hmtx.metrics = {}
-        for glyphName, glyph in self.allGlyphs.items():
-            width = otRound(glyph.width)
-            if width < 0:
-                raise ValueError("The width should not be negative: '%s'" % (glyphName))
-            bounds = self.glyphBoundingBoxes[glyphName]
-            left = bounds.xMin if bounds else 0
-            hmtx[glyphName] = (width, left)
-
-    def _setupTable_hhea_or_vhea(self, tag):
-        """
-        Make the hhea table or the vhea table. This assume the hmtx or
-        the vmtx were respectively made first.
-        """
-        if tag not in self.tables:
-            return
-
-        if tag == "hhea":
-            isHhea = True
-        else:
-            isHhea = False
-        self.otf[tag] = table = newTable(tag)
-        mtxTable = self.otf.get(tag[0] + "mtx")
-        font = self.ufo
-        if isHhea:
-            table.tableVersion = 0x00010000
-        else:
-            table.tableVersion = 0x00011000
-        # Vertical metrics in hhea, horizontal metrics in vhea
-        # and caret info.
-        # The hhea metrics names are formed as:
-        #   "openType" + tag.title() + "Ascender", etc.
-        # While vhea metrics names are formed as:
-        #   "openType" + tag.title() + "VertTypo" + "Ascender", etc.
-        # Caret info names only differ by tag.title().
-        commonPrefix = "openType%s" % tag.title()
-        if isHhea:
-            metricsPrefix = commonPrefix
-        else:
-            metricsPrefix = "openType%sVertTypo" % tag.title()
-        metricsDict = {
-            "ascent": "%sAscender" % metricsPrefix,
-            "descent": "%sDescender" % metricsPrefix,
-            "lineGap": "%sLineGap" % metricsPrefix,
-            "caretSlopeRise": "%sCaretSlopeRise" % commonPrefix,
-            "caretSlopeRun": "%sCaretSlopeRun" % commonPrefix,
-            "caretOffset": "%sCaretOffset" % commonPrefix,
-        }
-        for otfName, ufoName in metricsDict.items():
-            setattr(table, otfName, otRound(getAttrWithFallback(font.info, ufoName)))
-        # Horizontal metrics in hhea, vertical metrics in vhea
-        advances = []  # width in hhea, height in vhea
-        firstSideBearings = []  # left in hhea, top in vhea
-        secondSideBearings = []  # right in hhea, bottom in vhea
-        extents = []
-        if mtxTable is not None:
-            for glyphName in self.glyphOrder:
-                advance, firstSideBearing = mtxTable[glyphName]
-                advances.append(advance)
-                bounds = self.glyphBoundingBoxes[glyphName]
-                if bounds is None:
-                    continue
-                if isHhea:
-                    boundsAdvance = bounds.xMax - bounds.xMin
-                    # equation from the hhea spec for calculating xMaxExtent:
-                    #   Max(lsb + (xMax - xMin))
-                    extent = firstSideBearing + boundsAdvance
-                else:
-                    boundsAdvance = bounds.yMax - bounds.yMin
-                    # equation from the vhea spec for calculating yMaxExtent:
-                    #   Max(tsb + (yMax - yMin)).
-                    extent = firstSideBearing + boundsAdvance
-                secondSideBearing = advance - firstSideBearing - boundsAdvance
-
-                firstSideBearings.append(firstSideBearing)
-                secondSideBearings.append(secondSideBearing)
-                extents.append(extent)
-        setattr(
-            table,
-            "advance%sMax" % ("Width" if isHhea else "Height"),
-            max(advances) if advances else 0,
-        )
-        setattr(
-            table,
-            "min%sSideBearing" % ("Left" if isHhea else "Top"),
-            min(firstSideBearings) if firstSideBearings else 0,
-        )
-        setattr(
-            table,
-            "min%sSideBearing" % ("Right" if isHhea else "Bottom"),
-            min(secondSideBearings) if secondSideBearings else 0,
-        )
-        setattr(
-            table,
-            "%sMaxExtent" % ("x" if isHhea else "y"),
-            max(extents) if extents else 0,
-        )
-        if isHhea:
-            reserved = range(4)
-        else:
-            # vhea.reserved0 is caretOffset for legacy reasons
-            reserved = range(1, 5)
-        for i in reserved:
-            setattr(table, "reserved%i" % i, 0)
-        table.metricDataFormat = 0
-        # precompute the number of long{Hor,Ver}Metric records in 'hmtx' table
-        # so we don't need to compile the latter to get this updated
-        numLongMetrics = len(advances)
-        if numLongMetrics > 1:
-            lastAdvance = advances[-1]
-            while advances[numLongMetrics - 2] == lastAdvance:
-                numLongMetrics -= 1
-                if numLongMetrics <= 1:
-                    # all advances are equal
-                    numLongMetrics = 1
-                    break
-        setattr(table, "numberOf%sMetrics" % ("H" if isHhea else "V"), numLongMetrics)
-
-    def setupTable_hhea(self):
-        """
-        Make the hhea table. This assumes that the hmtx table was made first.
-
-        **This should not be called externally.** Subclasses
-        may override or supplement this method to handle the
-        table creation in a different way if desired.
-        """
-        self._setupTable_hhea_or_vhea("hhea")
+    def getCompiledGlyphs(self):
+        if self._compiledGlyphs is None:
+            self._compiledGlyphs = self.compileGlyphs()
+        return self._compiledGlyphs
 
     def setupTable_vmtx(self):
         """
@@ -883,45 +1011,6 @@ class BaseOutlineCompiler:
             bounds = self.glyphBoundingBoxes[glyphName]
             top = bounds.yMax if bounds else 0
             vmtx[glyphName] = (height, verticalOrigin - top)
-
-    def setupTable_VORG(self):
-        """
-        Make the VORG table.
-
-        **This should not be called externally.** Subclasses
-        may override or supplement this method to handle the
-        table creation in a different way if desired.
-        """
-        if "VORG" not in self.tables:
-            return
-
-        self.otf["VORG"] = vorg = newTable("VORG")
-        vorg.majorVersion = 1
-        vorg.minorVersion = 0
-        vorg.VOriginRecords = {}
-        # Find the most frequent verticalOrigin
-        vorg_count = Counter(
-            _getVerticalOrigin(self.otf, glyph) for glyph in self.allGlyphs.values()
-        )
-        vorg.defaultVertOriginY = vorg_count.most_common(1)[0][0]
-        if len(vorg_count) > 1:
-            for glyphName, glyph in self.allGlyphs.items():
-                vertOriginY = _getVerticalOrigin(self.otf, glyph)
-                if vertOriginY == vorg.defaultVertOriginY:
-                    continue
-                vorg.VOriginRecords[glyphName] = vertOriginY
-        vorg.numVertOriginYMetrics = len(vorg.VOriginRecords)
-
-    def setupTable_vhea(self):
-        """
-        Make the vhea table. This assumes that the head and vmtx tables were
-        made first.
-
-        **This should not be called externally.** Subclasses
-        may override or supplement this method to handle the
-        table creation in a different way if desired.
-        """
-        self._setupTable_hhea_or_vhea("vhea")
 
     def setupTable_post(self):
         """
@@ -958,105 +1047,6 @@ class BaseOutlineCompiler:
         post.minMemType1 = 0
         post.maxMemType1 = 0
 
-    def setupTable_COLR(self):
-        """
-        Compile the COLR table.
-
-        **This should not be called externally.**
-        """
-        if "COLR" not in self.tables:
-            return
-
-        from fontTools.colorLib.builder import buildCOLR
-
-        layerInfo = self.ufo.lib[COLOR_LAYERS_KEY]
-        glyphMap = self.otf.getReverseGlyphMap()
-        if layerInfo:
-            # unpack (glyphs, clipBox) tuples to a flat dict keyed by glyph name,
-            # as colorLib buildCOLR expects
-            clipBoxes = {
-                glyphName: tuple(box)
-                for glyphs, box in self.ufo.lib.get(COLR_CLIP_BOXES_KEY, ())
-                for glyphName in glyphs
-            }
-            self.otf["COLR"] = buildCOLR(
-                layerInfo,
-                glyphMap=glyphMap,
-                clipBoxes=clipBoxes,
-                allowLayerReuse=self.colrLayerReuse,
-            )
-
-    def setupTable_CPAL(self):
-        """
-        Compile the CPAL table.
-
-        **This should not be called externally.**
-        """
-        if "CPAL" not in self.tables:
-            return
-
-        from fontTools.colorLib.builder import buildCPAL
-        from fontTools.colorLib.errors import ColorLibError
-
-        # colorLib wants colors as tuples, plistlib gives us lists
-        palettes = [
-            [tuple(color) for color in palette]
-            for palette in self.ufo.lib[COLOR_PALETTES_KEY]
-        ]
-        try:
-            self.otf["CPAL"] = buildCPAL(palettes)
-        except ColorLibError as e:
-            raise InvalidFontData("Failed to build CPAL table") from e
-
-    def setupTable_meta(self):
-        """
-        Make the meta table.
-
-        ***This should not be called externally.** Sublcasses
-        may override or supplement this method to handle the
-        table creation in a different way if desired.
-        """
-        if "meta" not in self.tables:
-            return
-
-        font = self.ufo
-        self.otf["meta"] = meta = newTable("meta")
-        ufo_meta = font.lib.get(OPENTYPE_META_KEY)
-        for key, value in ufo_meta.items():
-            if key in ["dlng", "slng"]:
-                if not isinstance(value, list) or not all(
-                    isinstance(string, str) for string in value
-                ):
-                    raise TypeError(
-                        f"public.openTypeMeta '{key}' value should "
-                        "be a list of strings"
-                    )
-                meta.data[key] = ",".join(value)
-            elif key in ["appl", "bild"]:
-                if not isinstance(value, bytes):
-                    raise TypeError(
-                        f"public.openTypeMeta '{key}' value should be bytes."
-                    )
-                meta.data[key] = value
-            elif isinstance(value, bytes):
-                meta.data[key] = value
-            elif isinstance(value, str):
-                meta.data[key] = value.encode("utf-8")
-            else:
-                raise TypeError(
-                    f"public.openTypeMeta '{key}' value should be bytes or a string."
-                )
-
-    def setupOtherTables(self):
-        """
-        Make the other tables. The default implementation does nothing.
-
-        **This should not be called externally.** Subclasses
-        may override this method to add other tables to the
-        font if desired.
-        """
-        pass
-
     def importTTX(self):
         """
         Merge TTX files from data directory "com.github.fonttools.ttx"
@@ -1083,6 +1073,16 @@ class BaseOutlineCompiler:
                     self.otf.importXML(fp)
                 finally:
                     self.otf.sfntVersion = sfntVersion
+
+    def setupTable_maxp(self):
+        """
+        Make the maxp table.
+
+        **This should not be called externally.** Subclasses
+        must override or supplement this method to handle the
+        table creation for either CFF or TT data.
+        """
+        raise NotImplementedError
 
 
 class OutlineOTFCompiler(BaseOutlineCompiler):
