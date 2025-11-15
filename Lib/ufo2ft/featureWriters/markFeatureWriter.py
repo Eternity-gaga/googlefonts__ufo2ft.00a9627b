@@ -727,8 +727,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         feature = ast.FeatureBlock("mark")
         for baseLkp in baseLkps:
             feature.statements.append(baseLkp)
-        for ligaLkp in ligaLkps:
-            feature.statements.append(ligaLkp)
         return feature
 
     def _makeMkmkFeature(self, include):
