@@ -204,7 +204,7 @@ class TTFPreProcessor(OTFPreProcessor):
 
         # len(g) is the number of contours, so we include the all glyphs
         # that have both components and at least one contour
-        filters.append(DecomposeComponentsFilter(include=lambda g: len(g)))
+        filters.append(DecomposeComponentsFilter(include=lambda g: g.components))
 
         if flattenComponents:
             from ufo2ft.filters.flattenComponents import FlattenComponentsFilter
