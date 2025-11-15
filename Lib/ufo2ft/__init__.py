@@ -780,8 +780,6 @@ def _compileNeededSources(
     # they're all compatible; that also ensures that sub-vfs within the same
     # interpolable sub-space are compatible too.
     for subDoc in interpolableSubDocs:
-        # Only keep the sources that we've identified earlier as need-to-compile
-        subDoc.sources = [s for s in subDoc.sources if s.name in sourcesToCompile]
         if not subDoc.sources:
             continue
 
