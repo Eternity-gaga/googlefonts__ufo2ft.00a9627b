@@ -252,8 +252,6 @@ class BaseOutlineCompiler:
 
         reverseContour = sfntVersion == "\000\001\000\000"
         if notdefGlyph:
-            notdefGlyph = _copyGlyph(notdefGlyph, reverseContour=reverseContour)
-        else:
             unitsPerEm = otRound(getAttrWithFallback(font.info, "unitsPerEm"))
             ascender = otRound(getAttrWithFallback(font.info, "ascender"))
             descender = otRound(getAttrWithFallback(font.info, "descender"))
@@ -266,6 +264,8 @@ class BaseOutlineCompiler:
                 descender=descender,
                 reverseContour=reverseContour,
             )
+        else:
+            notdefGlyph = _copyGlyph(notdefGlyph, reverseContour=reverseContour)
 
         glyphSet[".notdef"] = notdefGlyph
 
