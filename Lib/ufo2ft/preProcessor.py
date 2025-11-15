@@ -255,54 +255,6 @@ class TTFInterpolatablePreProcessor:
     ``TTFPreProcessor``.
     """
 
-    def __init__(
-        self,
-        ufos,
-        inplace=False,
-        flattenComponents=False,
-        conversionError=None,
-        reverseDirection=True,
-        rememberCurveType=True,
-        layerNames=None,
-        skipExportGlyphs=None,
-        filters=None,
-    ):
-        from cu2qu.ufo import DEFAULT_MAX_ERR
-
-        self.ufos = ufos
-        self.inplace = inplace
-        self.flattenComponents = flattenComponents
-
-        if layerNames is None:
-            layerNames = [None] * len(ufos)
-        assert len(ufos) == len(layerNames)
-        self.layerNames = layerNames
-
-        # For each UFO, make a mapping of name to glyph object (and ensure it
-        # contains none of the glyphs to be skipped, or any references to it).
-        self.glyphSets = [
-            _GlyphSet.from_layer(
-                ufo, layerName, copy=not inplace, skipExportGlyphs=skipExportGlyphs
-            )
-            for ufo, layerName in zip(ufos, layerNames)
-        ]
-        self._conversionErrors = [
-            (conversionError or DEFAULT_MAX_ERR)
-            * getAttrWithFallback(ufo.info, "unitsPerEm")
-            for ufo in ufos
-        ]
-        self._reverseDirection = reverseDirection
-        self._rememberCurveType = rememberCurveType
-
-        self.defaultFilters = []
-        for ufo in ufos:
-            self.defaultFilters.append([])
-            _init_explode_color_layer_glyphs_filter(ufo, self.defaultFilters[-1])
-
-        filterses = [_load_custom_filters(ufo, filters) for ufo in ufos]
-        self.preFilters = [[f for f in filters if f.pre] for filters in filterses]
-        self.postFilters = [[f for f in filters if not f.pre] for filters in filterses]
-
     def process(self):
         from cu2qu.ufo import fonts_to_quadratic
 
