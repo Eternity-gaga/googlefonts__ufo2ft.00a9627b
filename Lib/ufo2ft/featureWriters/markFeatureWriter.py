@@ -360,12 +360,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         baseAnchorNames = set(self.context.anchorPairs.keys())
         markAnchorNames = set(self.context.anchorPairs.values())
         attachingAnchorNames = baseAnchorNames | markAnchorNames
-        for glyphName, anchors in list(self.context.anchorLists.items()):
-            for anchor in list(anchors):
-                if anchor.name not in attachingAnchorNames and anchor.key:
-                    anchors.remove(anchor)
-            if not anchors:
-                del self.context.anchorLists[glyphName]
 
     def _groupMarkGlyphsByAnchor(self):
         gdefMarks = self.context.gdefClasses.mark
