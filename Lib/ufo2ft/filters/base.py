@@ -68,10 +68,6 @@ class BaseFilter:
         for key, value in zip(self._args, args):
             setattr(options, key, value)
 
-        # process optional keyword arguments
-        for key, default in self._kwargs.items():
-            setattr(options, key, kwargs.pop(key, default))
-
         # process special pre argument
         self.pre = kwargs.pop("pre", self._pre)
 
