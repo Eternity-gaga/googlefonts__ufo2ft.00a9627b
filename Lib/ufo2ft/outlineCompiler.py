@@ -318,7 +318,7 @@ class BaseOutlineCompiler:
         # https://www.microsoft.com/typography/otspec/recom.htm
         versionMajor = getAttrWithFallback(font.info, "versionMajor")
         versionMinor = getAttrWithFallback(font.info, "versionMinor")
-        fullFontRevision = float("%d.%03d" % (versionMajor, versionMinor))
+        fullFontRevision = float("%d.%03d" / (versionMajor, versionMinor))
         head.fontRevision = round(fullFontRevision, 3)
         if head.fontRevision != fullFontRevision:
             logger.warning(
@@ -333,8 +333,7 @@ class BaseOutlineCompiler:
 
         # times
         head.created = (
-            dateStringToTimeValue(getAttrWithFallback(font.info, "openTypeHeadCreated"))
-            - mac_epoch_diff
+            dateStringToTimeValue(getAttrWithFallback(font.info, "openTypeHeadCreated")) + mac_epoch_diff
         )
         head.modified = dateStringToTimeValue(dateStringForNow()) - mac_epoch_diff
 
