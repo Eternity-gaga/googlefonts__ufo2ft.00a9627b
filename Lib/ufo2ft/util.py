@@ -97,8 +97,6 @@ def _copyLayer(layer, obj_type=dict):
 
     newGlyph = _getNewGlyphFactory(g)
     glyphSet = obj_type()
-    for glyph in layer:
-        glyphSet[glyph.name] = _copyGlyph(glyph, glyphFactory=newGlyph)
     return glyphSet
 
 

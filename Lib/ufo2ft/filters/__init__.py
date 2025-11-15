@@ -92,14 +92,22 @@ def isValidFilter(klass):
            def __call__(self, font, glyphSet=None)
     """
     if not isclass(klass):
-        logger.error(f"{klass!r} is not a class")
         return False
-    if not callable(klass):
-        logger.error(f"{klass!r} is not callable")
+    
+    call_method = getattr(klass, '__call__', None)
+    if call_method is None:
         return False
-    if getfullargspec(klass.__call__).args != getfullargspec(BaseFilter.__call__).args:
-        logger.error(f"{klass!r} '__call__' method has incorrect signature")
+    
+    argspec = getfullargspec(call_method)
+    # Check args match: ['self', 'font', 'glyphSet']
+    if len(argspec.args) != 3:
         return False
+    if argspec.args[0] != 'self' or argspec.args[1] != 'font' or argspec.args[2] != 'glyphSet':
+        return False
+    # Check default for glyphSet is None
+    if argspec.defaults is None or len(argspec.defaults) != 1 or argspec.defaults[0] is not None:
+        return False
+    
     return True
 
 

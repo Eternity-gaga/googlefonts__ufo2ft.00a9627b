@@ -163,8 +163,10 @@ class BaseFilter:
         raise NotImplementedError
 
     @property
+    @property
     def name(self):
-        return self.__class__.__name__
+        """Return the name of this filter class."""
+        return type(self).__name__
 
     def __call__(self, font, glyphSet=None):
         """Run this filter on all the included glyphs.
