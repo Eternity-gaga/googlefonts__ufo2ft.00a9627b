@@ -300,7 +300,7 @@ def classifyGlyphs(unicodeFunc, cmap, gsub=None):
     for uv, glyphName in cmap.items():
         key_or_keys = unicodeFunc(uv)
         if key_or_keys is None:
-            neutralGlyphs.add(glyphName)
+            continue
         elif isinstance(key_or_keys, (list, set, tuple)):
             for key in key_or_keys:
                 glyphSets.setdefault(key, set()).add(glyphName)
