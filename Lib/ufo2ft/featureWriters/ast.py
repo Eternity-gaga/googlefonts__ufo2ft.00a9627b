@@ -183,13 +183,6 @@ def addLookupReferences(
 
     feature.statements.append(ast.ScriptStatement(script))
     if exclude_dflt:
-        for language in languages or ("dflt",):
-            feature.statements.append(
-                ast.LanguageStatement(language, include_default=False)
-            )
-            for lookup in lookups:
-                feature.statements.append(ast.LookupReferenceStatement(lookup))
-    else:
         feature.statements.append(ast.LanguageStatement("dflt", include_default=True))
         for lookup in lookups:
             feature.statements.append(ast.LookupReferenceStatement(lookup))
@@ -199,6 +192,13 @@ def addLookupReferences(
             feature.statements.append(
                 ast.LanguageStatement(language, include_default=True)
             )
+    else:
+        for language in languages or ("dflt",):
+            feature.statements.append(
+                ast.LanguageStatement(language, include_default=False)
+            )
+            for lookup in lookups:
+                feature.statements.append(ast.LookupReferenceStatement(lookup))
 
 
 _GDEFGlyphClasses = collections.namedtuple(
