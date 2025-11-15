@@ -397,38 +397,41 @@ class KernFeatureWriter(BaseFeatureWriter):
             basePairs[:] = pairs
         return basePairs, markPairs
 
-    def _makeSplitDirectionKernLookups(
-        self, lookups, pairs, ignoreMarks=True, suffix=""
-    ):
-        dfltKern = self._makeKerningLookup(
-            "kern_dflt" + suffix,
-            pairs,
-            exclude=(lambda pair: {"LTR", "RTL"}.intersection(pair.directions)),
-            rtl=False,
-            ignoreMarks=ignoreMarks,
-        )
-        if dfltKern:
-            lookups.setdefault("DFLT", []).append(dfltKern)
-
-        ltrKern = self._makeKerningLookup(
-            "kern_ltr" + suffix,
-            pairs,
-            exclude=(lambda pair: not pair.directions or "RTL" in pair.directions),
-            rtl=False,
-            ignoreMarks=ignoreMarks,
-        )
-        if ltrKern:
-            lookups.setdefault("LTR", []).append(ltrKern)
-
-        rtlKern = self._makeKerningLookup(
-            "kern_rtl" + suffix,
-            pairs,
-            exclude=(lambda pair: not pair.directions or "LTR" in pair.directions),
-            rtl=True,
-            ignoreMarks=ignoreMarks,
-        )
-        if rtlKern:
-            lookups.setdefault("RTL", []).append(rtlKern)
+    def _makeSplitDirectionKernLookups(self, lookups, pairs, ignoreMarks=True,
+        suffix=''):
+        """Create separate kerning lookups for LTR and RTL pairs."""
+        ltrPairs = []
+        rtlPairs = []
+        dfltPairs = []
+    
+        for pair in pairs:
+            if "RTL" in pair.directions or "R" in pair.bidiTypes:
+                rtlPairs.append(pair)
+            elif "LTR" in pair.directions or "L" in pair.bidiTypes:
+                ltrPairs.append(pair)
+            else:
+                dfltPairs.append(pair)
+    
+        if dfltPairs:
+            lookup = self._makeKerningLookup(
+                f"kern_dflt{suffix}", dfltPairs, ignoreMarks=ignoreMarks
+            )
+            if lookup:
+                lookups.setdefault("DFLT", []).append(lookup)
+    
+        if ltrPairs:
+            lookup = self._makeKerningLookup(
+                f"kern_ltr{suffix}", ltrPairs, ignoreMarks=ignoreMarks
+            )
+            if lookup:
+                lookups.setdefault("LTR", []).append(lookup)
+    
+        if rtlPairs:
+            lookup = self._makeKerningLookup(
+                f"kern_rtl{suffix}", rtlPairs, rtl=True, ignoreMarks=ignoreMarks
+            )
+            if lookup:
+                lookups.setdefault("RTL", []).append(lookup)
 
     def _makeFeatureBlocks(self, lookups):
         features = {}
