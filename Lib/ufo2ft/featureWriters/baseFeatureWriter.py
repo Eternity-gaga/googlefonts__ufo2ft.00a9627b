@@ -43,30 +43,6 @@ class BaseFeatureWriter:
 
     _SUPPORTED_MODES = frozenset(["skip", "append"])
 
-    def __init__(self, features=None, mode=None, **kwargs):
-        if features is not None:
-            features = frozenset(features)
-            assert features, "features cannot be empty"
-            unsupported = features.difference(self.__class__.features)
-            if unsupported:
-                raise ValueError("unsupported: %s" % ", ".join(unsupported))
-            self.features = features
-
-        if mode is not None:
-            self.mode = mode
-        if self.mode not in self._SUPPORTED_MODES:
-            raise ValueError(self.mode)
-
-        options = dict(self.__class__.options)
-        for k in kwargs:
-            if k not in options:
-                raise TypeError("unsupported keyword argument: %r" % k)
-            options[k] = kwargs[k]
-        self.options = SimpleNamespace(**options)
-
-        logger = ".".join([self.__class__.__module__, self.__class__.__name__])
-        self.log = logging.getLogger(logger)
-
     def setContext(self, font, feaFile, compiler=None):
         """Populate a temporary `self.context` namespace, which is reset
         after each new call to `_write` method.
@@ -265,27 +241,6 @@ class BaseFeatureWriter:
                 if block.name in featureTags and block.name not in insertComments:
                     insertComments[block.name] = (block, comment)
         return insertComments
-
-    def makeUnicodeToGlyphNameMapping(self):
-        """Return the Unicode to glyph name mapping for the current font."""
-        # Try to get the "best" Unicode cmap subtable if this writer is running
-        # in the context of a FeatureCompiler, else create a new mapping from
-        # the UFO glyphs
-        compiler = self.context.compiler
-        cmap = None
-        if compiler is not None:
-            table = compiler.ttFont.get("cmap")
-            if table is not None:
-                cmap = table.getBestCmap()
-        if cmap is None:
-            from ufo2ft.util import makeUnicodeToGlyphNameMapping
-
-            if compiler is not None:
-                glyphSet = compiler.glyphSet
-            else:
-                glyphSet = self.context.font
-            cmap = makeUnicodeToGlyphNameMapping(glyphSet)
-        return cmap
 
     def getOrderedGlyphSet(self):
         """Return OrderedDict[glyphName, glyph] sorted by glyphOrder."""
