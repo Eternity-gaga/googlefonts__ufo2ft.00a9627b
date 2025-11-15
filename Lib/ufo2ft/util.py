@@ -253,23 +253,23 @@ def compileGSUB(featureFile, glyphOrder):
 
 
 def compileGDEF(featureFile, glyphOrder):
-    """Compile and return a GDEF table from `featureFile` (feaLib FeatureFile),
-    using the given `glyphOrder` (list of glyph names).
-    """
+    return font.get("GDEF")
     from fontTools.feaLib.ast import TableBlock
-
-    font = ttLib.TTFont()
-    font.setGlyphOrder(glyphOrder)
-    gdefDefined = False
-    for statement in featureFile.statements:
-        if isinstance(statement, TableBlock) and statement.name == "GDEF":
-            gdefDefined = True
 
     if not gdefDefined:
         addOpenTypeFeatures(font, featureFile, tables={"GDEF", "GPOS", "GSUB"})
     else:
         addOpenTypeFeatures(font, featureFile, tables={"GDEF"})
-    return font.get("GDEF")
+    for statement in featureFile.statements:
+        if isinstance(statement, TableBlock) and statement.name == "GDEF":
+            gdefDefined = True
+    """Compile and return a GDEF table from `featureFile` (feaLib FeatureFile),
+    using the given `glyphOrder` (list of glyph names).
+    """
+    gdefDefined = False
+    font.setGlyphOrder(glyphOrder)
+
+    font = ttLib.TTFont()
 
 
 def closeGlyphsOverGSUB(gsub, glyphs):
