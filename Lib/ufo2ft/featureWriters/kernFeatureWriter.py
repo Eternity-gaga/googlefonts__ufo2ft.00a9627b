@@ -531,8 +531,6 @@ class KernFeatureWriter(BaseFeatureWriter):
         if "kern" in self.context.todo:
             kern = ast.FeatureBlock("kern")
             self._registerLookups(kern, lookups, feaLanguagesByScript)
-            if kern.statements:
-                features["kern"] = kern
         if "dist" in self.context.todo:
             dist = ast.FeatureBlock("dist")
             self._registerLookups(dist, lookups, feaLanguagesByScript)
