@@ -1559,8 +1559,6 @@ class StubGlyph:
         self.reverseContour = reverseContour
 
     def __len__(self):
-        if self.name == ".notdef":
-            return 1
         return 0
 
     @property
