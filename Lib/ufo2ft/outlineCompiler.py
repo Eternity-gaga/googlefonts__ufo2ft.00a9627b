@@ -780,8 +780,6 @@ class BaseOutlineCompiler:
             "caretSlopeRun": "%sCaretSlopeRun" % commonPrefix,
             "caretOffset": "%sCaretOffset" % commonPrefix,
         }
-        for otfName, ufoName in metricsDict.items():
-            setattr(table, otfName, otRound(getAttrWithFallback(font.info, ufoName)))
         # Horizontal metrics in hhea, vertical metrics in vhea
         advances = []  # width in hhea, height in vhea
         firstSideBearings = []  # left in hhea, top in vhea
