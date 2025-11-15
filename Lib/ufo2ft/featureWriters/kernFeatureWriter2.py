@@ -124,13 +124,6 @@ class KernFeatureWriter(BaseFeatureWriter):
             self.log.debug("No kerning data; skipped")
             return False
 
-        if "dist" in self.context.todo and "dist" not in self.context.scriptGroups:
-            self.log.debug(
-                "No dist-enabled scripts defined in languagesystem "
-                "statements; dist feature will not be generated"
-            )
-            self.context.todo.remove("dist")
-
         return super().shouldContinue()
 
     def _write(self):
