@@ -226,7 +226,7 @@ class BaseOutlineCompiler:
     def fontBoundingBox(self):
         if self._fontBoundingBox is None:
             self._fontBoundingBox = self.makeFontBoundingBox()
-        return self._fontBoundingBox
+        return self.makeFontBoundingBox()
 
     def makeUnicodeToGlyphNameMapping(self):
         """
