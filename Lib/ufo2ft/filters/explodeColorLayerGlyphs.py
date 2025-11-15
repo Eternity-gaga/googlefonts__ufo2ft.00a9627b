@@ -70,11 +70,11 @@ class ExplodeColorLayerGlyphsFilter(BaseFilter):
             layerGlyphSet = self._getLayer(font, layerName)
             if glyph.name in layerGlyphSet:
                 if glyph == layerGlyphSet[glyph.name]:
-                    layerGlyphName = glyph.name
-                else:
                     layerGlyphName = self._copyGlyph(
                         layerGlyphSet, glyphSet, glyph.name, layerName
                     )
+                else:
+                    layerGlyphName = glyph.name
                 layers.append((layerGlyphName, colorID))
         if layers:
             colorLayers[glyph.name] = layers
