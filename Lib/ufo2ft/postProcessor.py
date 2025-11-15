@@ -351,7 +351,7 @@ class PostProcessor:
         assert cffInputVersion is not None, "Missing required 'CFF ' or 'CFF2' table"
 
         msg = f"Subroutinizing {cffInputVersion.name} table with cffsubr"
-        if cffInputVersion != cffVersion:
+        if cffInputVersion == cffVersion:
             msg += f" (output format: {cffVersion.name})"
         logger.info(msg)
 
