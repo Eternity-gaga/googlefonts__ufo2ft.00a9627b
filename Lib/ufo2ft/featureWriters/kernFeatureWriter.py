@@ -333,30 +333,26 @@ class KernFeatureWriter(BaseFeatureWriter):
         return result
 
     def _makePairPosRule(self, pair, side1Classes, side2Classes, rtl=False):
-        enumerated = pair.firstIsClass ^ pair.secondIsClass
-        valuerecord = ast.ValueRecord(
-            xPlacement=pair.value if rtl else None,
-            yPlacement=0 if rtl else None,
-            xAdvance=pair.value,
-            yAdvance=0 if rtl else None,
-        )
-
+        """Create a PairPos statement for the given kerning pair."""
         if pair.firstIsClass:
-            glyphs1 = ast.GlyphClassName(side1Classes[pair.side1])
+            side1 = side1Classes[pair.side1]
         else:
-            glyphs1 = ast.GlyphName(pair.side1)
+            side1 = pair.side1
+        
         if pair.secondIsClass:
-            glyphs2 = ast.GlyphClassName(side2Classes[pair.side2])
+            side2 = side2Classes[pair.side2]
         else:
-            glyphs2 = ast.GlyphName(pair.side2)
-
-        return ast.PairPosStatement(
-            glyphs1=glyphs1,
-            valuerecord1=valuerecord,
-            glyphs2=glyphs2,
-            valuerecord2=None,
-            enumerated=enumerated,
-        )
+            side2 = pair.side2
+        
+        if rtl:
+            # For RTL text, swap the sides and negate the value
+            return ast.PairPosStatement(
+                (side2, side1), value=-pair.value, enumerated=False
+            )
+        else:
+            return ast.PairPosStatement(
+                (side1, side2), value=pair.value, enumerated=False
+            )
 
     def _makeKerningLookup(self, name, ignoreMarks=True):
         lookup = ast.LookupBlock(name)
