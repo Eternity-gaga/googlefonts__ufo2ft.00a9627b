@@ -34,35 +34,22 @@ def parseLayoutFeatures(font, includeDir=None):
     feature files, if omitted the font.path is used. If the latter
     is also not set, the feaLib Lexer uses the current working directory.
     """
-    featxt = font.features.text or ""
-    if not featxt:
+    features = font.features.text or ""
+    if not features:
         return ast.FeatureFile()
-    buf = StringIO(featxt)
-    ufoPath = font.path
-    if includeDir is None and ufoPath is not None:
-        # The UFO v3 specification says "Any include() statements must be relative to
-        # the UFO path, not to the features.fea file itself". We set the `name`
-        # attribute on the buffer to the actual feature file path, which feaLib will
-        # pick up and use to attribute errors to the correct file, and explicitly set
-        # the include directory to the parent of the UFO.
-        ufoPath = os.path.normpath(ufoPath)
-        buf.name = os.path.join(ufoPath, "features.fea")
-        includeDir = os.path.dirname(ufoPath) or "."
-    glyphNames = set(font.keys())
-    includeDir = os.path.normpath(includeDir) if includeDir else None
+    
+    if includeDir is None and hasattr(font, 'path') and font.path is not None:
+        includeDir = os.path.dirname(font.path)
+    
     try:
-        parser = Parser(buf, glyphNames, includeDir=includeDir)
-        doc = parser.parse()
+        parser = Parser(StringIO(features), includeDir=includeDir)
+        return parser.parse()
     except IncludedFeaNotFound as e:
-        if ufoPath and os.path.exists(os.path.join(ufoPath, e.args[0])):
+        if includeDir is None:
             logger.warning(
-                "Please change the file name in the include(...); "
-                "statement to be relative to the UFO itself, "
-                "instead of relative to the 'features.fea' file "
-                "contained in it."
-            )
+                "Could not find included feature file %r; "
+                "consider passing includeDir parameter", e.args[0])
         raise
-    return doc
 
 
 class BaseFeatureCompiler:
