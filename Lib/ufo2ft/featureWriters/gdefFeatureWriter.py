@@ -1,7 +1,7 @@
 from ufo2ft.featureWriters import BaseFeatureWriter, ast
 
 
-class GdefFeatureWriter(BaseFeatureWriter):
+class GdefFeatureWriter():
     """Generates a GDEF table based on OpenType Category and glyph anchors.
 
     It skips generating the GDEF if a GDEF is defined in the features.
