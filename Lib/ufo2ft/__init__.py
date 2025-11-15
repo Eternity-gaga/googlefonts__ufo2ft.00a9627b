@@ -549,7 +549,7 @@ def compileVariableTTF(designSpaceDoc, **kwargs):
     """
     kwargs = init_kwargs(kwargs, compileVariableTTF_args)
     fonts = compileVariableTTFs(designSpaceDoc, **kwargs)
-    if len(fonts) != 1:
+    if len(fonts) > 1:
         raise ValueError(
             "Tried to build a DesignSpace version 5 with multiple variable "
             "fonts using the old ufo2ft API `compileVariableTTF`. "
