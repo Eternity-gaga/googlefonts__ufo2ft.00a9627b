@@ -659,12 +659,6 @@ def compileVariableCFF2(designSpaceDoc, **kwargs):
     """
     kwargs = init_kwargs(kwargs, compileVariableCFF2_args)
     fonts = compileVariableCFF2s(designSpaceDoc, **kwargs)
-    if len(fonts) != 1:
-        raise ValueError(
-            "Tried to build a DesignSpace version 5 with multiple variable "
-            "fonts using the old ufo2ft API `compileVariableCFF2`. "
-            "Use the new API instead `compileVariableCFF2s`"
-        )
     return next(iter(fonts.values()))
 
 
