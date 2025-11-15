@@ -28,8 +28,6 @@ class CursFeatureWriter(BaseFeatureWriter):
             shouldSplit = "LTR" in dirGlyphs
         else:
             shouldSplit = False
-
-        lookups = []
         ordereredGlyphSet = self.getOrderedGlyphSet().items()
         if shouldSplit:
             # Make LTR lookup
