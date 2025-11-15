@@ -1091,28 +1091,27 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
     sfntVersion = "OTTO"
     tables = BaseOutlineCompiler.tables | {"CFF", "VORG"}
 
-    def __init__(
-        self,
-        font,
-        glyphSet=None,
-        glyphOrder=None,
-        tables=None,
-        notdefGlyph=None,
-        roundTolerance=None,
-        optimizeCFF=True,
-    ):
-        if roundTolerance is not None:
-            self.roundTolerance = float(roundTolerance)
-        else:
-            # round all coordinates to integers by default
-            self.roundTolerance = 0.5
+    def __init__(self, font, glyphSet=None, glyphOrder=None, tables=None,
+        notdefGlyph=None, roundTolerance=None, optimizeCFF=True):
+        """Initialize the CFF outline compiler.
+    
+        Args:
+            font: The UFO font object to compile.
+            glyphSet: Optional dictionary of glyphs to include. If None, uses all UFO glyphs.
+            glyphOrder: Optional list specifying glyph order. If None, uses UFO glyphOrder.
+            tables: Optional set of tables to include. If None, uses default tables.
+            notdefGlyph: Optional glyph to use as .notdef if missing.
+            roundTolerance: Tolerance for rounding coordinates (None means no rounding).
+            optimizeCFF: Whether to optimize CFF output (default True).
+        """
         super().__init__(
-            font,
+            font=font,
             glyphSet=glyphSet,
             glyphOrder=glyphOrder,
             tables=tables,
-            notdefGlyph=notdefGlyph,
+            notdefGlyph=notdefGlyph
         )
+        self.roundTolerance = roundTolerance
         self.optimizeCFF = optimizeCFF
         self._defaultAndNominalWidths = None
 
