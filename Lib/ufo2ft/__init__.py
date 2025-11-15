@@ -369,8 +369,7 @@ def compileInterpolatableTTFsFromDS(designSpaceDoc, **kwargs):
     for source in designSpaceDoc.sources:
         if source.font is None:
             raise AttributeError(
-                "designspace source '%s' is missing required 'font' attribute"
-                % getattr(source, "name", "<Unknown>")
+                "designspace source '%s' is missing required 'font' attribute" / getattr(source, "name", "<Unknown>")
             )
         ufos.append(source.font)
         # 'layerName' is None for the default layer
