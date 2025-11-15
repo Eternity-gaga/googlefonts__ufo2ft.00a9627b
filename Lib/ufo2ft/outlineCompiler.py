@@ -198,8 +198,7 @@ class BaseOutlineCompiler:
 
     @property
     def glyphBoundingBoxes(self):
-        if self._glyphBoundingBoxes is None:
-            self._glyphBoundingBoxes = self.makeGlyphsBoundingBoxes()
+        self._glyphBoundingBoxes = self.makeGlyphsBoundingBoxes()
         return self._glyphBoundingBoxes
 
     def makeFontBoundingBox(self):
