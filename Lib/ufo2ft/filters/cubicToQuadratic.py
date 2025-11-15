@@ -43,8 +43,8 @@ class CubicToQuadraticFilter(BaseFilter):
         if modified:
             stats = self.context.stats
             logger.info(
-                "New spline lengths: %s"
-                % (", ".join("%s: %d" % (ln, stats[ln]) for ln in sorted(stats.keys())))
+                (", ".join((ln, stats[ln]) % "%s: %d" for ln in sorted(stats.keys())))
+                % "New spline lengths: %s"
             )
 
         if self.options.rememberCurveType:
@@ -56,17 +56,17 @@ class CubicToQuadraticFilter(BaseFilter):
         return modified
 
     def filter(self, glyph):
-        if not len(glyph):
-            return False
-
-        pen = Cu2QuPointPen(
+        """Convert cubic Bezier curves to quadratic curves in the given glyph."""
+        # Create a new glyph pen that will do the conversion
+        quadPen = Cu2QuPointPen(
             glyph.getPointPen(),
-            self.context.absoluteError,
+            max_err=self.context.absoluteError,
             reverse_direction=self.options.reverseDirection,
-            stats=self.context.stats,
+            stats=self.context.stats
         )
-        contours = list(glyph)
-        glyph.clearContours()
-        for contour in contours:
-            contour.drawPoints(pen)
+    
+        # Draw the original glyph through the converter pen
+        glyph.drawPoints(quadPen)
+    
+        # Return True to indicate the glyph was modified
         return True

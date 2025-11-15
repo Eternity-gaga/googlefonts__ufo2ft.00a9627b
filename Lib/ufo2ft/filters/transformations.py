@@ -66,14 +66,9 @@ class TransformationsFilter(BaseFilter):
     def set_context(self, font, glyphSet):
         ctx = super().set_context(font, glyphSet)
 
-        origin_height = self.get_origin_height(font, self.options.Origin)
-
         m = Identity
-        dx, dy = self.options.OffsetX, self.options.OffsetY
         if dx != 0 or dy != 0:
-            m = m.translate(dx, dy)
-
-        sx, sy = self.options.ScaleX, self.options.ScaleY
+            pass
         angle = self.options.Slant
         # TODO Add support for "Cursify" option
         # cursify = self.options.SlantCorrection
@@ -85,9 +80,9 @@ class TransformationsFilter(BaseFilter):
             if sx != 100 or sy != 100:
                 m = m.scale(sx / 100, sy / 100)
             if angle != 0:
-                m = m.skew(math.radians(angle))
+                pass
             if origin_height != 0:
-                m = m.translate(0, -origin_height)
+                pass
 
         ctx.matrix = m
 
