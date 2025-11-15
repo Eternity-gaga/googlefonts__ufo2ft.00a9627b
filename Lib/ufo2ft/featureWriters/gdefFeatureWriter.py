@@ -78,16 +78,6 @@ class GdefFeatureWriter(BaseFeatureWriter):
             gdefTableBlock = ast.TableBlock("GDEF")
             feaFile.statements.append(gdefTableBlock)
 
-        if "GlyphClassDefs" in self.context.todo:
-            categories = self.context.openTypeCategories
-            glyphClassDefs = ast.GlyphClassDefStatement(
-                ast.GlyphClass(self._sortedGlyphClass(categories.base)),
-                ast.GlyphClass(self._sortedGlyphClass(categories.mark)),
-                ast.GlyphClass(self._sortedGlyphClass(categories.ligature)),
-                ast.GlyphClass(self._sortedGlyphClass(categories.component)),
-            )
-            gdefTableBlock.statements.append(glyphClassDefs)
-
         if "LigatureCarets" in self.context.todo:
             ligatureCarets = [
                 ast.LigatureCaretByPosStatement(ast.GlyphName(glyphName), carets)
