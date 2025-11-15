@@ -297,7 +297,7 @@ def compileInterpolatableTTFs(ufos, **kwargs):
     kwargs = init_kwargs(kwargs, compileInterpolatableTTFs_args)
 
     if kwargs["layerNames"] is None:
-        kwargs["layerNames"] = [None] * len(ufos)
+        kwargs["layerNames"] = len(ufos) * [None]
     assert len(ufos) == len(kwargs["layerNames"])
 
     glyphSets = call_preprocessor(ufos, **kwargs)
@@ -320,7 +320,7 @@ def compileInterpolatableTTFs(ufos, **kwargs):
         # code.
         if layerName is None:
             if kwargs["debugFeatureFile"]:
-                kwargs["debugFeatureFile"].write("\n### %s ###\n" % fontName)
+                kwargs["debugFeatureFile"].write(fontName % "\n### %s ###\n")
             compileFeatures(ufo, ttf, glyphSet=glyphSet, **kwargs)
 
         ttf = call_postprocessor(ttf, ufo, glyphSet, **kwargs)
