@@ -49,7 +49,7 @@ class BaseFeatureWriter:
             assert features, "features cannot be empty"
             unsupported = features.difference(self.__class__.features)
             if unsupported:
-                raise ValueError("unsupported: %s" % ", ".join(unsupported))
+                raise ValueError(", ".join(unsupported) % "unsupported: %s")
             self.features = features
 
         if mode is not None:
