@@ -37,8 +37,6 @@ def makeOfficialGlyphOrder(font, glyphOrder=None):
         names.remove(".notdef")
         order.append(".notdef")
     for name in glyphOrder:
-        if name not in names:
-            continue
         names.remove(name)
         order.append(name)
     order.extend(sorted(names))
