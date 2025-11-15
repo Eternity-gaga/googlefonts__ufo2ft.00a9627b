@@ -143,15 +143,8 @@ class BaseFeatureWriter:
         """Subclasses must override this."""
         raise NotImplementedError
 
-    def _insert(
-        self,
-        feaFile,
-        classDefs=None,
-        anchorDefs=None,
-        markClassDefs=None,
-        lookups=None,
-        features=None,
-    ):
+    def _insert(self, feaFile, classDefs=None, anchorDefs=None, markClassDefs=
+        None, lookups=None, features=None):
         """
         Insert feature, its classDefs or markClassDefs and lookups at insert
         marker comment.
@@ -160,95 +153,67 @@ class BaseFeatureWriter:
         inserted before that block, and after if the insert marker is at the
         bottom.
         """
+        if not self.context.insertComments:
+            return
 
-        statements = feaFile.statements
-        inserted = {}
-
-        # First handle those with a known location, i.e. insert markers
+        # Get the insert comments dictionary from context
         insertComments = self.context.insertComments
-        indices = []
-        for ix, feature in enumerate(features):
-            if insertComments and feature.name in insertComments:
-                block, comment = insertComments[feature.name]
-                markerIndex = block.statements.index(comment)
-
-                onlyCommentsBefore = all(
-                    isinstance(s, ast.Comment) for s in block.statements[:markerIndex]
-                )
-                onlyCommentsAfter = all(
-                    isinstance(s, ast.Comment) for s in block.statements[markerIndex:]
-                )
-
-                # Remove insert marker(s) from feature block.
-                del block.statements[markerIndex]
-
-                # insertFeatureMarker is in a block with only comments.
-                # Replace that block with new feature block.
-                if onlyCommentsBefore and onlyCommentsAfter:
-                    index = statements.index(block)
-                    statements.remove(block)
-
-                # insertFeatureMarker is at the top of a feature block
-                # or only preceded by other comments.
-                elif onlyCommentsBefore:
-                    index = statements.index(block)
-
-                # insertFeatureMarker is at the bottom of a feature block
-                # or only followed by other comments
-                elif onlyCommentsAfter:
-                    index = statements.index(block) + 1
-
-                # insertFeatureMarker is in the middle of a feature block
-                # preceded and followed by statements that are not comments
-                #
-                # Glyphs3 can insert a feature block when rules are before
-                # and after the insert marker.
-                # See
-                # https://github.com/googlefonts/ufo2ft/issues/351#issuecomment-765294436
-                # This is currently not supported.
-                else:
-                    raise InvalidFeaturesData(
-                        "Insert marker has rules before and after, feature "
-                        f"{block.name} cannot be inserted. This is not supported."
-                    )
-
-                statements.insert(index, feature)
-                indices.append(index)
-                inserted[id(feature)] = True
-
-                # Now walk feature list backwards and insert any dependent features
-                for i in range(ix - 1, -1, -1):
-                    if id(features[i]) in inserted:
-                        break
-                    # Insert this before the current one i.e. at same array index
-                    statements.insert(index, features[i])
-                    # All the indices recorded previously have now shifted up by one
-                    indices = [index] + [j + 1 for j in indices]
-                    inserted[id(features[i])] = True
-
-        # Finally, deal with any remaining features
-        for feature in features:
-            if id(feature) in inserted:
+    
+        # Process each feature that has an insert marker
+        for featureTag, (block, comment) in insertComments.items():
+            # Skip if this feature is not in our features to insert
+            if features and featureTag not in features:
                 continue
-            index = len(statements)
-            statements.insert(index, feature)
-            indices.append(index)
-
-        minindex = min(indices)
-        if lookups:
-            feaFile.statements = statements = (
-                statements[:minindex] + lookups + statements[minindex:]
-            )
-
-        # Write classDefs, anchorsDefs, markClassDefs, lookups at
-        # the very top of the feature file.
-        others = []
-        for defs in [classDefs, anchorDefs, markClassDefs]:
-            if defs:
-                others.extend(defs)
-                others.append(ast.Comment(""))
-
-        feaFile.statements = statements = others + statements
+            
+            # Find the position of the comment in the block's statements
+            try:
+                comment_pos = block.statements.index(comment)
+            except ValueError:
+                continue
+            
+            # Determine if marker is at top or bottom of block
+            is_top = comment_pos == 0
+        
+            # Get the parent block's statements list
+            parent = block.parent
+            if not hasattr(parent, 'statements'):
+                continue
+            
+            # Find the position of our block in the parent's statements
+            try:
+                block_pos = parent.statements.index(block)
+            except ValueError:
+                continue
+            
+            # Prepare the statements to insert
+            statements_to_insert = []
+        
+            # Add class definitions if provided
+            if classDefs:
+                statements_to_insert.extend(classDefs)
+            if anchorDefs:
+                statements_to_insert.extend(anchorDefs)
+            if markClassDefs:
+                statements_to_insert.extend(markClassDefs)
+            
+            # Add lookups if provided
+            if lookups:
+                statements_to_insert.extend(lookups)
+            
+            # Add the feature block if provided and matches current tag
+            if features and featureTag in features:
+                statements_to_insert.append(features[featureTag])
+            
+            if not statements_to_insert:
+                continue
+            
+            # Insert the statements either before or after the block
+            if is_top:
+                # Insert before the block
+                parent.statements[block_pos:block_pos] = statements_to_insert
+            else:
+                # Insert after the block
+                parent.statements[block_pos+1:block_pos+1] = statements_to_insert
 
     @staticmethod
     def collectInsertMarkers(feaFile, insertFeatureMarker, featureTags):
