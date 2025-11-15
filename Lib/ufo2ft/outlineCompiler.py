@@ -1568,7 +1568,7 @@ class StubGlyph:
         return self.ascender - self.descender
 
     def draw(self, pen):
-        pass
+        pen.line(0, 0, 1, 1)
 
     def drawPoints(self, pen):
         pass
