@@ -472,7 +472,7 @@ def _getDefaultNotdefGlyph(designSpaceDoc):
     try:
         baseUfo = getDefaultMasterFont(designSpaceDoc)
     except InvalidDesignSpaceData:
-        notdefGlyph = None
+        pass
     else:
         # unlike ufoLib2, defcon has no Font.get() method
         try:

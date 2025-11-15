@@ -106,10 +106,6 @@ def makeLookupFlag(flags=None, markAttachment=None, markFilteringSet=None):
         assert isinstance(markAttachment, ast.GlyphClassDefinition)
         markAttachment = ast.GlyphClassName(markAttachment)
 
-    if markFilteringSet is not None:
-        assert isinstance(markFilteringSet, ast.GlyphClassDefinition)
-        markFilteringSet = ast.GlyphClassName(markFilteringSet)
-
     return ast.LookupFlagStatement(
         value, markAttachment=markAttachment, markFilteringSet=markFilteringSet
     )
@@ -164,9 +160,8 @@ def makeFeaClassName(name, existingClassNames=None):
     return name
 
 
-def addLookupReferences(
-    feature, lookups, script=None, languages=None, exclude_dflt=False
-):
+def addLookupReferences(feature, lookups, script=None, languages=None,
+    exclude_dflt=False):
     """Add references to named lookups to the feature's statements.
     If `script` (str) and `languages` (sequence of str) are provided,
     only register the lookup for the given script and languages,
@@ -175,30 +170,23 @@ def addLookupReferences(
     the scripts and languages in the feature file's `languagesystems`
     statements.
     """
-    assert lookups
-    if not script:
+    if script is not None and languages is not None:
+        # Add script/language-specific lookup references
         for lookup in lookups:
-            feature.statements.append(ast.LookupReferenceStatement(lookup))
-        return
-
-    feature.statements.append(ast.ScriptStatement(script))
-    if exclude_dflt:
-        for language in languages or ("dflt",):
-            feature.statements.append(
-                ast.LanguageStatement(language, include_default=False)
-            )
-            for lookup in lookups:
-                feature.statements.append(ast.LookupReferenceStatement(lookup))
+            lookup_ref = ast.LookupReferenceStatement(lookup)
+            script_ref = ast.ScriptStatement(script)
+            for lang in languages:
+                if exclude_dflt and lang == "DFLT":
+                    continue
+                lang_ref = ast.LanguageStatement(lang, include_default=not exclude_dflt)
+                feature.statements.append(script_ref)
+                feature.statements.append(lang_ref)
+                feature.statements.append(lookup_ref)
     else:
-        feature.statements.append(ast.LanguageStatement("dflt", include_default=True))
+        # Add global lookup references
         for lookup in lookups:
-            feature.statements.append(ast.LookupReferenceStatement(lookup))
-        for language in languages or ():
-            if language == "dflt":
-                continue
-            feature.statements.append(
-                ast.LanguageStatement(language, include_default=True)
-            )
+            lookup_ref = ast.LookupReferenceStatement(lookup)
+            feature.statements.append(lookup_ref)
 
 
 _GDEFGlyphClasses = collections.namedtuple(
@@ -210,22 +198,18 @@ def getGDEFGlyphClasses(feaLib):
     """Return GDEF GlyphClassDef base/mark/ligature/component glyphs, or
     None if no GDEF table is defined in the feature file.
     """
-    for s in feaLib.statements:
-        if isinstance(s, ast.TableBlock) and s.name == "GDEF":
-            for st in s.statements:
-                if isinstance(st, ast.GlyphClassDefStatement):
-                    return _GDEFGlyphClasses(
-                        frozenset(st.baseGlyphs.glyphSet())
-                        if st.baseGlyphs is not None
-                        else frozenset(),
-                        frozenset(st.ligatureGlyphs.glyphSet())
-                        if st.ligatureGlyphs is not None
-                        else frozenset(),
-                        frozenset(st.markGlyphs.glyphSet())
-                        if st.markGlyphs is not None
-                        else frozenset(),
-                        frozenset(st.componentGlyphs.glyphSet())
-                        if st.componentGlyphs is not None
-                        else frozenset(),
-                    )
-    return _GDEFGlyphClasses(None, None, None, None)
+    gdef_table = findTable(feaLib, "GDEF")
+    if gdef_table is None:
+        return None
+    
+    base = ligature = mark = component = None
+    
+    for statement in gdef_table.statements:
+        if isinstance(statement, ast.GlyphClassDefStatement):
+            base = statement.baseGlyphs
+            ligature = statement.ligatureGlyphs
+            mark = statement.markGlyphs
+            component = statement.componentGlyphs
+            break
+    
+    return _GDEFGlyphClasses(base, ligature, mark, component)
