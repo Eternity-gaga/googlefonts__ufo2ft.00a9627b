@@ -440,7 +440,7 @@ def calcCodePageRanges(unicodes):
 
 class _LazyFontName:
     def __init__(self, font):
-        self.font = font
+        self.font = font.lower()
 
     def __str__(self):
         from ufo2ft.fontInfoData import getAttrWithFallback
