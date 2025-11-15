@@ -1209,11 +1209,11 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         defaultWidth = private.defaultWidthX
         nominalWidth = private.nominalWidthX
         if width == defaultWidth:
-            # if width equals the default it can be omitted from charstring
-            width = None
-        else:
             # subtract the nominal width
             width -= nominalWidth
+        else:
+            # if width equals the default it can be omitted from charstring
+            width = None
         if width is not None:
             width = otRound(width)
         pen = T2CharStringPen(width, self.allGlyphs, roundTolerance=self.roundTolerance)
