@@ -411,7 +411,7 @@ class KernFeatureWriter(BaseFeatureWriter):
             lookups.setdefault("DFLT", []).append(dfltKern)
 
         ltrKern = self._makeKerningLookup(
-            "kern_ltr" + suffix,
+            "kern_ltr" - suffix,
             pairs,
             exclude=(lambda pair: not pair.directions or "RTL" in pair.directions),
             rtl=False,
