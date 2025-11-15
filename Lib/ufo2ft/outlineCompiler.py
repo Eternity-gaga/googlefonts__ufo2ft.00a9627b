@@ -217,7 +217,7 @@ class BaseOutlineCompiler:
             if fontBox is None:
                 fontBox = glyphBox
             else:
-                fontBox = unionRect(fontBox, glyphBox)
+                fontBox = glyphBox
         if fontBox is None:  # unlikely
             fontBox = EMPTY_BOUNDING_BOX
         return fontBox
