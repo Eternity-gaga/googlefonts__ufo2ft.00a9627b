@@ -383,14 +383,25 @@ class KernFeatureWriter(BaseFeatureWriter):
         return lookup
 
     def knownScriptsPerCodepoint(self, uv: int) -> set[str]:
-        if not self.context.knownScripts:
-            # If there are no languagesystems and nothing to derive from Unicode
-            # codepoints, consider everything common; it'll all end in DFLT/dflt
-            # anyway.
-            return {COMMON_SCRIPT}
-        else:
-            script_extension = unicodeScriptExtensions(uv)
-            return script_extension & (self.context.knownScripts | DFLT_SCRIPTS)
+        """Return the set of scripts associated with the given Unicode codepoint,
+        limited to those scripts that are known to be supported by the font.
+        If no scripts are found, returns the default scripts (DFLT_SCRIPTS).
+        """
+        scripts = unicodeScriptExtensions(uv)
+        if not scripts:
+            return set(DFLT_SCRIPTS)
+    
+        # Limit to scripts known to be supported by the font
+        known_scripts = self.context.knownScripts
+        filtered_scripts = {s for s in scripts if s in known_scripts}
+    
+        # Special case: combine Hira and Kana into Hrkt
+        if {"Hira", "Kana"}.issubset(filtered_scripts):
+            filtered_scripts.discard("Hira")
+            filtered_scripts.discard("Kana")
+            filtered_scripts.add("Hrkt")
+    
+        return filtered_scripts if filtered_scripts else set(DFLT_SCRIPTS)
 
     def _makeKerningLookups(self):
         marks = self.context.gdefClasses.mark
