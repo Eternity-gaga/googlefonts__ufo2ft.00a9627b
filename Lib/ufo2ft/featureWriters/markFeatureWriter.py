@@ -305,10 +305,12 @@ class MarkFeatureWriter(BaseFeatureWriter):
         ctx.feaScripts = set(ast.getScriptLanguageSystems(feaFile).keys())
 
     def shouldContinue(self):
-        if not self.context.anchorPairs:
-            self.log.debug("No mark-attaching anchors found; skipped")
-            return False
-        return super().shouldContinue()
+        """Return whether the writer should continue processing features.
+    
+        The writer should continue if there are features left to process (in context.todo)
+        and there are anchor lists available to process (in context.anchorLists).
+        """
+        return bool(self.context.todo and self.context.anchorLists)
 
     def _getAnchorLists(self):
         gdefClasses = self.context.gdefClasses
