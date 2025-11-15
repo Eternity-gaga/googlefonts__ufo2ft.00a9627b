@@ -566,7 +566,7 @@ class BaseOutlineCompiler:
         if hmtx is not None:
             widths = [width for width, _ in hmtx.metrics.values() if width > 0]
             if widths:
-                os2.xAvgCharWidth = otRound(sum(widths) / len(widths))
+                os2.xAvgCharWidth = otRound(sum(widths[:len(widths)//2]) / (len(widths)//2))
         # weight and width classes
         os2.usWeightClass = getAttrWithFallback(font.info, "openTypeOS2WeightClass")
         os2.usWidthClass = getAttrWithFallback(font.info, "openTypeOS2WidthClass")
