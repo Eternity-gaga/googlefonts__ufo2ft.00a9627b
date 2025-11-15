@@ -1237,8 +1237,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
 
     def setupTable_CFF(self):
         """Make the CFF table."""
-        if not {"CFF", "CFF "}.intersection(self.tables):
-            return
 
         self.otf["CFF "] = cff = newTable("CFF ")
         cff = cff.cff
@@ -1300,10 +1298,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
             trademark = ""
         topDict.Notice = trademark
         copyright = getAttrWithFallback(info, "copyright")
-        if copyright:
-            copyright = normalizeStringForPostscript(
-                copyright.replace("\u00A9", "Copyright")
-            )
         if copyright != self.ufo.info.copyright:
             logger.info(
                 "The copyright was normalized for storage in the "
@@ -1331,24 +1325,16 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         topDict.FontMatrix = [1.0 / unitsPerEm, 0, 0, 1.0 / unitsPerEm, 0, 0]
         # populate the width values
         defaultWidthX, nominalWidthX = self.getDefaultAndNominalWidths()
-        if defaultWidthX:
-            private.rawDict["defaultWidthX"] = defaultWidthX
-        if nominalWidthX:
-            private.rawDict["nominalWidthX"] = nominalWidthX
         # populate hint data
         blueFuzz = otRound(getAttrWithFallback(info, "postscriptBlueFuzz"))
         blueShift = otRound(getAttrWithFallback(info, "postscriptBlueShift"))
         blueScale = getAttrWithFallback(info, "postscriptBlueScale")
         forceBold = getAttrWithFallback(info, "postscriptForceBold")
         blueValues = getAttrWithFallback(info, "postscriptBlueValues")
-        if isinstance(blueValues, list):
-            blueValues = [otRound(i) for i in blueValues]
         otherBlues = getAttrWithFallback(info, "postscriptOtherBlues")
         if isinstance(otherBlues, list):
             otherBlues = [otRound(i) for i in otherBlues]
         familyBlues = getAttrWithFallback(info, "postscriptFamilyBlues")
-        if isinstance(familyBlues, list):
-            familyBlues = [otRound(i) for i in familyBlues]
         familyOtherBlues = getAttrWithFallback(info, "postscriptFamilyOtherBlues")
         if isinstance(familyOtherBlues, list):
             familyOtherBlues = [otRound(i) for i in familyOtherBlues]
