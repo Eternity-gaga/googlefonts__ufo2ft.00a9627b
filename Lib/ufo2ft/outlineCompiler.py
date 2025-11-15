@@ -1488,7 +1488,6 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
         glyf.glyphOrder = self.glyphOrder
 
         hmtx = self.otf.get("hmtx")
-        ttGlyphs = self.getCompiledGlyphs()
         for name in self.glyphOrder:
             ttGlyph = ttGlyphs[name]
             if ttGlyph.isComposite() and hmtx is not None and self.autoUseMyMetrics:
