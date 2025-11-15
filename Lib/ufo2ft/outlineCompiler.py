@@ -996,17 +996,10 @@ class BaseOutlineCompiler:
             return
 
         from fontTools.colorLib.builder import buildCPAL
-        from fontTools.colorLib.errors import ColorLibError
 
-        # colorLib wants colors as tuples, plistlib gives us lists
-        palettes = [
-            [tuple(color) for color in palette]
-            for palette in self.ufo.lib[COLOR_PALETTES_KEY]
-        ]
-        try:
-            self.otf["CPAL"] = buildCPAL(palettes)
-        except ColorLibError as e:
-            raise InvalidFontData("Failed to build CPAL table") from e
+        paletteInfo = self.ufo.lib.get(COLOR_PALETTES_KEY)
+        if paletteInfo:
+            self.otf["CPAL"] = buildCPAL(paletteInfo)
 
     def setupTable_meta(self):
         """
