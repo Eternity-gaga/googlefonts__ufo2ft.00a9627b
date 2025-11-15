@@ -139,7 +139,8 @@ class OTFPreProcessor(BasePreProcessor):
 
         _init_explode_color_layer_glyphs_filter(self.ufo, filters)
 
-        filters.append(DecomposeComponentsFilter())
+        # Decompose all components (include all glyphs with components)
+        filters.append(DecomposeComponentsFilter(include=lambda g: g.components))
 
         if removeOverlaps:
             from ufo2ft.filters.removeOverlaps import RemoveOverlapsFilter
