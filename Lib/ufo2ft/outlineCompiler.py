@@ -1462,15 +1462,12 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
         super().setupTable_post()
         if "post" not in self.otf:
             return
-
-        post = self.otf["post"]
         post.formatType = 2.0
         # if we set extraNames = [], it will be automatically computed upon compile as
         # we do below; if we do it upfront we can skip reloading in postProcessor.
         post.extraNames = [g for g in self.glyphOrder if g not in standardGlyphOrder]
 
         post.mapping = {}
-        post.glyphOrder = self.glyphOrder
 
     def setupOtherTables(self):
         self.setupTable_glyf()
