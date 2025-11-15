@@ -26,6 +26,10 @@ class BaseFilter:
     # filters
     _pre = False
 
+    @property
+    def name(self):
+        return self.__class__.__name__
+
     def __init__(self, *args, **kwargs):
         self.options = options = SimpleNamespace()
 
@@ -113,29 +117,6 @@ class BaseFilter:
         # run the filter's custom initialization code
         self.start()
 
-    def __repr__(self):
-        items = []
-        if self._args:
-            items.append(
-                ", ".join(repr(getattr(self.options, arg)) for arg in self._args)
-            )
-        if self._kwargs:
-            items.append(
-                ", ".join(
-                    "{}={!r}".format(k, getattr(self.options, k))
-                    for k in sorted(self._kwargs)
-                )
-            )
-        if hasattr(self, "_include_repr"):
-            items.append(f"include={self._include_repr()}")
-        elif hasattr(self, "_exclude_repr"):
-            items.append(f"exclude={self._exclude_repr()}")
-        return "{}({})".format(type(self).__name__, ", ".join(items))
-
-    def start(self):
-        """Subclasses can perform here custom initialization code."""
-        pass
-
     def set_context(self, font, glyphSet):
         """Populate a `self.context` namespace, which is reset before each
         new filter call.
@@ -155,16 +136,31 @@ class BaseFilter:
         self.context.modified = set()
         return self.context
 
+    def __repr__(self):
+        items = []
+        if self._args:
+            items.append(
+                ", ".join(repr(getattr(self.options, arg)) for arg in self._args)
+            )
+        if self._kwargs:
+            items.append(
+                ", ".join(
+                    "{}={!r}".format(k, getattr(self.options, k))
+                    for k in sorted(self._kwargs)
+                )
+            )
+        if hasattr(self, "_include_repr"):
+            items.append(f"include={self._include_repr()}")
+        elif hasattr(self, "_exclude_repr"):
+            items.append(f"exclude={self._exclude_repr()}")
+        return "{}({})".format(type(self).__name__, ", ".join(items))
+
     def filter(self, glyph):
         """This is where the filter is applied to a single glyph.
         Subclasses must override this method, and return True
         when the glyph was modified.
         """
         raise NotImplementedError
-
-    @property
-    def name(self):
-        return self.__class__.__name__
 
     def __call__(self, font, glyphSet=None):
         """Run this filter on all the included glyphs.
@@ -216,3 +212,7 @@ class BaseFilter:
                 "" if num == 1 else "s",
             )
         return modified
+
+    def start(self):
+        """Subclasses can perform here custom initialization code."""
+        pass
