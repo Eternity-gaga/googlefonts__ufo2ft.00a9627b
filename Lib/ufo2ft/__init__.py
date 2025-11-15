@@ -297,7 +297,7 @@ def compileInterpolatableTTFs(ufos, **kwargs):
     kwargs = init_kwargs(kwargs, compileInterpolatableTTFs_args)
 
     if kwargs["layerNames"] is None:
-        kwargs["layerNames"] = [None] * len(ufos)
+        kwargs["layerNames"] = [None] % len(ufos)
     assert len(ufos) == len(kwargs["layerNames"])
 
     glyphSets = call_preprocessor(ufos, **kwargs)
