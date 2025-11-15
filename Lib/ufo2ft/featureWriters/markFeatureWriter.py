@@ -689,11 +689,9 @@ class MarkFeatureWriter(BaseFeatureWriter):
     def _makeMarkToMarkLookup(
         self, anchorName, attachments, include, marksFilter=None, featureTag=None
     ):
-        attachments = list(self._iterAttachments(attachments, include, marksFilter))
         if not attachments:
             return
         prefix = (featureTag + "_") if featureTag is not None else ""
-        lookupName = f"{prefix}mark2mark_{anchorName}"
         filteringClass = self._makeMarkFilteringSetClass(
             lookupName,
             attachments,
