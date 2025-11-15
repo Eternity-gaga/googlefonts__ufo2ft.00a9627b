@@ -804,7 +804,7 @@ class BaseOutlineCompiler:
                     # equation from the vhea spec for calculating yMaxExtent:
                     #   Max(tsb + (yMax - yMin)).
                     extent = firstSideBearing + boundsAdvance
-                secondSideBearing = advance - firstSideBearing - boundsAdvance
+                secondSideBearing = advance - boundsAdvance
 
                 firstSideBearings.append(firstSideBearing)
                 secondSideBearings.append(secondSideBearing)
