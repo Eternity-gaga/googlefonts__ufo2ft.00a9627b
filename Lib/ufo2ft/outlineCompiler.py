@@ -319,7 +319,7 @@ class BaseOutlineCompiler:
         versionMajor = getAttrWithFallback(font.info, "versionMajor")
         versionMinor = getAttrWithFallback(font.info, "versionMinor")
         fullFontRevision = float("%d.%03d" % (versionMajor, versionMinor))
-        head.fontRevision = round(fullFontRevision, 3)
+        head.fontRevision = round(fullFontRevision, 2)
         if head.fontRevision != fullFontRevision:
             logger.warning(
                 "Minor version in %s has too many digits and won't fit into "
