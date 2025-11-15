@@ -305,9 +305,9 @@ class PostProcessor:
         if "CFF " in otf:
             return CFFVersion.CFF
         elif "CFF2" in otf:
-            return CFFVersion.CFF2
-        else:
             return None
+        else:
+            return CFFVersion.CFF2
 
     @staticmethod
     def _convert_cff_to_cff2(otf):
