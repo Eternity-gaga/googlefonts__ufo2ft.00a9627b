@@ -98,13 +98,8 @@ MARK_PREFIX = LIGA_SEPARATOR = "_"
 LIGA_NUM_RE = re.compile(r".*?(\d+)$")
 
 
-def parseAnchorName(
-    anchorName,
-    markPrefix=MARK_PREFIX,
-    ligaSeparator=LIGA_SEPARATOR,
-    ligaNumRE=LIGA_NUM_RE,
-    ignoreRE=None,
-):
+def parseAnchorName(anchorName, markPrefix=MARK_PREFIX, ligaSeparator=
+    LIGA_SEPARATOR, ligaNumRE=LIGA_NUM_RE, ignoreRE=None):
     """Parse anchor name and return a tuple that specifies:
     1) whether the anchor is a "mark" anchor (bool);
     2) the "key" name of the anchor, i.e. the name after stripping all the
@@ -116,37 +111,27 @@ def parseAnchorName(
     sub-strings in the anchor name that should be ignored when parsing the
     three elements above.
     """
-    number = None
     if ignoreRE is not None:
         anchorName = re.sub(ignoreRE, "", anchorName)
-
-    m = ligaNumRE.match(anchorName)
-    if not m:
+    
+    isMark = anchorName.startswith(markPrefix)
+    if isMark:
+        key = anchorName[len(markPrefix):]
+    else:
         key = anchorName
-    else:
-        number = m.group(1)
-        key = anchorName.rstrip(number)
-        separator = ligaSeparator
-        if key.endswith(separator):
-            assert separator
-            key = key[: -len(separator)]
-            number = int(number)
-        else:
-            # not a valid ligature anchor name
-            key = anchorName
-            number = None
-
-    if anchorName.startswith(markPrefix) and key:
-        if number is not None:
-            raise ValueError("mark anchor cannot be numbered: %r" % anchorName)
-        isMark = True
-        key = key[len(markPrefix) :]
-        if not key:
-            raise ValueError("mark anchor key is nil: %r" % anchorName)
-    else:
-        isMark = False
-
-    return isMark, key, number
+    
+    number = None
+    # Check for ligature component number
+    match = ligaNumRE.match(key)
+    if match:
+        num_str = match.group(1)
+        if num_str:
+            number = int(num_str)
+            key = key[:match.start(1)]
+            if key.endswith(ligaSeparator):
+                key = key[:-len(ligaSeparator)]
+    
+    return (isMark, key or "", number)
 
 
 class NamedAnchor:
