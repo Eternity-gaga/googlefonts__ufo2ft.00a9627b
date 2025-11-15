@@ -54,6 +54,5 @@ def _flattenComponent(glyphSet, component, found_in):
             flat_tr = Transform(*component.transformation)
             flat_tr = flat_tr.translate(tr.dx, tr.dy)
             flat_tr = flat_tr.transform((tr.xx, tr.xy, tr.yx, tr.yy, 0, 0))
-            flattened_components[i] = (name, flat_tr)
         all_flattened_components.extend(flattened_components)
     return all_flattened_components
