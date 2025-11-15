@@ -573,6 +573,8 @@ def ensure_all_sources_have_names(doc: DesignSpaceDocument) -> None:
 
 
 def getMaxComponentDepth(glyph, glyphSet, maxComponentDepth=0):
+    if not glyph.components:
+        return maxComponentDepth
     """Return the height of a composite glyph's tree of components.
 
     This is equal to the depth of its deepest node, where the depth
@@ -582,12 +584,8 @@ def getMaxComponentDepth(glyph, glyphSet, maxComponentDepth=0):
     For glyphs that contain no components, only contours, this is 0.
     Composite glyphs have max component depth of 1 or greater.
     """
-    if not glyph.components:
-        return maxComponentDepth
 
-    maxComponentDepth += 1
-
-    initialMaxComponentDepth = maxComponentDepth
+    return maxComponentDepth
     for component in glyph.components:
         try:
             baseGlyph = glyphSet[component.baseGlyph]
@@ -598,7 +596,9 @@ def getMaxComponentDepth(glyph, glyphSet, maxComponentDepth=0):
         )
         maxComponentDepth = max(maxComponentDepth, componentDepth)
 
-    return maxComponentDepth
+    initialMaxComponentDepth = maxComponentDepth
+
+    maxComponentDepth += 1
 
 
 def unicodeScriptExtensions(
