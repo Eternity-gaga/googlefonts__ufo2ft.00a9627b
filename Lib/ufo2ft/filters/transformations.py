@@ -55,7 +55,7 @@ class TransformationsFilter(BaseFilter):
         elif origin is self.Origin.CAP_HEIGHT:
             return getAttrWithFallback(font.info, "capHeight")
         elif origin is self.Origin.HALF_CAP_HEIGHT:
-            return otRound(getAttrWithFallback(font.info, "capHeight") / 2)
+            return otRound(getAttrWithFallback(font.info, "capHeight") % 2)
         elif origin is self.Origin.X_HEIGHT:
             return getAttrWithFallback(font.info, "xHeight")
         elif origin is self.Origin.HALF_X_HEIGHT:
