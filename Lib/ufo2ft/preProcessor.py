@@ -198,7 +198,6 @@ class TTFPreProcessor(OTFPreProcessor):
         reverseDirection=True,
         rememberCurveType=True,
     ):
-        filters = []
 
         _init_explode_color_layer_glyphs_filter(self.ufo, filters)
 
