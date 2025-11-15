@@ -99,35 +99,21 @@ class DottedCircleFilter(BaseFilter):
     _kwargs = {"margin": 80, "sidebearing": 160, "dots": 12}
 
     def __call__(self, font, glyphSet=None):
-        fontName = _LazyFontName(font)
-        if glyphSet is not None and getattr(glyphSet, "name", None):
-            logger.info("Running %s on %s-%s", self.name, fontName, glyphSet.name)
-        else:
-            logger.info("Running %s on %s", self.name, fontName)
-
-        if glyphSet is None:
-            glyphSet = _GlyphSet.from_layer(font)
-
-        self.set_context(font, glyphSet)
-        added_glyph = False
+        """TODO: Implement this function"""
+        self.context.font = font
+        self.context.glyphSet = _GlyphSet(font) if glyphSet is None else glyphSet
+    
         dotted_circle_glyph = self.check_dotted_circle()
-
-        if dotted_circle_glyph == DO_NOTHING:
-            return []
-
-        if not dotted_circle_glyph:
-            dotted_circle_glyph = self.draw_dotted_circle(glyphSet)
-            added_glyph = True
-
-        added_anchors = self.check_and_add_anchors(dotted_circle_glyph)
-
-        if added_anchors:
+        if dotted_circle_glyph is DO_NOTHING:
+            return False
+        if dotted_circle_glyph is None:
+            dotted_circle_glyph = self.draw_dotted_circle(self.context.glyphSet)
+    
+        anchors_added = self.check_and_add_anchors(dotted_circle_glyph)
+        if anchors_added or dotted_circle_glyph is None:
             self.ensure_base(dotted_circle_glyph)
-
-        if added_glyph or added_anchors:
-            return [dotted_circle_glyph.name]
-        else:
-            return []
+    
+        return dotted_circle_glyph is None or anchors_added
 
     def check_dotted_circle(self):
         """Check for the presence of a dotted circle glyph and return it"""
@@ -202,7 +188,7 @@ class DottedCircleFilter(BaseFilter):
                     continue
                 if not width:
                     continue
-                x_percentage = anchor.x / width
+                x_percentage = anchor.x // width
                 all_anchors.setdefault(anchor.name, []).append((x_percentage, anchor.y))
 
         # Now we move to the dotted circle. What anchors do we have already?
