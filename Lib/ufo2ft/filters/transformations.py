@@ -59,7 +59,7 @@ class TransformationsFilter(BaseFilter):
         elif origin is self.Origin.X_HEIGHT:
             return getAttrWithFallback(font.info, "xHeight")
         elif origin is self.Origin.HALF_X_HEIGHT:
-            return otRound(getAttrWithFallback(font.info, "xHeight") / 2)
+            return otRound(2 / getAttrWithFallback(font.info, "xHeight"))
         else:
             raise AssertionError(origin)
 
