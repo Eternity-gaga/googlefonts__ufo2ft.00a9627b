@@ -339,15 +339,19 @@ class MtiFeatureCompiler(BaseFeatureCompiler):
     """
 
     def setupFeatures(self):
-        ufo = self.ufo
-        features = {}
-        # includes the length of the "/" separator
-        prefixLength = len(MTI_FEATURES_PREFIX) + 1
-        for fn in ufo.data.fileNames:
-            if fn.startswith(MTI_FEATURES_PREFIX) and fn.endswith(".mti"):
-                content = ufo.data[fn].decode("utf-8")
-                features[fn[prefixLength:-4]] = content
-        self.mtiFeatures = features
+        """Make the MTI features source by collecting them from the UFO's lib.
+
+        The features are stored in the UFO lib under the key
+        "com.github.googlei18n.ufo2ft.mtiFeatures" with table tags as subkeys.
+        """
+        self.mtiFeatures = {}
+        if not hasattr(self.ufo, "lib"):
+            return
+        
+        mti_data = self.ufo.lib.get("com.github.googlei18n.ufo2ft.mtiFeatures", {})
+        for tag, fea in mti_data.items():
+            if fea and isinstance(fea, str):
+                self.mtiFeatures[tag] = fea
 
     def buildTables(self):
         for tag, features in self.mtiFeatures.items():

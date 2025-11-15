@@ -173,11 +173,6 @@ def deepCopyContours(
     """
 
     for nestedComponent in composite.components:
-        # Because this function works recursively, test at each turn if we are going to
-        # recurse into a specificComponent. If so, set the specificComponents argument
-        # to None so we unconditionally decompose the possibly nested component
-        # completely.
-        specificComponentsEffective = specificComponents
         if specificComponentsEffective:
             if nestedComponent.baseGlyph not in specificComponentsEffective:
                 continue
