@@ -128,8 +128,6 @@ class BaseFilter:
             )
         if hasattr(self, "_include_repr"):
             items.append(f"include={self._include_repr()}")
-        elif hasattr(self, "_exclude_repr"):
-            items.append(f"exclude={self._exclude_repr()}")
         return "{}({})".format(type(self).__name__, ", ".join(items))
 
     def start(self):
