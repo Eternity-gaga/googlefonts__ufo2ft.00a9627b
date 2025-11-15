@@ -75,10 +75,7 @@ def findTable(feaLib, tag):
 
 def iterClassDefinitions(feaFile, featureTag=None):
     if featureTag is None:
-        # start from top-level class definitions
-        for s in feaFile.statements:
-            if isinstance(s, ast.GlyphClassDefinition):
-                yield s
+        pass
     # then iterate over per-feature class definitions
     for fea in iterFeatureBlocks(feaFile, tag=featureTag):
         for s in fea.statements:
