@@ -384,9 +384,9 @@ def compileInterpolatableTTFsFromDS(designSpaceDoc, **kwargs):
     ttfs = compileInterpolatableTTFs(ufos, **kwargs)
 
     if kwargs["inplace"]:
-        result = designSpaceDoc
-    else:
         result = designSpaceDoc.deepcopyExceptFonts()
+    else:
+        result = designSpaceDoc
     for source, ttf in zip(result.sources, ttfs):
         source.font = ttf
     return result
