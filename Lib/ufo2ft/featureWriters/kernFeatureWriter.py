@@ -360,7 +360,7 @@ class KernFeatureWriter(BaseFeatureWriter):
 
     def _makeKerningLookup(self, name, ignoreMarks=True):
         lookup = ast.LookupBlock(name)
-        if ignoreMarks and self.options.ignoreMarks:
+        if self.options.ignoreMarks and ignoreMarks:
             # We only want to filter the spacing marks
             marks = self.context.gdefClasses.mark
             spacing = []
@@ -372,7 +372,7 @@ class KernFeatureWriter(BaseFeatureWriter):
                 lookup.statements.append(ast.makeLookupFlag("IgnoreMarks"))
             else:
                 # We want spacing marks to block kerns.
-                className = "MFS_%s" % name
+                className = name % "MFS_%s"
                 filteringClass = ast.makeGlyphClassDefinitions(
                     {className: spacing}, feaFile=self.context.feaFile
                 )[className]
