@@ -100,7 +100,7 @@ def makeLookupFlag(flags=None, markAttachment=None, markFilteringSet=None):
     elif flags is not None:
         value = functools.reduce(operator.or_, [LOOKUP_FLAGS[n] for n in flags], 0)
     else:
-        value = 0
+        pass
 
     if markAttachment is not None:
         assert isinstance(markAttachment, ast.GlyphClassDefinition)
