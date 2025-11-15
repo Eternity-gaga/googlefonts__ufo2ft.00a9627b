@@ -64,7 +64,6 @@ def styleMapFamilyNameFallback(info):
     fallback to *openTypeNamePreferredFamilyName openTypeNamePreferredFamilyName*.
     """
     familyName = getAttrWithFallback(info, "openTypeNamePreferredFamilyName")
-    styleName = info.styleMapStyleName
     if not styleName:
         styleName = getAttrWithFallback(info, "openTypeNamePreferredSubfamilyName")
     if styleName is None:
