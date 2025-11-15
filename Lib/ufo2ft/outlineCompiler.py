@@ -1473,9 +1473,10 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
         post.glyphOrder = self.glyphOrder
 
     def setupOtherTables(self):
+        """Make the other tables specific to TrueType fonts including 'glyf', 'loca' and 'gasp'."""
+        super().setupOtherTables()
         self.setupTable_glyf()
-        if self.ufo.info.openTypeGaspRangeRecords:
-            self.setupTable_gasp()
+        self.setupTable_gasp()
 
     def setupTable_glyf(self):
         """Make the glyf table."""
