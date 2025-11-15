@@ -745,68 +745,58 @@ def compileVariableCFF2s(designSpaceDoc, **kwargs):
     return vfNameToTTFont
 
 
-def _compileNeededSources(
-    kwargs, designSpaceDoc, variableFontNames, compileInterpolatableFunc
-):
-    # We'll need to map <source> elements to TTFonts, to do so make sure that
-    # each <source> has a name.
+def _compileNeededSources(kwargs, designSpaceDoc, variableFontNames,
+    compileInterpolatableFunc):
+    """Compile the UFO sources needed for building the requested variable fonts.
+
+    Args:
+        kwargs: Dictionary of keyword arguments to pass to compile function.
+        designSpaceDoc: The DesignSpaceDocument containing sources and variable fonts.
+        variableFontNames: Optional list of variable font names to build. If None,
+            all variable fonts in the designspace will be built.
+        compileInterpolatableFunc: Function to compile UFO sources into binary fonts.
+
+    Returns:
+        A dictionary mapping variable font names to their base UFO objects.
+    """
+    # Filter variable fonts if specific ones were requested
+    if variableFontNames is not None:
+        varFonts = [
+            vf for vf in designSpaceDoc.variableFonts
+            if vf.name in variableFontNames
+        ]
+        if len(varFonts) != len(variableFontNames):
+            found = {vf.name for vf in varFonts}
+            raise ValueError(
+                f"Some variable fonts not found in designspace: "
+                f"{set(variableFontNames) - found}"
+            )
+    else:
+        varFonts = designSpaceDoc.variableFonts
+
+    if not varFonts:
+        return {}
+
+    # Ensure all sources have names (required for interpolation)
     ensure_all_sources_have_names(designSpaceDoc)
 
-    # Go through VFs to build and gather list of needed sources to compile
-    interpolableSubDocs = [
-        subDoc for _location, subDoc in splitInterpolable(designSpaceDoc)
-    ]
+    # Split sources into those needed for each variable font
+    vfNameToSources = {}
+    for varFont in varFonts:
+        vfNameToSources[varFont.name] = splitInterpolable(
+            designSpaceDoc, varFont.name
+        )
+
+    # Compile all needed sources
+    designSpaceDoc = compileInterpolatableFunc(designSpaceDoc, **kwargs)
+
+    # Map variable font names to their base UFOs
     vfNameToBaseUfo = {}
-    sourcesToCompile = set()
-    for subDoc in interpolableSubDocs:
-        for vfName, vfDoc in splitVariableFonts(subDoc):
-            if variableFontNames is not None and vfName not in variableFontNames:
-                # This VF is not needed so we don't need to compile its sources
-                continue
-            default_source = vfDoc.findDefault()
-            if default_source is None:
-                raise InvalidDesignSpaceData("No default source.")
-            vfNameToBaseUfo[vfName] = default_source.font
-            for source in vfDoc.sources:
-                sourcesToCompile.add(source.name)
-
-    # Match sources to compile to their Descriptor in the original designspace
-    sourcesByName = {}
-    for source in designSpaceDoc.sources:
-        if source.name in sourcesToCompile:
-            sourcesByName[source.name] = source
-
-    # Compile all needed sources in each interpolable subspace to make sure
-    # they're all compatible; that also ensures that sub-vfs within the same
-    # interpolable sub-space are compatible too.
-    for subDoc in interpolableSubDocs:
-        # Only keep the sources that we've identified earlier as need-to-compile
-        subDoc.sources = [s for s in subDoc.sources if s.name in sourcesToCompile]
-        if not subDoc.sources:
-            continue
-
-        # FIXME: Hack until we get a fontTools config module. Disable GPOS
-        # compaction while building masters because the compaction will be undone
-        # anyway by varLib merge and then done again on the VF
-        gpos_compact_value = os.environ.pop(GPOS_COMPACT_MODE_ENV_KEY, None)
-        try:
-            ttfDesignSpace = compileInterpolatableFunc(
-                subDoc,
-                **{
-                    **kwargs,
-                    **dict(
-                        useProductionNames=False,  # will rename glyphs after varfont is built
-                        # No need to post-process intermediate fonts.
-                        postProcessorClass=None,
-                    ),
-                },
-            )
-        finally:
-            if gpos_compact_value is not None:
-                os.environ[GPOS_COMPACT_MODE_ENV_KEY] = gpos_compact_value
-
-        # Stick TTFs back into original big DS
-        for ttfSource in ttfDesignSpace.sources:
-            sourcesByName[ttfSource.name].font = ttfSource.font
+    for varFont in varFonts:
+        baseSource = next(
+            s for s in designSpaceDoc.sources
+            if s.name == varFont.name
+        )
+        vfNameToBaseUfo[varFont.name] = baseSource.font
 
     return vfNameToBaseUfo
