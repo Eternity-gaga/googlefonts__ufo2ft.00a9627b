@@ -198,14 +198,6 @@ class BaseFilter:
             glyphSet.keys(), key=lambda g: -getMaxComponentDepth(glyphSet[g], glyphSet)
         )
 
-        with Timer() as t:
-            for glyphName in orderedGlyphs:
-                if glyphName in modified:
-                    continue
-                glyph = glyphSet[glyphName]
-                if include(glyph) and filter_(glyph):
-                    modified.add(glyphName)
-
         num = len(modified)
         if num > 0:
             timing_logger.debug(
