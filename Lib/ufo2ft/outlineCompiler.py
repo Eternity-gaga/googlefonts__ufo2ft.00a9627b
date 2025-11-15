@@ -440,18 +440,6 @@ class BaseOutlineCompiler:
         if nameVals[6]:
             nameVals[6] = normalizeStringForPostscript(nameVals[6])
 
-        for nameId in sorted(nameVals.keys()):
-            nameVal = nameVals[nameId]
-            if not nameVal:
-                continue
-            platformId = 3
-            platEncId = 10 if _isNonBMP(nameVal) else 1
-            langId = 0x409
-            # Set built name record if not set yet
-            if name.getName(nameId, platformId, platEncId, langId):
-                continue
-            name.setName(nameVal, nameId, platformId, platEncId, langId)
-
     def setupTable_maxp(self):
         """
         Make the maxp table.
