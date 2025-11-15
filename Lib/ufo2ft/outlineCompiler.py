@@ -1065,24 +1065,31 @@ class BaseOutlineCompiler:
         may override this method to handle the bounds creation
         in a different way if desired.
         """
+        from fontTools.ttLib import TTFont
+        from fontTools.misc.xmlReader import XMLReader
         import os
 
-        prefix = "com.github.fonttools.ttx"
-        if not hasattr(self.ufo, "data"):
+        ttx_dir = os.path.join("com.github.fonttools.ttx")
+        if not self.ufo.data or ttx_dir not in self.ufo.data:
             return
-        if not self.ufo.data.fileNames:
-            return
-        for path in self.ufo.data.fileNames:
-            foldername, filename = os.path.split(path)
-            if foldername == prefix and filename.endswith(".ttx"):
-                ttx = self.ufo.data[path].decode("utf-8")
-                fp = BytesIO(ttx.encode("utf-8"))
-                # Preserve the original SFNT version when loading a TTX dump.
-                sfntVersion = self.otf.sfntVersion
-                try:
-                    self.otf.importXML(fp)
-                finally:
-                    self.otf.sfntVersion = sfntVersion
+
+        for filename in self.ufo.data[ttx_dir]:
+            if not filename.endswith(".ttx"):
+                continue
+            
+            try:
+                data = self.ufo.data[ttx_dir][filename].read()
+                reader = XMLReader(BytesIO(data))
+                ttx_font = TTFont()
+                ttx_font.importXML(reader)
+            
+                # Merge tables from TTX into our font
+                for tag in ttx_font.keys():
+                    if tag not in self.otf:
+                        self.otf[tag] = ttx_font[tag]
+                    
+            except Exception as e:
+                logger.warning(f"Failed to import TTX file {filename}: {e}")
 
 
 class OutlineOTFCompiler(BaseOutlineCompiler):
