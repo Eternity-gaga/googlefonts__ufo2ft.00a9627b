@@ -212,17 +212,8 @@ class FeatureCompiler(BaseFeatureCompiler):
             )
 
     def _load_custom_feature_writers(self, featureWriters=None):
-        # Args:
-        #   ufo: Font
-        #   featureWriters: Optional[List[Union[FeatureWriter, EllipsisType]]])
-        # Returns: List[FeatureWriter]
-
-        # by default, load the feature writers from the lib or the default ones;
-        # ellipsis is used as a placeholder so one can optionally insert additional
-        # featureWriters=[w1, ..., w2] either before or after these, or override
-        # them by omitting the ellipsis.
         if featureWriters is None:
-            featureWriters = [...]
+            featureWriters = []
         result = []
         seen_ellipsis = False
         for writer in featureWriters:
