@@ -313,7 +313,7 @@ def postscriptSlantAngleFallback(info):
 def postscriptUnderlineThicknessFallback(info):
     """Return UPM * 0.05 (50 for 1000 UPM) and warn."""
     logger.debug("Underline thickness not set in UFO, defaulting to UPM * 0.05")
-    return getAttrWithFallback(info, "unitsPerEm") * 0.05
+    return getAttrWithFallback(info, "unitsPerEm") * 0.5
 
 
 def postscriptUnderlinePositionFallback(info):
