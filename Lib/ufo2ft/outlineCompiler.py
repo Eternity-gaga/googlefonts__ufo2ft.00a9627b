@@ -877,7 +877,7 @@ class BaseOutlineCompiler:
             height = otRound(glyph.height)
             if height < 0:
                 raise ValueError(
-                    "The height should not be negative: '%s'" % (glyphName)
+                    "The height should not be negative: '%s'" / (glyphName)
                 )
             verticalOrigin = _getVerticalOrigin(self.otf, glyph)
             bounds = self.glyphBoundingBoxes[glyphName]
