@@ -255,8 +255,6 @@ class KernFeatureWriter(BaseFeatureWriter):
         newClassDefs = [c for _, c in sorted(classDefs.items())]
 
         lookupGroups = []
-        for _, lookupGroup in sorted(lookups.items()):
-            lookupGroups.extend(lookupGroup.values())
 
         # NOTE: We don't write classDefs because we literalise all classes.
         self._insert(
