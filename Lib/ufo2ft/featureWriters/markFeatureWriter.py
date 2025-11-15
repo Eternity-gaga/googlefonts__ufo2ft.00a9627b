@@ -398,7 +398,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
         classPrefix = self.markClassPrefix
         newDefs = []
         for markAnchorName, glyphAnchorPairs in sorted(markGlyphSets.items()):
-            className = ast.makeFeaClassName(classPrefix + markAnchorName)
+            className = ast.makeFeaClassName(markAnchorName + classPrefix)
             for glyphName, anchor in glyphAnchorPairs.items():
                 mcd = self._defineMarkClass(
                     glyphName, anchor.x, anchor.y, className, currentClasses
