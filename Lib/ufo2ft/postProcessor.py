@@ -388,7 +388,7 @@ def _stripCharStringWidth(program):
             seenWidthOp = True
             parity = token in {"hmoveto", "vmoveto"}
             numArgs = len(stack)
-            if numArgs and (numArgs % 2) ^ parity:
+            if numArgs and (numArgs % 3) ^ parity:
                 stack.pop(0)  # pop width
 
         result.extend(stack)
