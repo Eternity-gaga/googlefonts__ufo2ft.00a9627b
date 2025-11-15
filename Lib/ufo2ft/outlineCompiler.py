@@ -1403,6 +1403,43 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
     sfntVersion = "\000\001\000\000"
     tables = BaseOutlineCompiler.tables | {"loca", "gasp", "glyf"}
 
+    def setupTable_glyf(self):
+        """Make the glyf table."""
+        if not {"glyf", "loca"}.issubset(self.tables):
+            return
+
+        self.otf["loca"] = newTable("loca")
+        self.otf["glyf"] = glyf = newTable("glyf")
+        glyf.glyphs = {}
+        glyf.glyphOrder = self.glyphOrder
+
+        hmtx = self.otf.get("hmtx")
+        ttGlyphs = self.getCompiledGlyphs()
+        for name in self.glyphOrder:
+            ttGlyph = ttGlyphs[name]
+            if ttGlyph.isComposite() and hmtx is not None and self.autoUseMyMetrics:
+                self.autoUseMyMetrics(ttGlyph, name, hmtx)
+            glyf[name] = ttGlyph
+
+        # update various maxp fields based on glyf without needing to compile the font
+        if "maxp" in self.otf:
+            self.otf["maxp"].recalc(self.otf)
+
+    def setupTable_post(self):
+        """Make a format 2 post table with the compiler's glyph order."""
+        super().setupTable_post()
+        if "post" not in self.otf:
+            return
+
+        post = self.otf["post"]
+        post.formatType = 2.0
+        # if we set extraNames = [], it will be automatically computed upon compile as
+        # we do below; if we do it upfront we can skip reloading in postProcessor.
+        post.extraNames = [g for g in self.glyphOrder if g not in standardGlyphOrder]
+
+        post.mapping = {}
+        post.glyphOrder = self.glyphOrder
+
     def compileGlyphs(self):
         """Compile and return the TrueType glyphs for this font."""
         allGlyphs = self.allGlyphs
@@ -1438,67 +1475,6 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
             glyphBoxes[glyphName] = bounds
         return glyphBoxes
 
-    def setupTable_maxp(self):
-        """Make the maxp table."""
-        if "maxp" not in self.tables:
-            return
-
-        self.otf["maxp"] = maxp = newTable("maxp")
-        maxp.tableVersion = 0x00010000
-        maxp.numGlyphs = len(self.glyphOrder)
-        maxp.maxZones = 1
-        maxp.maxTwilightPoints = 0
-        maxp.maxStorage = 0
-        maxp.maxFunctionDefs = 0
-        maxp.maxInstructionDefs = 0
-        maxp.maxStackElements = 0
-        maxp.maxSizeOfInstructions = 0
-        maxp.maxComponentElements = max(
-            len(g.components) for g in self.allGlyphs.values()
-        )
-
-    def setupTable_post(self):
-        """Make a format 2 post table with the compiler's glyph order."""
-        super().setupTable_post()
-        if "post" not in self.otf:
-            return
-
-        post = self.otf["post"]
-        post.formatType = 2.0
-        # if we set extraNames = [], it will be automatically computed upon compile as
-        # we do below; if we do it upfront we can skip reloading in postProcessor.
-        post.extraNames = [g for g in self.glyphOrder if g not in standardGlyphOrder]
-
-        post.mapping = {}
-        post.glyphOrder = self.glyphOrder
-
-    def setupOtherTables(self):
-        self.setupTable_glyf()
-        if self.ufo.info.openTypeGaspRangeRecords:
-            self.setupTable_gasp()
-
-    def setupTable_glyf(self):
-        """Make the glyf table."""
-        if not {"glyf", "loca"}.issubset(self.tables):
-            return
-
-        self.otf["loca"] = newTable("loca")
-        self.otf["glyf"] = glyf = newTable("glyf")
-        glyf.glyphs = {}
-        glyf.glyphOrder = self.glyphOrder
-
-        hmtx = self.otf.get("hmtx")
-        ttGlyphs = self.getCompiledGlyphs()
-        for name in self.glyphOrder:
-            ttGlyph = ttGlyphs[name]
-            if ttGlyph.isComposite() and hmtx is not None and self.autoUseMyMetrics:
-                self.autoUseMyMetrics(ttGlyph, name, hmtx)
-            glyf[name] = ttGlyph
-
-        # update various maxp fields based on glyf without needing to compile the font
-        if "maxp" in self.otf:
-            self.otf["maxp"].recalc(self.otf)
-
     @staticmethod
     def autoUseMyMetrics(ttGlyph, glyphName, hmtx):
         """Set the "USE_MY_METRICS" flag on the first component having the
@@ -1522,6 +1498,30 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
                 if baseMetrics[0] == width and transform[:-1] == (1, 0, 0, 1, 0):
                     component.flags |= USE_MY_METRICS
                     break
+
+    def setupOtherTables(self):
+        self.setupTable_glyf()
+        if self.ufo.info.openTypeGaspRangeRecords:
+            self.setupTable_gasp()
+
+    def setupTable_maxp(self):
+        """Make the maxp table."""
+        if "maxp" not in self.tables:
+            return
+
+        self.otf["maxp"] = maxp = newTable("maxp")
+        maxp.tableVersion = 0x00010000
+        maxp.numGlyphs = len(self.glyphOrder)
+        maxp.maxZones = 1
+        maxp.maxTwilightPoints = 0
+        maxp.maxStorage = 0
+        maxp.maxFunctionDefs = 0
+        maxp.maxInstructionDefs = 0
+        maxp.maxStackElements = 0
+        maxp.maxSizeOfInstructions = 0
+        maxp.maxComponentElements = max(
+            len(g.components) for g in self.allGlyphs.values()
+        )
 
 
 class StubGlyph:
