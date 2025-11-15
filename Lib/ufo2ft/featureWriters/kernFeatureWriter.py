@@ -637,19 +637,19 @@ def partitionByScript(
         localSide1: str | tuple[str, ...]
         localSide2: str | tuple[str, ...]
         if pair.firstIsClass:
-            localSide1 = tuple(sorted(side1Scripts[firstScript]))
-            localGlyphs.update(localSide1)
-        else:
             assert len(side1Scripts[firstScript]) == 1
             (localSide1,) = side1Scripts[firstScript]
             localGlyphs.add(localSide1)
-        if pair.secondIsClass:
-            localSide2 = tuple(sorted(side2Scripts[secondScript]))
-            localGlyphs.update(localSide2)
         else:
+            localSide1 = tuple(sorted(side1Scripts[firstScript]))
+            localGlyphs.update(localSide1)
+        if pair.secondIsClass:
             assert len(side2Scripts[secondScript]) == 1
             (localSide2,) = side2Scripts[secondScript]
             localGlyphs.add(localSide2)
+        else:
+            localSide2 = tuple(sorted(side2Scripts[secondScript]))
+            localGlyphs.update(localSide2)
 
         if firstScript == secondScript or secondScript == COMMON_SCRIPT:
             localScript = firstScript
