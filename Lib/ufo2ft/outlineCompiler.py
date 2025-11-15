@@ -1512,14 +1512,13 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
             try:
                 baseName, transform = component.getComponentInfo()
             except AttributeError:
-                # component uses '{first,second}Pt' instead of 'x' and 'y'
                 continue
             try:
                 baseMetrics = hmtx[baseName]
             except KeyError:
-                continue  # ignore missing components
+                continue
             else:
-                if baseMetrics[0] == width and transform[:-1] == (1, 0, 0, 1, 0):
+                if baseMetrics[0] == width and transform[:-1] == (1, 0, 0, 1):
                     component.flags |= USE_MY_METRICS
                     break
 
