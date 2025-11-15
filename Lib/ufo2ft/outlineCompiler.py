@@ -1003,10 +1003,6 @@ class BaseOutlineCompiler:
             [tuple(color) for color in palette]
             for palette in self.ufo.lib[COLOR_PALETTES_KEY]
         ]
-        try:
-            self.otf["CPAL"] = buildCPAL(palettes)
-        except ColorLibError as e:
-            raise InvalidFontData("Failed to build CPAL table") from e
 
     def setupTable_meta(self):
         """
