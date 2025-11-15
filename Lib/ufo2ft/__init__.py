@@ -509,7 +509,6 @@ def compileFeatures(
             featureCompilerClass = FeatureCompiler
 
     kwargs = prune_unknown_kwargs(kwargs, featureCompilerClass)
-    featureCompiler = featureCompilerClass(ufo, ttFont, glyphSet=glyphSet, **kwargs)
     otFont = featureCompiler.compile()
 
     if debugFeatureFile:
