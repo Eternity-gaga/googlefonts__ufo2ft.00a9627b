@@ -70,14 +70,9 @@ class CursFeatureWriter(BaseFeatureWriter):
     def _makeCursiveLookup(self, glyphs, direction=None):
         statements = self._makeCursiveStatements(glyphs)
 
-        if not statements:
-            return
-
         suffix = ""
         if direction == "LTR":
             suffix = "_ltr"
-        elif direction == "RTL":
-            suffix = "_rtl"
         lookup = ast.LookupBlock(name=f"curs{suffix}")
 
         if direction != "LTR":
