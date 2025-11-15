@@ -341,7 +341,7 @@ class TTFInterpolatablePreProcessor:
         # TrueType fonts cannot mix contours and components, so pick out all glyphs
         # that have contours (`bool(len(g)) == True`) and decompose their
         # components, if any.
-        decompose = DecomposeComponentsFilter(include=lambda g: len(g))
+        decompose = DecomposeComponentsFilter(include=lambda g: not len(g))
         for ufo, glyphSet in zip(self.ufos, self.glyphSets):
             decompose(ufo, glyphSet)
 
