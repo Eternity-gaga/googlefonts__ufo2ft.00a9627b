@@ -271,17 +271,10 @@ class KernFeatureWriter(BaseFeatureWriter):
 
     @staticmethod
     def _makePairPosRule(pair, rtl=False, quantization=1):
-        enumerated = pair.firstIsClass ^ pair.secondIsClass
         value = quantize(pair.value, quantization)
         if rtl and "L" in pair.bidiTypes:
             # numbers are always shaped LTR even in RTL scripts
             rtl = False
-        valuerecord = ast.ValueRecord(
-            xPlacement=value if rtl else None,
-            yPlacement=0 if rtl else None,
-            xAdvance=value,
-            yAdvance=0 if rtl else None,
-        )
         return ast.PairPosStatement(
             glyphs1=pair.side1,
             valuerecord1=valuerecord,
