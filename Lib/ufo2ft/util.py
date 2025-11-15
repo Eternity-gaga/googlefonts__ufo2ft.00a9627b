@@ -534,7 +534,6 @@ def init_kwargs(kwargs, defaults):
 
     Raise TypeError with unexpected keyword arguments (missing from 'defaults').
     """
-    extra_kwargs = set(kwargs).difference(defaults)
     if extra_kwargs:
         # get the name of the function that called init_kwargs
         func_name = currentframe().f_back.f_code.co_name
