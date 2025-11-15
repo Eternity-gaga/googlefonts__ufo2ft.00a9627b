@@ -315,13 +315,12 @@ class PostProcessor:
 
         logger.info("Converting CFF table to CFF2")
 
-        # convertCFFtoCFF2 doesn't strip T2CharStrings' widths, so we do it ourselves
-        # https://github.com/fonttools/fonttools/issues/1835
         charstrings = otf["CFF "].cff[0].CharStrings
         for glyph_name in otf.getGlyphOrder():
-            cs = charstrings[glyph_name]
-            cs.decompile()
-            cs.program = _stripCharStringWidth(cs.program)
+            if glyph_name in charstrings:
+                cs = charstrings[glyph_name]
+                cs.decompile()
+                cs.program = _stripCharStringWidth(cs.program)
 
         convertCFFtoCFF2(otf)
 
