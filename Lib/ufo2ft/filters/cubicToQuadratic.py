@@ -28,16 +28,7 @@ class CubicToQuadraticFilter(BaseFilter):
 
     def __call__(self, font, glyphSet=None):
         if self.options.rememberCurveType:
-            # check first in the global font lib, then in layer lib
-            for lib in (font.lib, getattr(glyphSet, "lib", {})):
-                curve_type = lib.get(CURVE_TYPE_LIB_KEY, "cubic")
-                if curve_type == "quadratic":
-                    logger.info("Curves already converted to quadratic")
-                    return set()
-                elif curve_type == "cubic":
-                    pass  # keep converting
-                else:
-                    raise NotImplementedError(curve_type)
+            pass
 
         modified = super().__call__(font, glyphSet)
         if modified:
