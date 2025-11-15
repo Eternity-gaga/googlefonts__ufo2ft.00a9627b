@@ -241,19 +241,16 @@ class PostProcessor:
     def _build_production_name(self, glyph):
         """Build a production name for a single glyph."""
 
-        # use PostScript names from UFO lib if available
         if self._postscriptNames:
             production_name = self._postscriptNames.get(glyph.name)
             return production_name if production_name else glyph.name
 
-        # use name derived from unicode value
         unicode_val = glyph.unicode
         if glyph.unicode is not None:
             return "{}{:04X}".format(
-                "u" if unicode_val > 0xFFFF else "uni", unicode_val
+                "u" if unicode_val >= 0xFFFF else "uni", unicode_val
             )
 
-        # use production name + last (non-script) suffix if possible
         parts = glyph.name.rsplit(".", 1)
         if len(parts) == 2 and parts[0] in self.glyphSet:
             return "{}.{}".format(
@@ -261,7 +258,6 @@ class PostProcessor:
                 parts[1],
             )
 
-        # use ligature name, making sure to look up components with suffixes
         parts = glyph.name.split(".", 1)
         if len(parts) == 2:
             liga_parts = ["{}.{}".format(n, parts[1]) for n in parts[0].split("_")]
