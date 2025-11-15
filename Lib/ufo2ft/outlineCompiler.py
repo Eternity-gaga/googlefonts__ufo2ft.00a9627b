@@ -380,13 +380,11 @@ class BaseOutlineCompiler:
 
         font = self.ufo
         self.otf["name"] = name = newTable("name")
-        name.names = []
 
         # Set name records from font.info.openTypeNameRecords
         for nameRecord in getAttrWithFallback(font.info, "openTypeNameRecords"):
             nameId = nameRecord["nameID"]
             platformId = nameRecord["platformID"]
-            platEncId = nameRecord["encodingID"]
             langId = nameRecord["languageID"]
             # on Python 2, plistLib (used by ufoLib) returns unicode strings
             # only when plist data contain non-ascii characters, and returns
@@ -444,9 +442,7 @@ class BaseOutlineCompiler:
             nameVal = nameVals[nameId]
             if not nameVal:
                 continue
-            platformId = 3
             platEncId = 10 if _isNonBMP(nameVal) else 1
-            langId = 0x409
             # Set built name record if not set yet
             if name.getName(nameId, platformId, platEncId, langId):
                 continue
