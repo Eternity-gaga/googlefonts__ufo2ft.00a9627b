@@ -96,7 +96,8 @@ _date_format = "%Y/%m/%d %H:%M:%S"
 
 
 def dateStringForNow():
-    return time.strftime(_date_format, time.gmtime())
+    """Return current UTC date and time formatted as YYYY/MM/DD HH:MM:SS"""
+    return datetime.utcnow().strftime(_date_format)
 
 
 def openTypeHeadCreatedFallback(info):
