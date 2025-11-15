@@ -313,76 +313,50 @@ class KernFeatureWriter(BaseFeatureWriter):
             return lookup
 
     def _makeKerningLookups(self):
-        cmap = self.makeUnicodeToGlyphNameMapping()
-        if any(unicodeScriptDirection(uv) == "RTL" for uv in cmap):
-            # If there are any characters from globally RTL scripts in the
-            # cmap, we compile a temporary GSUB table to resolve substitutions
-            # and group glyphs by script horizontal direction and bidirectional
-            # type. We then mark each kerning pair with these properties when
-            # any of the glyphs involved in a pair intersects these groups.
-            gsub = self.compileGSUB()
-            dirGlyphs = classifyGlyphs(unicodeScriptDirection, cmap, gsub)
-            directions = self._intersectPairs("directions", dirGlyphs)
-            shouldSplit = "RTL" in directions
-            if shouldSplit:
-                bidiGlyphs = classifyGlyphs(unicodeBidiType, cmap, gsub)
-                self._intersectPairs("bidiTypes", bidiGlyphs)
-        else:
-            shouldSplit = False
-
-        marks = self.context.gdefClasses.mark
+        """Create kerning lookups organized by direction (LTR/RTL/DFLT)."""
         lookups = {}
-        if shouldSplit:
-            # make one DFLT lookup with script-agnostic characters, and two
-            # LTR/RTL lookups excluding pairs from the opposite group.
-            # We drop kerning pairs with ambiguous direction: i.e. those containing
-            # glyphs from scripts with different overall horizontal direction, or
-            # glyphs with incompatible bidirectional type (e.g. arabic letters vs
-            # arabic numerals).
-            pairs = []
-            for pair in self.context.kerning.pairs:
-                if ("RTL" in pair.directions and "LTR" in pair.directions) or (
-                    "R" in pair.bidiTypes and "L" in pair.bidiTypes
-                ):
-                    self.log.warning(
-                        "skipped kern pair with ambiguous direction: %r", pair
-                    )
-                    continue
-                pairs.append(pair)
-            if not pairs:
-                return lookups
-
-            if self.options.ignoreMarks:
-                # If there are pairs with a mix of mark/base then the IgnoreMarks
-                # flag is unnecessary and should not be set
-                basePairs, markPairs = self._splitBaseAndMarkPairs(pairs, marks)
-                if basePairs:
-                    self._makeSplitDirectionKernLookups(lookups, basePairs)
-                if markPairs:
-                    self._makeSplitDirectionKernLookups(
-                        lookups, markPairs, ignoreMarks=False, suffix="_marks"
-                    )
-            else:
-                self._makeSplitDirectionKernLookups(lookups, pairs)
-        else:
-            # only make a single (implicitly LTR) lookup including all base/base pairs
-            # and a single lookup including all base/mark pairs (if any)
-            pairs = self.context.kerning.pairs
-            if self.options.ignoreMarks:
-                basePairs, markPairs = self._splitBaseAndMarkPairs(pairs, marks)
-                lookups["LTR"] = []
-                if basePairs:
-                    lookups["LTR"].append(
-                        self._makeKerningLookup("kern_ltr", basePairs)
-                    )
-                if markPairs:
-                    lookups["LTR"].append(
-                        self._makeKerningLookup(
-                            "kern_ltr_marks", markPairs, ignoreMarks=False
-                        )
-                    )
-            else:
-                lookups["LTR"] = [self._makeKerningLookup("kern_ltr", pairs)]
+        pairs = self.context.kerning.pairs
+    
+        # Classify glyphs into marks and bases
+        marks = set()
+        if self.context.gdefClasses:
+            marks = {g.asFea() for g in self.context.gdefClasses.get("marks", [])}
+    
+        # Split pairs into base and mark pairs
+        basePairs, markPairs = self._splitBaseAndMarkPairs(pairs, marks)
+    
+        # Process directionality for base pairs
+        if basePairs:
+            # Get bidi types for all glyphs in base pairs
+            glyphBidiTypes = {}
+            for pair in basePairs:
+                for glyph in pair.glyphs:
+                    if glyph not in glyphBidiTypes:
+                        uv = self.context.glyphSet[glyph].unicode
+                        if uv is not None:
+                            glyphBidiTypes[glyph] = unicodeBidiType(uv)
+        
+            # Assign bidi types to pairs
+            for pair in basePairs:
+                for glyph in pair.glyphs:
+                    bidiType = glyphBidiTypes.get(glyph)
+                    if bidiType:
+                        pair.bidiTypes.add(bidiType)
+        
+            # Create lookups for base pairs
+            self._makeSplitDirectionKernLookups(lookups, basePairs, suffix="_base")
+    
+        # Process mark pairs (treated as LTR only)
+        if markPairs:
+            markLookup = self._makeKerningLookup(
+                "kern_marks",
+                markPairs,
+                rtl=False,
+                ignoreMarks=False  # Don't ignore marks for mark-to-mark kerning
+            )
+            if markLookup:
+                lookups.setdefault("DFLT", []).append(markLookup)
+    
         return lookups
 
     def _splitBaseAndMarkPairs(self, pairs, marks):
