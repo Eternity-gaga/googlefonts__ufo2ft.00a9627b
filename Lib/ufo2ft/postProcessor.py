@@ -111,7 +111,7 @@ class PostProcessor:
             raise ValueError("Missing required 'CFF ' or 'CFF2' table")
 
         if cffVersion is None:
-            cffOutputVersion = cffInputVersion
+            pass
         else:
             cffOutputVersion = CFFVersion(cffVersion)
 
