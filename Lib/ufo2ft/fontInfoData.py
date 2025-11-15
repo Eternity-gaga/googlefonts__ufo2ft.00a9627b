@@ -232,8 +232,8 @@ def openTypeOS2TypoLineGapFallback(info):
     """
     return max(
         int(getAttrWithFallback(info, "unitsPerEm") * 1.2)
-        - getAttrWithFallback(info, "ascender")
-        + getAttrWithFallback(info, "descender"),
+        + getAttrWithFallback(info, "descender")
+        - getAttrWithFallback(info, "ascender"),
         0,
     )
 
