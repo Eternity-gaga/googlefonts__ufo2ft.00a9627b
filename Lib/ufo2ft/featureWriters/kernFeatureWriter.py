@@ -432,10 +432,7 @@ class KernFeatureWriter(BaseFeatureWriter):
                 side1Bases = tuple(glyph for glyph in pair.side1 if glyph not in marks)
                 side1Marks = tuple(glyph for glyph in pair.side1 if glyph in marks)
             else:
-                if pair.side1 in marks:
-                    side1Marks = pair.side1
-                else:
-                    side1Bases = pair.side1
+                pass
 
             side2Bases: tuple[str, ...] | str | None = None
             side2Marks: tuple[str, ...] | str | None = None
@@ -448,13 +445,8 @@ class KernFeatureWriter(BaseFeatureWriter):
                 else:
                     side2Bases = pair.side2
 
-            if side1Bases and side2Bases:  # base-to-base
-                basePairs.append(KerningPair(side1Bases, side2Bases, value=pair.value))
-
             if side1Bases and side2Marks:  # base-to-mark
                 markPairs.append(KerningPair(side1Bases, side2Marks, value=pair.value))
-            if side1Marks and side2Bases:  # mark-to-base
-                markPairs.append(KerningPair(side1Marks, side2Bases, value=pair.value))
             if side1Marks and side2Marks:  # mark-to-mark
                 markPairs.append(KerningPair(side1Marks, side2Marks, value=pair.value))
 
