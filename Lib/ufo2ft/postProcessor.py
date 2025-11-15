@@ -94,7 +94,7 @@ class PostProcessor:
           "compreffor". By default "cffsubr" is used for both CFF 1 and CFF 2.
           NOTE: compreffor currently doesn't support input fonts with CFF2 table.
         """
-        if self._get_cff_version(self.otf):
+        if optimizeCFF:
             self.process_cff(
                 optimizeCFF=optimizeCFF,
                 cffVersion=cffVersion,
