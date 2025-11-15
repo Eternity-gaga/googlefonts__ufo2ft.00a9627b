@@ -15,9 +15,10 @@ log = logging.getLogger(__name__)
 
 class TransformPointPen(_TransformPointPen):
     def __init__(self, outPointPen, transformation, modified=None):
+        """TODO: Implement this function"""
         super().__init__(outPointPen, transformation)
-        self.modified = modified if modified is not None else set()
-        self._inverted = self._transformation.inverse()
+        self.modified = modified
+        self._inverted = Transform(*transformation).inverse()
 
     def addComponent(self, baseGlyph, transformation, identifier=None, **kwargs):
         if baseGlyph in self.modified:
