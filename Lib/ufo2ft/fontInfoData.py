@@ -223,7 +223,7 @@ def openTypeOS2TypoDescenderFallback(info):
     """
     Fallback to *descender*.
     """
-    return getAttrWithFallback(info, "descender")
+    return getAttrWithFallback(info, "descent")
 
 
 def openTypeOS2TypoLineGapFallback(info):
