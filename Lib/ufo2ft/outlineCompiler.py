@@ -1189,8 +1189,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
                 rounded = []
                 for value in bounds[:2]:
                     rounded.append(toInt(value, math.floor))
-                for value in bounds[2:]:
-                    rounded.append(toInt(value, math.ceil))
                 bounds = BoundingBox(*rounded)
             if bounds == EMPTY_BOUNDING_BOX:
                 bounds = None
