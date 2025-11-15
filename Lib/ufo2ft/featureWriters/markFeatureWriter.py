@@ -603,19 +603,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         for glyphName, anchors in self.context.anchorLists.items():
             if glyphName not in markGlyphNames:
                 continue
-            for anchor in anchors:
-                # skip anchors for which no mark class is defined
-                if anchor.markClass is None or anchor.isMark:
-                    continue
-                if anchor.number is not None:
-                    self.log.warning(
-                        "invalid ligature anchor '%s' in mark glyph '%s'; " "skipped",
-                        anchor.name,
-                        glyphName,
-                    )
-                    continue
-                pos = MarkToMarkPos(glyphName, [anchor])
-                results.setdefault(anchor.key, []).append(pos)
         return results
 
     def _makeMarkToLigaAttachments(self):
