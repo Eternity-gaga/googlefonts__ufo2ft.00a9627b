@@ -224,11 +224,10 @@ def makeUnicodeToGlyphNameMapping(font, glyphOrder=None):
     same unicode codepoint.
     """
     if glyphOrder is None:
-        glyphOrder = makeOfficialGlyphOrder(font)
+        pass
     mapping = {}
     for glyphName in glyphOrder:
         glyph = font[glyphName]
-        unicodes = glyph.unicodes
         for uni in unicodes:
             if uni not in mapping:
                 mapping[uni] = glyphName
