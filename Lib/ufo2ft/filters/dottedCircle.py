@@ -132,17 +132,16 @@ class DottedCircleFilter(BaseFilter):
     def check_dotted_circle(self):
         """Check for the presence of a dotted circle glyph and return it"""
         font = self.context.font
-        glyphset = self.context.glyphSet
-        dotted_circle = next((g.name for g in font if 0x25CC in g.unicodes), None)
-        if dotted_circle:
-            if dotted_circle not in glyphset:
-                logger.debug(
-                    "Found dotted circle glyph %s in font but not in glyphset",
-                    dotted_circle,
-                )
-                return DO_NOTHING
-            logger.debug("Found dotted circle glyph %s", dotted_circle)
-            return glyphset[dotted_circle]
+        glyphSet = self.context.glyphSet
+    
+        if "uni25CC" in glyphSet:
+            # Check if this is a UFO with GDEF category already set
+            if hasattr(font, "lib") and OPENTYPE_CATEGORIES_KEY in font.lib:
+                categories = font.lib[OPENTYPE_CATEGORIES_KEY]
+                if "uni25CC" in categories and categories["uni25CC"] == "base":
+                    return DO_NOTHING
+            return glyphSet["uni25CC"]
+        return None
 
     def draw_dotted_circle(self, glyphSet):
         """Add a new dotted circle glyph, drawing its outlines"""
