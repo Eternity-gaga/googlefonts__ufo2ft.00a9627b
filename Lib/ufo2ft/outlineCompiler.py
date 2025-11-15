@@ -559,166 +559,81 @@ class BaseOutlineCompiler:
 
         self.otf["OS/2"] = os2 = newTable("OS/2")
         font = self.ufo
-        os2.version = 0x0004
-        # average glyph width
-        os2.xAvgCharWidth = 0
-        hmtx = self.otf.get("hmtx")
-        if hmtx is not None:
-            widths = [width for width, _ in hmtx.metrics.values() if width > 0]
-            if widths:
-                os2.xAvgCharWidth = otRound(sum(widths) / len(widths))
-        # weight and width classes
+    
+        # Set version (4 supports most features including xHeight and capHeight)
+        os2.version = 4
+    
+        # Typographic metrics
+        os2.sTypoAscender = otRound(getAttrWithFallback(font.info, "openTypeOS2TypoAscender"))
+        os2.sTypoDescender = otRound(getAttrWithFallback(font.info, "openTypeOS2TypoDescender"))
+        os2.sTypoLineGap = otRound(getAttrWithFallback(font.info, "openTypeOS2TypoLineGap"))
+    
+        # Windows metrics
+        os2.usWinAscent = otRound(getAttrWithFallback(font.info, "openTypeOS2WinAscent"))
+        os2.usWinDescent = otRound(getAttrWithFallback(font.info, "openTypeOS2WinDescent"))
+    
+        # Code page ranges
+        codePageRanges = getAttrWithFallback(font.info, "openTypeOS2CodePageRanges")
+        if codePageRanges:
+            os2.ulCodePageRange1 = intListToNum(codePageRanges, 0, 32)
+            os2.ulCodePageRange2 = intListToNum(codePageRanges, 32, 32)
+    
+        # Unicode ranges
+        unicodeRanges = getAttrWithFallback(font.info, "openTypeOS2UnicodeRanges")
+        if unicodeRanges:
+            os2.ulUnicodeRange1 = intListToNum(unicodeRanges, 0, 32)
+            os2.ulUnicodeRange2 = intListToNum(unicodeRanges, 32, 32)
+            os2.ulUnicodeRange3 = intListToNum(unicodeRanges, 64, 32)
+            os2.ulUnicodeRange4 = intListToNum(unicodeRanges, 96, 32)
+    
+        # Panose classification
+        panose = getAttrWithFallback(font.info, "openTypeOS2Panose")
+        if panose:
+            os2.panose = Panose()
+            os2.panose.bFamilyType = panose[0]
+            os2.panose.bSerifStyle = panose[1]
+            os2.panose.bWeight = panose[2]
+            os2.panose.bProportion = panose[3]
+            os2.panose.bContrast = panose[4]
+            os2.panose.bStrokeVariation = panose[5]
+            os2.panose.bArmStyle = panose[6]
+            os2.panose.bLetterForm = panose[7]
+            os2.panose.bMidline = panose[8]
+            os2.panose.bXHeight = panose[9]
+    
+        # Vendor ID
+        os2.achVendID = getAttrWithFallback(font.info, "openTypeOS2VendorID")
+    
+        # Style and weight
+        os2.fsSelection = intListToNum(
+            getAttrWithFallback(font.info, "openTypeOS2Selection"), 0, 16
+        )
         os2.usWeightClass = getAttrWithFallback(font.info, "openTypeOS2WeightClass")
         os2.usWidthClass = getAttrWithFallback(font.info, "openTypeOS2WidthClass")
-        # embedding
-        os2.fsType = intListToNum(
-            getAttrWithFallback(font.info, "openTypeOS2Type"), 0, 16
-        )
-
-        # subscript, superscript, strikeout values, taken from AFDKO:
-        # FDK/Tools/Programs/makeotf/makeotf_lib/source/hotconv/hot.c
-        unitsPerEm = getAttrWithFallback(font.info, "unitsPerEm")
-        italicAngle = float(getAttrWithFallback(font.info, "italicAngle"))
-        xHeight = getAttrWithFallback(font.info, "xHeight")
-
-        def adjustOffset(offset, angle):
-            """Adjust Y offset based on italic angle, to get X offset."""
-            return offset * math.tan(math.radians(-angle)) if angle else 0
-
-        v = getAttrWithFallback(font.info, "openTypeOS2SubscriptXSize")
-        if v is None:
-            v = unitsPerEm * 0.65
-        os2.ySubscriptXSize = otRound(v)
-        v = getAttrWithFallback(font.info, "openTypeOS2SubscriptYSize")
-        if v is None:
-            v = unitsPerEm * 0.6
-        os2.ySubscriptYSize = otRound(v)
-        v = getAttrWithFallback(font.info, "openTypeOS2SubscriptYOffset")
-        if v is None:
-            v = unitsPerEm * 0.075
-        os2.ySubscriptYOffset = otRound(v)
-        v = getAttrWithFallback(font.info, "openTypeOS2SubscriptXOffset")
-        if v is None:
-            v = adjustOffset(-os2.ySubscriptYOffset, italicAngle)
-        os2.ySubscriptXOffset = otRound(v)
-
-        v = getAttrWithFallback(font.info, "openTypeOS2SuperscriptXSize")
-        if v is None:
-            v = os2.ySubscriptXSize
-        os2.ySuperscriptXSize = otRound(v)
-        v = getAttrWithFallback(font.info, "openTypeOS2SuperscriptYSize")
-        if v is None:
-            v = os2.ySubscriptYSize
-        os2.ySuperscriptYSize = otRound(v)
-        v = getAttrWithFallback(font.info, "openTypeOS2SuperscriptYOffset")
-        if v is None:
-            v = unitsPerEm * 0.35
-        os2.ySuperscriptYOffset = otRound(v)
-        v = getAttrWithFallback(font.info, "openTypeOS2SuperscriptXOffset")
-        if v is None:
-            v = adjustOffset(os2.ySuperscriptYOffset, italicAngle)
-        os2.ySuperscriptXOffset = otRound(v)
-
-        v = getAttrWithFallback(font.info, "openTypeOS2StrikeoutSize")
-        if v is None:
-            v = getAttrWithFallback(font.info, "postscriptUnderlineThickness")
-        os2.yStrikeoutSize = otRound(v)
-        v = getAttrWithFallback(font.info, "openTypeOS2StrikeoutPosition")
-        if v is None:
-            v = xHeight * 0.6 if xHeight else unitsPerEm * 0.22
-        os2.yStrikeoutPosition = otRound(v)
-
-        # family class
-        ibmFontClass, ibmFontSubclass = getAttrWithFallback(
-            font.info, "openTypeOS2FamilyClass"
-        )
-        os2.sFamilyClass = (ibmFontClass << 8) + ibmFontSubclass
-        # panose
-        data = getAttrWithFallback(font.info, "openTypeOS2Panose")
-        panose = Panose()
-        panose.bFamilyType = data[0]
-        panose.bSerifStyle = data[1]
-        panose.bWeight = data[2]
-        panose.bProportion = data[3]
-        panose.bContrast = data[4]
-        panose.bStrokeVariation = data[5]
-        panose.bArmStyle = data[6]
-        panose.bLetterForm = data[7]
-        panose.bMidline = data[8]
-        panose.bXHeight = data[9]
-        os2.panose = panose
-        # Unicode ranges
-        uniRanges = getAttrWithFallback(font.info, "openTypeOS2UnicodeRanges")
-        if uniRanges is not None:
-            os2.ulUnicodeRange1 = intListToNum(uniRanges, 0, 32)
-            os2.ulUnicodeRange2 = intListToNum(uniRanges, 32, 32)
-            os2.ulUnicodeRange3 = intListToNum(uniRanges, 64, 32)
-            os2.ulUnicodeRange4 = intListToNum(uniRanges, 96, 32)
-        else:
-            os2.recalcUnicodeRanges(self.otf)
-
-        # codepage ranges
-        codepageRanges = getAttrWithFallback(font.info, "openTypeOS2CodePageRanges")
-        if codepageRanges is None:
-            unicodes = self.unicodeToGlyphNameMapping.keys()
-            codepageRanges = calcCodePageRanges(unicodes)
-        os2.ulCodePageRange1 = intListToNum(codepageRanges, 0, 32)
-        os2.ulCodePageRange2 = intListToNum(codepageRanges, 32, 32)
-
-        # vendor id
-        os2.achVendID = getAttrWithFallback(font.info, "openTypeOS2VendorID")
-
-        # vertical metrics
+    
+        # Vertical metrics
         os2.sxHeight = otRound(getAttrWithFallback(font.info, "xHeight"))
         os2.sCapHeight = otRound(getAttrWithFallback(font.info, "capHeight"))
-        os2.sTypoAscender = otRound(
-            getAttrWithFallback(font.info, "openTypeOS2TypoAscender")
-        )
-        os2.sTypoDescender = otRound(
-            getAttrWithFallback(font.info, "openTypeOS2TypoDescender")
-        )
-        os2.sTypoLineGap = otRound(
-            getAttrWithFallback(font.info, "openTypeOS2TypoLineGap")
-        )
-        os2.usWinAscent = otRound(
-            getAttrWithFallback(font.info, "openTypeOS2WinAscent")
-        )
-        os2.usWinDescent = otRound(
-            getAttrWithFallback(font.info, "openTypeOS2WinDescent")
-        )
-        # style mapping
-        selection = list(getAttrWithFallback(font.info, "openTypeOS2Selection"))
-        styleMapStyleName = getAttrWithFallback(font.info, "styleMapStyleName")
-        if styleMapStyleName == "regular":
-            selection.append(6)
-        elif styleMapStyleName == "bold":
-            selection.append(5)
-        elif styleMapStyleName == "italic":
-            selection.append(0)
-        elif styleMapStyleName == "bold italic":
-            selection += [0, 5]
-        os2.fsSelection = intListToNum(selection, 0, 16)
-        # characetr indexes
-        unicodes = [i for i in self.unicodeToGlyphNameMapping.keys() if i is not None]
-        if unicodes:
-            minIndex = min(unicodes)
-            maxIndex = max(unicodes)
-        else:
-            # the font may have *no* unicode values (it really happens!) so
-            # there needs to be a fallback. use 0xFFFF, as AFDKO does:
-            # FDK/Tools/Programs/makeotf/makeotf_lib/source/hotconv/map.c
-            minIndex = 0xFFFF
-            maxIndex = 0xFFFF
-        if maxIndex > 0xFFFF:
-            # the spec says that 0xFFFF should be used
-            # as the max if the max exceeds 0xFFFF
-            maxIndex = 0xFFFF
-        os2.fsFirstCharIndex = minIndex
-        os2.fsLastCharIndex = maxIndex
-        os2.usBreakChar = 32
-        os2.usDefaultChar = 0
-        # maximum contextual lookup length
-        os2.usMaxContex = 0
+    
+        # Calculate text and hhead linegap
+        hhea = self.otf.get("hhea")
+        if hhea is not None:
+            os2.ySubscriptXSize = hhea.ascender - hhea.descender
+            os2.ySubscriptYSize = os2.ySubscriptXSize
+            os2.ySubscriptXOffset = 0
+            os2.ySubscriptYOffset = hhea.descender
+            os2.ySuperscriptXSize = os2.ySubscriptXSize
+            os2.ySuperscriptYSize = os2.ySubscriptXSize
+            os2.ySuperscriptXOffset = 0
+            os2.ySuperscriptYOffset = hhea.ascender
+            os2.yStrikeoutSize = otRound(getAttrWithFallback(font.info, "openTypeOS2StrikeoutSize"))
+            os2.yStrikeoutPosition = otRound(getAttrWithFallback(font.info, "openTypeOS2StrikeoutPosition"))
+    
+        # Calculate code page ranges if not explicitly set
+        if not codePageRanges:
+            os2.ulCodePageRange1, os2.ulCodePageRange2 = calcCodePageRanges(
+                self.unicodeToGlyphNameMapping.keys()
+            )
 
     def setupTable_hmtx(self):
         """
