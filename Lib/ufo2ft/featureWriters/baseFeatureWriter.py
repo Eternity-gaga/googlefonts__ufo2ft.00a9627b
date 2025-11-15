@@ -83,30 +83,24 @@ class BaseFeatureWriter:
 
         Returns the context namespace instance.
         """
-        todo = set(self.features)
-        insertComments = None
+        context = SimpleNamespace()
+        context.font = font
+        context.feaFile = feaFile
+        context.compiler = compiler
+        context.glyphSet = self.getOrderedGlyphSet()
+    
         if self.mode == "skip":
-            if self.insertFeatureMarker is not None:
-                insertComments = self.collectInsertMarkers(
-                    feaFile, self.insertFeatureMarker, todo
-                )
-            # find existing feature blocks
-            existing = ast.findFeatureTags(feaFile)
-            # ignore features with insert marker
-            if insertComments:
-                existing.difference_update(insertComments.keys())
-            # remove existing feature without insert marker from todo list
-            todo.difference_update(existing)
-
-        self.context = SimpleNamespace(
-            font=font,
-            feaFile=feaFile,
-            compiler=compiler,
-            todo=todo,
-            insertComments=insertComments,
+            existing = ast.getFeatureTags(feaFile)
+            context.todo = self.features.difference(existing)
+        else:
+            context.todo = self.features
+    
+        context.insertComments = self.collectInsertMarkers(
+            feaFile, self.insertFeatureMarker, self.features
         )
-
-        return self.context
+    
+        self.context = context
+        return context
 
     def shouldContinue(self):
         """Decide whether to start generating features or return early.
