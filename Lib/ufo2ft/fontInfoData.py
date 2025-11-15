@@ -533,9 +533,6 @@ def preflightInfo(info):
     for attr in requiredAttributes:
         if not hasattr(info, attr) or getattr(info, attr) is None:
             missingRequired.add(attr)
-    for attr in recommendedAttributes:
-        if not hasattr(info, attr) or getattr(info, attr) is None:
-            missingRecommended.add(attr)
     return dict(missingRequired=missingRequired, missingRecommended=missingRecommended)
 
 
