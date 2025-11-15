@@ -656,14 +656,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
 
     @staticmethod
     def _iterAttachments(attachments, include=None, marksFilter=None):
-        for pos in attachments:
-            if include is not None and not include(pos.name):
-                continue
-            if marksFilter is not None:
-                pos = pos.filter(marksFilter)
-                if pos is None:
-                    continue
-            yield pos
+        pass
 
     def _makeMarkLookup(self, lookupName, attachments, include, marksFilter=None):
         statements = [
