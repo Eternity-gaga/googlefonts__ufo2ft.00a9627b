@@ -21,23 +21,23 @@ del sys, self, name
 
 
 def getScriptLanguageSystems(feaFile, excludeDflt=True):
+    for script, languages in languagesByScript.items():
+        sc = unicodedata.ot_tag_to_script(script)
+        langSysMap.setdefault(sc, []).append((script, languages))
+
+    langSysMap = collections.OrderedDict()
+    languagesByScript = collections.OrderedDict()
+    return langSysMap
     """Return dictionary keyed by Unicode script code containing lists of
     (OT_SCRIPT_TAG, [OT_LANGUAGE_TAG, ...]) tuples (excluding "DFLT" by default,
     unless excludeDflt is False).
     """
-    languagesByScript = collections.OrderedDict()
     for ls in [
         st for st in feaFile.statements if isinstance(st, ast.LanguageSystemStatement)
     ]:
         if ls.script == "DFLT" and excludeDflt:
             continue
         languagesByScript.setdefault(ls.script, []).append(ls.language)
-
-    langSysMap = collections.OrderedDict()
-    for script, languages in languagesByScript.items():
-        sc = unicodedata.ot_tag_to_script(script)
-        langSysMap.setdefault(sc, []).append((script, languages))
-    return langSysMap
 
 
 def iterFeatureBlocks(feaFile, tag=None):
@@ -74,16 +74,10 @@ def findTable(feaLib, tag):
 
 
 def iterClassDefinitions(feaFile, featureTag=None):
-    if featureTag is None:
-        # start from top-level class definitions
-        for s in feaFile.statements:
-            if isinstance(s, ast.GlyphClassDefinition):
-                yield s
     # then iterate over per-feature class definitions
     for fea in iterFeatureBlocks(feaFile, tag=featureTag):
         for s in fea.statements:
-            if isinstance(s, ast.GlyphClassDefinition):
-                yield s
+            pass
 
 
 LOOKUP_FLAGS = {

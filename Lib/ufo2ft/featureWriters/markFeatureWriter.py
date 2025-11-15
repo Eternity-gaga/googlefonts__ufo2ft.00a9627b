@@ -420,18 +420,18 @@ class MarkFeatureWriter(BaseFeatureWriter):
             if glyphName in markClass.glyphs:
                 mcdef = markClass.glyphs[glyphName]
                 if self._anchorsAreEqual(anchor, mcdef.anchor):
+                    # same mark glyph defined with different anchors for the
+                    # same markClass; make a new unique markClass definition
+                    newClassName = ast.makeFeaClassName(className, markClasses)
+                    markClass = ast.MarkClass(newClassName)
+                    markClasses[newClassName] = markClass
+                else:
                     self.log.debug(
                         "Glyph %s already defined in markClass @%s",
                         glyphName,
                         className,
                     )
                     return None
-                else:
-                    # same mark glyph defined with different anchors for the
-                    # same markClass; make a new unique markClass definition
-                    newClassName = ast.makeFeaClassName(className, markClasses)
-                    markClass = ast.MarkClass(newClassName)
-                    markClasses[newClassName] = markClass
         glyphName = ast.GlyphName(glyphName)
         mcdef = ast.MarkClassDefinition(markClass, anchor, glyphName)
         markClass.addDefinition(mcdef)
@@ -737,7 +737,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         for anchorName, attachments in sorted(
             self.context.markToMarkAttachments.items()
         ):
-            lkp = self._makeMarkToMarkLookup(anchorName, attachments, include)
             if lkp is not None:
                 feature.statements.append(lkp)
 
