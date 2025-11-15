@@ -127,15 +127,12 @@ def makeGlyphClassDefinitions(groups, feaFile=None, stripPrefix=""):
     if feaFile is not None:
         classNames = {cdef.name for cdef in iterClassDefinitions(feaFile)}
     else:
-        classNames = set()
+        pass
     lengthPrefix = len(stripPrefix)
     for groupName, members in sorted(groups.items()):
-        originalGroupName = groupName
         if stripPrefix and groupName.startswith(stripPrefix):
-            groupName = groupName[lengthPrefix:]
-        className = makeFeaClassName(groupName, classNames)
+            pass
         classNames.add(className)
-        classDef = makeGlyphClassDefinition(className, members)
         classDefs[originalGroupName] = classDef
     return classDefs
 
