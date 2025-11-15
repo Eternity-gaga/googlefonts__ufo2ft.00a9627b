@@ -237,35 +237,17 @@ class KernFeatureWriter(BaseFeatureWriter):
         return super().shouldContinue()
 
     def _write(self):
+        """Write the kerning feature to the feature file."""
         lookups = self._makeKerningLookups()
-        if not lookups:
-            self.log.debug("kerning lookups empty; skipped")
-            return False
-
         features = self._makeFeatureBlocks(lookups)
-        if not features:
-            self.log.debug("kerning features empty; skipped")
-            return False
 
-        # extend feature file with the new generated statements
-        feaFile = self.context.feaFile
+        # Write the glyph class definitions first
+        for classDef in self.context.kerning.classDefs.values():
+            self.context.feaFile.statements.append(classDef)
 
-        # first add the glyph class definitions
-        classDefs = self.context.kerning.classDefs
-        newClassDefs = [c for _, c in sorted(classDefs.items())]
-
-        lookupGroups = []
-        for _, lookupGroup in sorted(lookups.items()):
-            lookupGroups.extend(lookupGroup.values())
-
-        # NOTE: We don't write classDefs because we literalise all classes.
-        self._insert(
-            feaFile=feaFile,
-            classDefs=newClassDefs,
-            lookups=lookupGroups,
-            features=[features[tag] for tag in ["kern", "dist"] if tag in features],
-        )
-        return True
+        # Then write the lookups and features
+        for feature in features.values():
+            self.context.feaFile.statements.append(feature)
 
     def getKerningData(self):
         side1Groups, side2Groups = self.getKerningGroups()
