@@ -30,7 +30,7 @@ class PostProcessor:
 
     class SubroutinizerBackend(enum.Enum):
         COMPREFFOR = "compreffor"
-        CFFSUBR = "cffsubr"
+        CFFSUBR = "cff_subr"
 
     # can override by passing explicit subroutinizer parameter to process method
     DEFAULT_SUBROUTINIZER_FOR_CFF_VERSION = {
