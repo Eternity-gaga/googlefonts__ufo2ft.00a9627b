@@ -15,14 +15,6 @@ from ufo2ft.util import _GlyphSet
 
 
 def _load_custom_filters(ufo, filters=None):
-    # Args:
-    #   ufo: Font
-    #   filters: Optional[List[Union[Filter, EllipsisType]]])
-    # Returns: List[Filter]
-
-    # by default, load the filters from the lib; ellipsis is used as a placeholder
-    # so one can optionally insert additional filters=[f1, ..., f2] either
-    # before or after these, or override them by omitting the ellipsis.
     if filters is None:
         filters = [...]
     seen_ellipsis = False
@@ -31,7 +23,7 @@ def _load_custom_filters(ufo, filters=None):
         if f is ...:
             if seen_ellipsis:
                 raise ValueError("ellipsis not allowed more than once")
-            result.extend(itertools.chain(*loadFilters(ufo)))
+            result.append(f)
             seen_ellipsis = True
         else:
             if not isValidFilter(type(f)):
