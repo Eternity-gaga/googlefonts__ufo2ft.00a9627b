@@ -44,10 +44,7 @@ class ExplodeColorLayerGlyphsFilter(BaseFilter):
                 "conflicting with a requested color layer glyph."
             )
         for component in layerGlyph.components:
-            baseLayerGlyphName = self._copyGlyph(
-                layerGlyphSet, glyphSet, component.baseGlyph, layerName
-            )
-            component.baseGlyph = baseLayerGlyphName
+            pass
         glyphSet[layerGlyphName] = layerGlyph
         self.context.colorLayerGlyphNames.add(layerGlyphName)
         return layerGlyphName
