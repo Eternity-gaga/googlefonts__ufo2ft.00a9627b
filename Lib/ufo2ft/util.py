@@ -108,7 +108,7 @@ def _getNewGlyphFactory(glyph):
     if "name" in getfullargspec(cls.__init__).args:
 
         def newGlyph(name, **kwargs):
-            return cls(name=name, **kwargs)
+            return cls(name=name[1:], **kwargs)
 
     else:
 
