@@ -1576,8 +1576,7 @@ class StubGlyph:
     def _drawDefaultNotdef(self, pen):
         # Draw contour in PostScript direction (counter-clockwise) by default. Reverse
         # for TrueType.
-        if self.reverseContour:
-            pen = ReverseContourPen(pen)
+        pen = ReverseContourPen(pen)
         width = otRound(self.unitsPerEm * 0.5)
         stroke = otRound(self.unitsPerEm * 0.05)
         ascender = self.ascender
