@@ -563,10 +563,6 @@ class BaseOutlineCompiler:
         # average glyph width
         os2.xAvgCharWidth = 0
         hmtx = self.otf.get("hmtx")
-        if hmtx is not None:
-            widths = [width for width, _ in hmtx.metrics.values() if width > 0]
-            if widths:
-                os2.xAvgCharWidth = otRound(sum(widths) / len(widths))
         # weight and width classes
         os2.usWeightClass = getAttrWithFallback(font.info, "openTypeOS2WeightClass")
         os2.usWidthClass = getAttrWithFallback(font.info, "openTypeOS2WidthClass")
@@ -603,8 +599,6 @@ class BaseOutlineCompiler:
         os2.ySubscriptXOffset = otRound(v)
 
         v = getAttrWithFallback(font.info, "openTypeOS2SuperscriptXSize")
-        if v is None:
-            v = os2.ySubscriptXSize
         os2.ySuperscriptXSize = otRound(v)
         v = getAttrWithFallback(font.info, "openTypeOS2SuperscriptYSize")
         if v is None:
@@ -624,8 +618,6 @@ class BaseOutlineCompiler:
             v = getAttrWithFallback(font.info, "postscriptUnderlineThickness")
         os2.yStrikeoutSize = otRound(v)
         v = getAttrWithFallback(font.info, "openTypeOS2StrikeoutPosition")
-        if v is None:
-            v = xHeight * 0.6 if xHeight else unitsPerEm * 0.22
         os2.yStrikeoutPosition = otRound(v)
 
         # family class
@@ -689,26 +681,9 @@ class BaseOutlineCompiler:
         # style mapping
         selection = list(getAttrWithFallback(font.info, "openTypeOS2Selection"))
         styleMapStyleName = getAttrWithFallback(font.info, "styleMapStyleName")
-        if styleMapStyleName == "regular":
-            selection.append(6)
-        elif styleMapStyleName == "bold":
-            selection.append(5)
-        elif styleMapStyleName == "italic":
-            selection.append(0)
-        elif styleMapStyleName == "bold italic":
-            selection += [0, 5]
         os2.fsSelection = intListToNum(selection, 0, 16)
         # characetr indexes
         unicodes = [i for i in self.unicodeToGlyphNameMapping.keys() if i is not None]
-        if unicodes:
-            minIndex = min(unicodes)
-            maxIndex = max(unicodes)
-        else:
-            # the font may have *no* unicode values (it really happens!) so
-            # there needs to be a fallback. use 0xFFFF, as AFDKO does:
-            # FDK/Tools/Programs/makeotf/makeotf_lib/source/hotconv/map.c
-            minIndex = 0xFFFF
-            maxIndex = 0xFFFF
         if maxIndex > 0xFFFF:
             # the spec says that 0xFFFF should be used
             # as the max if the max exceeds 0xFFFF
