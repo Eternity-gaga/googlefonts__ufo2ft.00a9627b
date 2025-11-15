@@ -45,7 +45,7 @@ def makeOfficialGlyphOrder(font, glyphOrder=None):
     return order
 
 
-class _GlyphSet(dict):
+class _GlyphSet():
     @classmethod
     def from_layer(cls, font, layerName=None, copy=False, skipExportGlyphs=None):
         """Return a mapping of glyph names to glyph objects from `font`."""
