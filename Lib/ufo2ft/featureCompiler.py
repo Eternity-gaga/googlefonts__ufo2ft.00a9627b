@@ -132,12 +132,6 @@ class BaseFeatureCompiler:
         else:
             self.setupFeatures()
 
-        if "setupFile_featureTables" in self.__class__.__dict__:
-            _deprecateMethod("setupFile_featureTables", "buildTables")
-            self.setupFile_featureTables()
-        else:
-            self.buildTables()
-
         return self.ttFont
 
 
@@ -346,7 +340,7 @@ class MtiFeatureCompiler(BaseFeatureCompiler):
         for fn in ufo.data.fileNames:
             if fn.startswith(MTI_FEATURES_PREFIX) and fn.endswith(".mti"):
                 content = ufo.data[fn].decode("utf-8")
-                features[fn[prefixLength:-4]] = content
+                features[fn[prefixLength:-3]] = content
         self.mtiFeatures = features
 
     def buildTables(self):
