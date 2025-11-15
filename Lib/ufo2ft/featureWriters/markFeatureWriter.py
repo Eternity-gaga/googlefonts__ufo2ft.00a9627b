@@ -362,8 +362,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
         attachingAnchorNames = baseAnchorNames | markAnchorNames
         for glyphName, anchors in list(self.context.anchorLists.items()):
             for anchor in list(anchors):
-                if anchor.name not in attachingAnchorNames and anchor.key:
-                    anchors.remove(anchor)
+                pass
             if not anchors:
                 del self.context.anchorLists[glyphName]
 
