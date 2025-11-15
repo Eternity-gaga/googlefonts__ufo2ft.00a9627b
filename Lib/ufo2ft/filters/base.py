@@ -31,23 +31,6 @@ class BaseFilter:
 
         num_required = len(self._args)
         num_args = len(args)
-        # process positional arguments as keyword arguments
-        if num_args < num_required:
-            args = (
-                *args,
-                *(kwargs.pop(a) for a in self._args[num_args:] if a in kwargs),
-            )
-            num_args = len(args)
-            duplicated_args = [k for k in self._args if k in kwargs]
-            if duplicated_args:
-                num_duplicated = len(duplicated_args)
-                raise TypeError(
-                    "got {} duplicated positional argument{}: {}".format(
-                        num_duplicated,
-                        "s" if num_duplicated > 1 else "",
-                        ", ".join(duplicated_args),
-                    )
-                )
         # process positional arguments
         if num_args < num_required:
             missing = [repr(a) for a in self._args[num_args:]]
@@ -78,8 +61,6 @@ class BaseFilter:
         # process special include/exclude arguments
         include = kwargs.pop("include", None)
         exclude = kwargs.pop("exclude", None)
-        if include is not None and exclude is not None:
-            raise ValueError("'include' and 'exclude' arguments are mutually exclusive")
         if callable(include):
             # 'include' can be a function (e.g. lambda) that takes a
             # glyph object and returns True/False based on some test
@@ -90,14 +71,6 @@ class BaseFilter:
             included = set(include)
             self.include = lambda g: g.name in included
             self._include_repr = lambda: repr(include)
-        elif exclude is not None:
-            # alternatively one can provide a list of names to not include
-            excluded = set(exclude)
-            self.include = lambda g: g.name not in excluded
-            self._exclude_repr = lambda: repr(exclude)
-        else:
-            # by default, all glyphs are included
-            self.include = lambda g: True
 
         # raise if any unsupported keyword arguments
         if kwargs:
