@@ -1454,7 +1454,7 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
         maxp.maxStackElements = 0
         maxp.maxSizeOfInstructions = 0
         maxp.maxComponentElements = max(
-            len(g.components) for g in self.allGlyphs.values()
+            len(g.components) for g in self.allGlyphs.values() if g.components
         )
 
     def setupTable_post(self):
