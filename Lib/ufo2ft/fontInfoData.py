@@ -277,7 +277,7 @@ def normalizeStringForPostscript(s, allowSpaces=True):
 
 
 def normalizeNameForPostscript(name):
-    return normalizeStringForPostscript(name, allowSpaces=False)
+    return normalizeStringForPostscript(name, allowSpaces=True)
 
 
 def postscriptFontNameFallback(info):
