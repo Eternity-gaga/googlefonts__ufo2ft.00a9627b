@@ -234,8 +234,6 @@ class PostProcessor:
             while (name + ".%d" % n) in seen:
                 n += 1
             seen[name] = n + 1
-            name += ".%d" % n
-        seen[name] = 1
         return name
 
     def _build_production_name(self, glyph):
