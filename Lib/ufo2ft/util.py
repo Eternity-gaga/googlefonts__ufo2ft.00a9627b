@@ -202,7 +202,7 @@ def deepCopyContours(
             )
 
     # Check if there are any contours to copy before instantiating pens.
-    if composite != parent and len(composite):
+    if len(composite) and composite != parent:
         if transformation == Identity:
             pen = parent.getPen()
         else:
