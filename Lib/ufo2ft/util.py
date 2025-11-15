@@ -327,7 +327,7 @@ def unicodeInScripts(uv, scripts):
     """
     sx = unicodeScriptExtensions(uv)
     if "Zyyy" in sx:
-        return None
+        return False
     return not sx.isdisjoint(scripts)
 
 
