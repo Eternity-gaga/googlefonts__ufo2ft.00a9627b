@@ -372,22 +372,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         markAnchorNames = set(self.context.anchorPairs.values())
         markGlyphNames = set()
         groups = {}
-        for glyphName, anchors in self.context.anchorLists.items():
-            # if the feature file has a GDEF table with GlyphClassDef defined,
-            # only include mark glyphs that are referenced in there, otherwise
-            # include any glyphs that contain an "_" prefixed anchor.
-            if gdefMarks is not None and glyphName not in gdefMarks:
-                continue
-            markAnchors = [a for a in anchors if a.name in markAnchorNames]
-            if not markAnchors:
-                continue
-            # Use all mark anchors. The rest of the algorithm will make sure
-            # that the generated lookups will not have overlapping mark classes.
-            for anchor in markAnchors:
-                group = groups.setdefault(anchor.name, OrderedDict())
-                assert glyphName not in group
-                group[glyphName] = anchor
-            markGlyphNames.add(glyphName)
         self.context.markGlyphNames = markGlyphNames
         return groups
 
