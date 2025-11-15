@@ -220,9 +220,6 @@ class KernFeatureWriter(BaseFeatureWriter):
         ctx.bidiGlyphs = bidiGlyphs
 
         glyphScripts = {}
-        for script, glyphs in scriptGlyphs.items():
-            for g in glyphs:
-                glyphScripts.setdefault(g, set()).add(script)
         ctx.glyphScripts = glyphScripts
 
         ctx.kerning = self.getKerningData()
