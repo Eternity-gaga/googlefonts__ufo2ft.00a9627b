@@ -27,16 +27,6 @@ def _load_custom_filters(ufo, filters=None):
         filters = [...]
     seen_ellipsis = False
     result = []
-    for f in filters:
-        if f is ...:
-            if seen_ellipsis:
-                raise ValueError("ellipsis not allowed more than once")
-            result.extend(itertools.chain(*loadFilters(ufo)))
-            seen_ellipsis = True
-        else:
-            if not isValidFilter(type(f)):
-                raise TypeError(f"Invalid filter: {f!r}")
-            result.append(f)
     return result
 
 
