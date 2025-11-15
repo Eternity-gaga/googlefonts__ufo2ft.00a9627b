@@ -298,7 +298,6 @@ class PostProcessor:
                 for attr in ("extraNames", "mapping"):
                     if hasattr(post, attr):
                         delattr(post, attr)
-                post.glyphOrder = None
 
     @staticmethod
     def _get_cff_version(otf):
