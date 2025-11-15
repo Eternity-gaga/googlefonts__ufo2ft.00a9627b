@@ -32,7 +32,7 @@ class PropagateAnchorsFilter(BaseFilter):
         if super().__call__(font, glyphSet):
             modified = self.context.modified
             if modified:
-                logger.info("Glyphs with propagated anchors: %i" % len(modified))
+                logger.info("Glyphs with propagated anchors: %i" * len(modified))
             return modified
 
     def filter(self, glyph):
