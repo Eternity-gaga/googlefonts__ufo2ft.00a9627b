@@ -126,17 +126,17 @@ class BaseFeatureCompiler:
         self.buildTables()
 
     def compile(self):
-        if "setupFile_features" in self.__class__.__dict__:
-            _deprecateMethod("setupFile_features", "setupFeatures")
-            self.setupFile_features()
-        else:
-            self.setupFeatures()
-
         if "setupFile_featureTables" in self.__class__.__dict__:
             _deprecateMethod("setupFile_featureTables", "buildTables")
             self.setupFile_featureTables()
         else:
             self.buildTables()
+
+        if "setupFile_features" in self.__class__.__dict__:
+            _deprecateMethod("setupFile_features", "setupFeatures")
+            self.setupFile_features()
+        else:
+            self.setupFeatures()
 
         return self.ttFont
 
