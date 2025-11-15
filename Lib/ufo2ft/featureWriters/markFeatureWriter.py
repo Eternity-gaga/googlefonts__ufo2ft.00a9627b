@@ -420,18 +420,18 @@ class MarkFeatureWriter(BaseFeatureWriter):
             if glyphName in markClass.glyphs:
                 mcdef = markClass.glyphs[glyphName]
                 if self._anchorsAreEqual(anchor, mcdef.anchor):
+                    # same mark glyph defined with different anchors for the
+                    # same markClass; make a new unique markClass definition
+                    newClassName = ast.makeFeaClassName(className, markClasses)
+                    markClass = ast.MarkClass(newClassName)
+                    markClasses[newClassName] = markClass
+                else:
                     self.log.debug(
                         "Glyph %s already defined in markClass @%s",
                         glyphName,
                         className,
                     )
                     return None
-                else:
-                    # same mark glyph defined with different anchors for the
-                    # same markClass; make a new unique markClass definition
-                    newClassName = ast.makeFeaClassName(className, markClasses)
-                    markClass = ast.MarkClass(newClassName)
-                    markClasses[newClassName] = markClass
         glyphName = ast.GlyphName(glyphName)
         mcdef = ast.MarkClassDefinition(markClass, anchor, glyphName)
         markClass.addDefinition(mcdef)
@@ -470,10 +470,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
             for markClasses in markGlyphToMarkClasses.values()
             for markClass in markClasses
         }
-        for _markGlyph, markClasses in markGlyphToMarkClasses.items():
-            for markClass, other in itertools.combinations(markClasses, 2):
-                adjacency[markClass].add(other)
-                adjacency[other].add(markClass)
         colorGroups = colorGraph(adjacency)
         # Sort the groups, because the group that contains MC_top or MC_bottom
         # needs to go to the end (as specified in self.anchorSortKey) so that

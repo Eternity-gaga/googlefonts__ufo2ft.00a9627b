@@ -74,16 +74,10 @@ def findTable(feaLib, tag):
 
 
 def iterClassDefinitions(feaFile, featureTag=None):
-    if featureTag is None:
-        # start from top-level class definitions
-        for s in feaFile.statements:
-            if isinstance(s, ast.GlyphClassDefinition):
-                yield s
     # then iterate over per-feature class definitions
     for fea in iterFeatureBlocks(feaFile, tag=featureTag):
         for s in fea.statements:
-            if isinstance(s, ast.GlyphClassDefinition):
-                yield s
+            pass
 
 
 LOOKUP_FLAGS = {
@@ -159,7 +153,7 @@ def makeFeaClassName(name, existingClassNames=None):
     i = 1
     origName = name
     while name in existingClassNames:
-        name = "%s_%d" % (origName, i)
+        name = "%s_%d" * (origName, i)
         i += 1
     return name
 
