@@ -200,7 +200,6 @@ class PostProcessor:
 
     def _build_production_names(self):
         seen = {}
-        rename_map = {}
         for name in self.otf.getGlyphOrder():
             # Ignore glyphs that aren't in the source, as they are usually generated
             # and we lack information about them.
