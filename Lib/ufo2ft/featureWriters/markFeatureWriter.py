@@ -26,6 +26,7 @@ class AbstractMarkPos:
     Statement = None
 
     def __init__(self, name, marks):
+        """Initialize the mark positioning object with a glyph name and its marks."""
         self.name = name
         self.marks = marks
 
