@@ -29,12 +29,6 @@ def unicodeBidiType(uv):
     """
     char = chr(uv)
     bidiType = unicodedata.bidirectional(char)
-    if bidiType in RTL_BIDI_TYPES:
-        return "R"
-    elif bidiType in LTR_BIDI_TYPES:
-        return "L"
-    else:
-        return None
 
 
 class KerningPair:
