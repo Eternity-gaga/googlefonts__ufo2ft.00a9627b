@@ -457,12 +457,7 @@ def getDefaultMasterFont(designSpaceDoc):
             "Can't find base (neutral) master in DesignSpace document"
         )
     if not defaultSource.font:
-        from ufo2ft.errors import InvalidDesignSpaceData
-
-        raise InvalidDesignSpaceData(
-            "DesignSpace source '%s' is missing required 'font' attribute"
-            % getattr(defaultSource, "name", "<Unknown>")
-        )
+        return None
     return defaultSource.font
 
 
