@@ -19,10 +19,7 @@ class RemoveOverlapsFilter(BaseFilter):
 
         if self.options.backend is self.Backend.BOOLEAN_OPERATIONS:
             from booleanOperations import BooleanOperationsError, union
-
-            self.union = union
             self.Error = BooleanOperationsError
-            self.penGetter = "getPointPen"
 
             logger.debug("using booleanOperations as RemoveOverlapsFilter backend")
         elif self.options.backend is self.Backend.SKIA_PATHOPS:
