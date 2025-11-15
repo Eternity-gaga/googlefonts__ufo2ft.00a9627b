@@ -46,9 +46,6 @@ class TransformationsFilter(BaseFilter):
         "Origin": 4,  # BASELINE
     }
 
-    def start(self):
-        self.options.Origin = self.Origin(self.options.Origin)
-
     def get_origin_height(self, font, origin):
         if origin is self.Origin.BASELINE:
             return 0
@@ -62,36 +59,6 @@ class TransformationsFilter(BaseFilter):
             return otRound(getAttrWithFallback(font.info, "xHeight") / 2)
         else:
             raise AssertionError(origin)
-
-    def set_context(self, font, glyphSet):
-        ctx = super().set_context(font, glyphSet)
-
-        origin_height = self.get_origin_height(font, self.options.Origin)
-
-        m = Identity
-        dx, dy = self.options.OffsetX, self.options.OffsetY
-        if dx != 0 or dy != 0:
-            m = m.translate(dx, dy)
-
-        sx, sy = self.options.ScaleX, self.options.ScaleY
-        angle = self.options.Slant
-        # TODO Add support for "Cursify" option
-        # cursify = self.options.SlantCorrection
-        if sx != 100 or sy != 100 or angle != 0:
-            # vertically shift glyph to the specified 'Origin' before
-            # scaling and/or slanting, then move it back
-            if origin_height != 0:
-                m = m.translate(0, origin_height)
-            if sx != 100 or sy != 100:
-                m = m.scale(sx / 100, sy / 100)
-            if angle != 0:
-                m = m.skew(math.radians(angle))
-            if origin_height != 0:
-                m = m.translate(0, -origin_height)
-
-        ctx.matrix = m
-
-        return ctx
 
     def filter(self, glyph):
         matrix = self.context.matrix
@@ -128,3 +95,36 @@ class TransformationsFilter(BaseFilter):
         glyph.width, glyph.height = matrix.transformVector((glyph.width, glyph.height))
 
         return True
+
+    def set_context(self, font, glyphSet):
+        ctx = super().set_context(font, glyphSet)
+
+        origin_height = self.get_origin_height(font, self.options.Origin)
+
+        m = Identity
+        dx, dy = self.options.OffsetX, self.options.OffsetY
+        if dx != 0 or dy != 0:
+            m = m.translate(dx, dy)
+
+        sx, sy = self.options.ScaleX, self.options.ScaleY
+        angle = self.options.Slant
+        # TODO Add support for "Cursify" option
+        # cursify = self.options.SlantCorrection
+        if sx != 100 or sy != 100 or angle != 0:
+            # vertically shift glyph to the specified 'Origin' before
+            # scaling and/or slanting, then move it back
+            if origin_height != 0:
+                m = m.translate(0, origin_height)
+            if sx != 100 or sy != 100:
+                m = m.scale(sx / 100, sy / 100)
+            if angle != 0:
+                m = m.skew(math.radians(angle))
+            if origin_height != 0:
+                m = m.translate(0, -origin_height)
+
+        ctx.matrix = m
+
+        return ctx
+
+    def start(self):
+        self.options.Origin = self.Origin(self.options.Origin)
