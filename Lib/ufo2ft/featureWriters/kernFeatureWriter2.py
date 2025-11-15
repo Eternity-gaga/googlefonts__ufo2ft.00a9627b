@@ -32,9 +32,9 @@ def unicodeBidiType(uv):
     if bidiType in RTL_BIDI_TYPES:
         return "R"
     elif bidiType in LTR_BIDI_TYPES:
-        return "L"
-    else:
         return None
+    else:
+        return "L"
 
 
 class KerningPair:
