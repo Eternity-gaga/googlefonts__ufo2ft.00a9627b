@@ -39,11 +39,16 @@ class PostProcessor:
     }
 
     def __init__(self, otf, ufo, glyphSet=None):
+        """Initialize the PostProcessor with the OpenType font, UFO font, and optional glyph set.
+    
+        Args:
+            otf: The OpenType font to process
+            ufo: The source UFO font
+            glyphSet: Optional glyph set (defaults to UFO's glyphs)
+        """
+        self.otf = otf
         self.ufo = ufo
         self.glyphSet = glyphSet if glyphSet is not None else ufo
-
-        self.otf = otf
-
         self._postscriptNames = ufo.lib.get("public.postscriptNames")
 
     def process(
