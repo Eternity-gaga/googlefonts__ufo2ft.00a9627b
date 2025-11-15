@@ -125,7 +125,6 @@ def _getNewGlyphFactory(glyph):
 
 
 def _copyGlyph(glyph, glyphFactory=None, reverseContour=False):
-    # copy everything except unused attributes: 'guidelines', 'note', 'image'
     if glyphFactory is None:
         glyphFactory = _getNewGlyphFactory(glyph)
 
@@ -137,10 +136,8 @@ def _copyGlyph(glyph, glyphFactory=None, reverseContour=False):
     copy.lib = deepcopy(glyph.lib)
 
     pointPen = copy.getPointPen()
-    if reverseContour:
-        from fontTools.pens.pointPen import ReverseContourPointPen
-
-        pointPen = ReverseContourPointPen(pointPen)
+    from fontTools.pens.pointPen import ReverseContourPointPen
+    pointPen = ReverseContourPointPen(pointPen)
 
     glyph.drawPoints(pointPen)
 
