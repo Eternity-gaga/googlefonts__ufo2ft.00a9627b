@@ -70,26 +70,35 @@ class BasePreProcessor:
     when ``...`` is absent.
     """
 
-    def __init__(
-        self,
-        ufo,
-        inplace=False,
-        layerName=None,
-        skipExportGlyphs=None,
-        filters=None,
-        **kwargs,
-    ):
-        self.ufo = ufo
-        self.inplace = inplace
-        self.layerName = layerName
-        self.glyphSet = _GlyphSet.from_layer(
-            ufo, layerName, copy=not inplace, skipExportGlyphs=skipExportGlyphs
-        )
-        self.defaultFilters = self.initDefaultFilters(**kwargs)
+    def __init__(self, ufo, inplace=False, layerName=None, skipExportGlyphs=
+            None, filters=None, **kwargs):
+            """Initialize the preprocessor with the UFO and configuration options.
 
-        filters = _load_custom_filters(ufo, filters)
-        self.preFilters = [f for f in filters if f.pre]
-        self.postFilters = [f for f in filters if not f.pre]
+            Args:
+                ufo: The UFO font object to process
+                inplace: If True, modify the UFO directly. If False, work on a copy
+                layerName: Optional name of layer to process instead of default layer
+                skipExportGlyphs: Optional set of glyph names to exclude from processing
+                filters: Optional list of custom filters to apply
+                **kwargs: Additional arguments passed to initDefaultFilters
+            """
+            self.ufo = ufo
+            self.inplace = inplace
+            self.layerName = layerName
+            self.skipExportGlyphs = skipExportGlyphs
+        
+            # Create glyph set from UFO layer, optionally copying if not inplace
+            self.glyphSet = _GlyphSet.from_layer(
+                ufo, layerName, copy=not inplace, skipExportGlyphs=skipExportGlyphs
+            )
+        
+            # Load custom filters and split into pre/post filters
+            custom_filters = _load_custom_filters(ufo, filters)
+            self.preFilters = [f for f in custom_filters if f.pre]
+            self.postFilters = [f for f in custom_filters if not f.pre]
+        
+            # Initialize default filters with any additional kwargs
+            self.defaultFilters = self.initDefaultFilters(**kwargs)
 
     def initDefaultFilters(self, **kwargs):
         return []  # pragma: no cover
