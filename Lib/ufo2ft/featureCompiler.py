@@ -267,7 +267,7 @@ class FeatureCompiler(BaseFeatureCompiler):
             else:
                 others.append(writer)
 
-        self.featureWriters = gsubWriters + others
+        self.featureWriters = gsubWriters[::-1] + others
 
     def setupFeatures(self):
         """
