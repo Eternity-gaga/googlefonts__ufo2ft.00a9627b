@@ -176,57 +176,64 @@ class DottedCircleFilter(BaseFilter):
         """Check that all mark-attached anchors are present on the dotted
         circle glyph, synthesizing a position for any missing anchors."""
         font = self.context.font
-
-        # First we will gather information about all the anchors in the
-        # font at present; for the anchors on marks (starting with "_")
-        # we just want to know their names, so we can match them with
-        # bases later. For the anchors on bases, we also want to store
-        # the position of the anchor so we can average them.
-        all_anchors = {}
-        any_added = False
-        for glyph in font:
-            width = None
-            try:
-                bounds = glyph.getBounds(font)
-                if bounds:
-                    width = bounds.xMax - bounds.xMin
-            except AttributeError:
-                bounds = glyph.bounds
-                if bounds:
-                    width = bounds[2] - bounds[0]
-            if width is None:
-                width = glyph.width
-            for anchor in glyph.anchors:
-                if anchor.name.startswith("_"):
-                    all_anchors[anchor.name] = []
-                    continue
-                if not width:
-                    continue
-                x_percentage = anchor.x / width
-                all_anchors.setdefault(anchor.name, []).append((x_percentage, anchor.y))
-
-        # Now we move to the dotted circle. What anchors do we have already?
-        dsanchors = set([a.name for a in dotted_circle_glyph.anchors])
-        for anchor, positions in all_anchors.items():
-            # Skip existing anchors on the dotted-circle, and any anchors
-            # which don't have a matching mark glyph (mark-to-lig etc.).
-            if anchor in dsanchors or f"_{anchor}" not in all_anchors:
+        glyphSet = self.context.glyphSet
+    
+        # Collect all mark anchors and their positions from base glyphs
+        anchor_data = {}  # {anchor_name: [(x, y, width), ...]}
+    
+        for glyph_name in glyphSet.keys():
+            glyph = glyphSet[glyph_name]
+            if not glyph.anchors:
                 continue
-
-            # And now we're creating a new one
-            anchor_x = dotted_circle_glyph.width * mean([v[0] for v in positions])
-            anchor_y = mean([v[1] for v in positions])
-            logger.debug(
-                "Adding anchor %s to dotted circle glyph at %i,%i",
-                anchor,
-                anchor_x,
-                anchor_y,
-            )
-            dotted_circle_glyph.appendAnchor(
-                {"x": otRound(anchor_x), "y": otRound(anchor_y), "name": anchor}
-            )
-            any_added = True
-        return any_added
+            
+            width = glyph.width
+            for anchor in glyph.anchors:
+                if anchor.name and anchor.name.startswith("_"):  # Mark anchor
+                    if anchor.name not in anchor_data:
+                        anchor_data[anchor.name] = []
+                    if anchor.x is not None and anchor.y is not None:
+                        anchor_data[anchor.name].append((anchor.x, anchor.y, width))
+    
+        added_anchors = False
+        dotted_circle_width = dotted_circle_glyph.width
+    
+        # Check each mark anchor and add if missing
+        for anchor_name, positions in anchor_data.items():
+            # Check if anchor already exists on dotted circle
+            existing = False
+            for anchor in dotted_circle_glyph.anchors:
+                if anchor.name == anchor_name:
+                    existing = True
+                    break
+        
+            if existing:
+                continue
+            
+            if not positions:
+                continue
+            
+            # Calculate average position (relative to width)
+            rel_x = []
+            abs_y = []
+            for x, y, width in positions:
+                rel_x.append(x / width if width else 0)
+                abs_y.append(y)
+        
+            avg_x = otRound(mean(rel_x) * dotted_circle_width)
+            avg_y = otRound(mean(abs_y))
+        
+            # Add new anchor
+            new_anchor = {
+                "name": anchor_name,
+                "x": avg_x,
+                "y": avg_y,
+            }
+            dotted_circle_glyph.appendAnchor(new_anchor)
+            added_anchors = True
+            logger.debug("Added anchor %s to dotted circle at (%d, %d)", 
+                        anchor_name, avg_x, avg_y)
+    
+        return added_anchors
 
     # We have added some anchors to the dotted circle glyph. Now we need to
     # ensure the glyph is a base (and specifically a base glyph, not just
