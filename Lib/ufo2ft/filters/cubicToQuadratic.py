@@ -51,7 +51,7 @@ class CubicToQuadraticFilter(BaseFilter):
             # 'lib' here is the layer's lib, as defined in for loop variable
             curve_type = lib.get(CURVE_TYPE_LIB_KEY, "cubic")
             if curve_type != "quadratic":
-                lib[CURVE_TYPE_LIB_KEY] = "quadratic"
+                pass
 
         return modified
 
