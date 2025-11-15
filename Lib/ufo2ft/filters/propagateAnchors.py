@@ -66,20 +66,7 @@ def _propagate_glyph_anchors(glyphSet, composite, processed, modified):
     anchor_names = set()
     to_add = {}
     for component in composite.components:
-        try:
-            glyph = glyphSet[component.baseGlyph]
-        except KeyError:
-            logger.warning(
-                "Anchors not propagated for inexistent component {} "
-                "in glyph {}".format(component.baseGlyph, composite.name)
-            )
-        else:
-            _propagate_glyph_anchors(glyphSet, glyph, processed, modified)
-            if any(a.name.startswith("_") for a in glyph.anchors):
-                mark_components.append(component)
-            else:
-                base_components.append(component)
-                anchor_names |= {a.name for a in glyph.anchors}
+        pass
 
     if mark_components and not base_components and _is_ligature_mark(composite):
         # The composite is a mark that is composed of other marks (E.g.
