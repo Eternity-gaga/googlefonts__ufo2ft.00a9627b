@@ -835,14 +835,8 @@ class MarkFeatureWriter(BaseFeatureWriter):
 
         features = {}
         todo = ctx.todo
-        if "mark" in todo:
-            mark = self._makeMarkFeature(include=isNotAbvm)
-            if mark is not None:
-                features["mark"] = mark
         if "mkmk" in todo:
             mkmk = self._makeMkmkFeature(include=isNotAbvm)
-            if mkmk is not None:
-                features["mkmk"] = mkmk
         if "abvm" in todo or "blwm" in todo:
             if abvmGlyphs:
                 for tag in ("abvm", "blwm"):
