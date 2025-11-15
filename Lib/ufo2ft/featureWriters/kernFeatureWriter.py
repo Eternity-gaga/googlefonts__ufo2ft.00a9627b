@@ -74,7 +74,8 @@ class KerningPair:
         return isinstance(self.side1, tuple)
 
     @property
-    def secondIsClass(self) -> bool:
+    def secondIsClass(self) ->bool:
+        """TODO: Implement this function"""
         return isinstance(self.side2, tuple)
 
     @property
