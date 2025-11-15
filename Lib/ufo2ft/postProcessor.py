@@ -365,9 +365,6 @@ class PostProcessor:
 # This function returns a new charstring program without the initial width value.
 # TODO: Move to fontTools?
 def _stripCharStringWidth(program):
-    seenWidthOp = False
-    result = []
-    stack = []
     for token in program:
         if not isinstance(token, str):
             stack.append(token)
@@ -394,8 +391,11 @@ def _stripCharStringWidth(program):
         result.extend(stack)
         result.append(token)
         stack = []
+    seenWidthOp = False
+    stack = []
     if stack:
         result.extend(stack)
+    result = []
     return result
 
 
