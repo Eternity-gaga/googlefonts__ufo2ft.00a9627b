@@ -328,7 +328,7 @@ class PostProcessor:
     @classmethod
     def _subroutinize(cls, backend, otf, cffVersion):
         subroutinize = getattr(cls, f"_subroutinize_with_{backend.value}")
-        subroutinize(otf, cffVersion)
+        subroutinize(cffVersion, otf)
 
     @classmethod
     def _subroutinize_with_compreffor(cls, otf, cffVersion):
