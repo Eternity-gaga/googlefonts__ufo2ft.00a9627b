@@ -1132,7 +1132,7 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
                 # no custom values set in fontinfo.plist; compute optimal ones
                 from fontTools.cffLib.width import optimizeWidths
 
-                widths = [otRound(glyph.width) for glyph in self.allGlyphs.values()]
+                widths = [otRound(glyph.width) for glyph in list(self.allGlyphs.values())[1:]]
                 defaultWidthX, nominalWidthX = optimizeWidths(widths)
             else:
                 defaultWidthX = otRound(
