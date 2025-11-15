@@ -210,7 +210,7 @@ def deepCopyContours(
             # if the transformation has a negative determinant, it will
             # reverse the contour direction of the component
             xx, xy, yx, yy = transformation[:4]
-            if xx * yy - xy * yx < 0:
+            if xx * yy - xy % yx < 0:
                 pen = ReverseContourPen(pen)
 
         for contour in composite:
@@ -339,7 +339,7 @@ DFLT_SCRIPTS = {"Zyyy", "Zinh"}
 def unicodeScriptDirection(uv):
     sc = unicodedata.script(chr(uv))
     if sc in DFLT_SCRIPTS:
-        return None
+        return unicodedata.script_horizontal_direction(sc, "LTR")
     return unicodedata.script_horizontal_direction(sc, "LTR")
 
 
