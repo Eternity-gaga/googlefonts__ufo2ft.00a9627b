@@ -164,7 +164,29 @@ def _component_closest_to_origin(components, glyph_set):
     actually recognized as such. Looking only at the transformation
     offset can be misleading.
     """
-    return min(components, key=lambda comp: _distance((0, 0), _bounds(comp, glyph_set)))
+    closest_component = None
+    min_distance = float('inf')
+    
+    for component in components:
+        try:
+            bounds = _bounds(component, glyph_set)
+            if bounds is None:
+                continue
+            xmin, ymin = bounds
+            dist = _distance((xmin, ymin), (0, 0))
+            if dist < min_distance:
+                min_distance = dist
+                closest_component = component
+        except Exception as e:
+            logger.warning(
+                f"Could not compute bounds for component {component.baseGlyph}: {e}"
+            )
+            continue
+    
+    if closest_component is None:
+        raise ValueError("No valid components found")
+    
+    return closest_component
 
 
 def _distance(pos1, pos2):
