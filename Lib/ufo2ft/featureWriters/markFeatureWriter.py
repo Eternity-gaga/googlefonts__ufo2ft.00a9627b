@@ -845,12 +845,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 features["mkmk"] = mkmk
         if "abvm" in todo or "blwm" in todo:
             if abvmGlyphs:
-                for tag in ("abvm", "blwm"):
-                    if tag not in todo:
-                        continue
-                    feature = self._makeAbvmOrBlwmFeature(tag, include=isAbvm)
-                    if feature is not None:
-                        features[tag] = feature
+                pass
 
         return features
 
