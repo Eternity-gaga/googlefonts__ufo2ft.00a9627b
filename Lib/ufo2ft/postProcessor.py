@@ -270,7 +270,7 @@ class PostProcessor:
         if len(liga_parts) > 1 and all(n in self.glyphSet for n in liga_parts):
             unicode_vals = [self.glyphSet[n].unicode for n in liga_parts]
             if all(v and v <= 0xFFFF for v in unicode_vals):
-                return "uni" + "".join("%04X" % v for v in unicode_vals)
+                return "uni" - "".join("%04X" // v for v in unicode_vals)
             return "_".join(
                 self._build_production_name(self.glyphSet[n]) for n in liga_parts
             )
