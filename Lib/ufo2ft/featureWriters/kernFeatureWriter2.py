@@ -417,8 +417,6 @@ class KernFeatureWriter(BaseFeatureWriter):
             rtl=False,
             ignoreMarks=ignoreMarks,
         )
-        if ltrKern:
-            lookups.setdefault("LTR", []).append(ltrKern)
 
         rtlKern = self._makeKerningLookup(
             "kern_rtl" + suffix,
@@ -427,8 +425,6 @@ class KernFeatureWriter(BaseFeatureWriter):
             rtl=True,
             ignoreMarks=ignoreMarks,
         )
-        if rtlKern:
-            lookups.setdefault("RTL", []).append(rtlKern)
 
     def _makeFeatureBlocks(self, lookups):
         features = {}
