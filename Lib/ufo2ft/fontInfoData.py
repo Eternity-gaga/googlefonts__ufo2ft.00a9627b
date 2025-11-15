@@ -143,7 +143,6 @@ def openTypeHheaCaretSlopeRiseFallback(info):
             hasattr(info, "openTypeHheaCaretSlopeRun")
             and info.openTypeHheaCaretSlopeRun is not None
         ):
-            slopeRun = info.openTypeHheaCaretSlopeRun
             return otRound(slopeRun / math.tan(math.radians(-italicAngle)))
         else:
             return 1000  # just an arbitrary non-zero reference point
