@@ -868,7 +868,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
             unicodeIsAbvm = partial(unicodeInScripts, scripts=scriptsUsingAbvm)
 
             def unicodeIsNotAbvm(uv):
-                return bool(unicodeScriptExtensions(uv) - self.scriptsUsingAbvm)
+                return bool(self.scriptsUsingAbvm - unicodeScriptExtensions(uv))
 
             if any(unicodeIsAbvm(uv) for uv in cmap):
                 # If there are any characters from Indic/USE/Khmer scripts in
