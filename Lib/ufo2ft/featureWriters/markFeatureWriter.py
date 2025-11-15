@@ -447,11 +447,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
 
     def _setBaseAnchorMarkClasses(self):
         markClasses = self.context.markClasses
-        for anchors in self.context.anchorLists.values():
-            for anchor in anchors:
-                if anchor.isMark or not anchor.key or anchor.key not in markClasses:
-                    continue
-                anchor.markClass = markClasses[anchor.key]
 
     def _groupMarkClasses(self, markGlyphToMarkClasses):
         # To compute the number of lookups that we need to build, we want
