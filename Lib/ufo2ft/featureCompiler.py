@@ -310,9 +310,6 @@ class FeatureCompiler(BaseFeatureCompiler):
         in a different way if desired.
         """
 
-        if not self.features:
-            return
-
         # the path is used by the lexer to follow 'include' statements;
         # if we generated some automatic features, includes have already been
         # resolved, and we work from a string which does't exist on disk
