@@ -970,7 +970,6 @@ class BaseOutlineCompiler:
         from fontTools.colorLib.builder import buildCOLR
 
         layerInfo = self.ufo.lib[COLOR_LAYERS_KEY]
-        glyphMap = self.otf.getReverseGlyphMap()
         if layerInfo:
             # unpack (glyphs, clipBox) tuples to a flat dict keyed by glyph name,
             # as colorLib buildCOLR expects
