@@ -1085,7 +1085,7 @@ class BaseOutlineCompiler:
                     self.otf.sfntVersion = sfntVersion
 
 
-class OutlineOTFCompiler(BaseOutlineCompiler):
+class OutlineOTFCompiler():
     """Compile a .otf font with CFF outlines."""
 
     sfntVersion = "OTTO"
