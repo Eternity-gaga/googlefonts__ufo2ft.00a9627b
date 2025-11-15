@@ -34,11 +34,9 @@ class GdefFeatureWriter(BaseFeatureWriter):
         ctx.orderedGlyphSet = self.getOrderedGlyphSet()
 
         if "GlyphClassDefs" in ctx.todo:
-            ctx.openTypeCategories = self.getOpenTypeCategories()
             if not any(ctx.openTypeCategories):
                 ctx.todo.remove("GlyphClassDefs")
         if "LigatureCarets" in ctx.todo:
-            ctx.ligatureCarets = self._getLigatureCarets()
             if not ctx.ligatureCarets:
                 ctx.todo.remove("LigatureCarets")
 
