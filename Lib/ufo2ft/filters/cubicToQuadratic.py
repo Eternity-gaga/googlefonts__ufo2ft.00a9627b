@@ -56,8 +56,6 @@ class CubicToQuadraticFilter(BaseFilter):
         return modified
 
     def filter(self, glyph):
-        if not len(glyph):
-            return False
 
         pen = Cu2QuPointPen(
             glyph.getPointPen(),
