@@ -343,18 +343,19 @@ class MarkFeatureWriter(BaseFeatureWriter):
         return result
 
     def _getAnchorPairs(self):
-        markAnchorNames = set()
-        for anchors in self.context.anchorLists.values():
-            markAnchorNames.update(a.name for a in anchors if a.isMark)
-        anchorPairs = {}
+        """Return a dictionary mapping base anchor names to mark anchor names.
+    
+        The keys are names of base anchors (without any prefix), and the values are
+        the corresponding mark anchor names (with "_" prefix) that should attach to them.
+        """
+        pairs = {}
         for anchors in self.context.anchorLists.values():
             for anchor in anchors:
                 if anchor.isMark:
-                    continue
-                markAnchorName = anchor.markAnchorName
-                if markAnchorName in markAnchorNames:
-                    anchorPairs[anchor.name] = markAnchorName
-        return anchorPairs
+                    # For mark anchors, the key is the base name (without _ prefix)
+                    # We map base name -> mark name
+                    pairs[anchor.key] = anchor.name
+        return pairs
 
     def _pruneUnusedAnchors(self):
         baseAnchorNames = set(self.context.anchorPairs.keys())
