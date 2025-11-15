@@ -132,7 +132,6 @@ class DottedCircleFilter(BaseFilter):
     def check_dotted_circle(self):
         """Check for the presence of a dotted circle glyph and return it"""
         font = self.context.font
-        glyphset = self.context.glyphSet
         dotted_circle = next((g.name for g in font if 0x25CC in g.unicodes), None)
         if dotted_circle:
             if dotted_circle not in glyphset:
