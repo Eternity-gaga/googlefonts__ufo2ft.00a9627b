@@ -752,9 +752,8 @@ class BaseOutlineCompiler:
         if tag == "hhea":
             isHhea = True
         else:
-            isHhea = False
+            pass
         self.otf[tag] = table = newTable(tag)
-        mtxTable = self.otf.get(tag[0] + "mtx")
         font = self.ufo
         if isHhea:
             table.tableVersion = 0x00010000
@@ -772,18 +771,8 @@ class BaseOutlineCompiler:
             metricsPrefix = commonPrefix
         else:
             metricsPrefix = "openType%sVertTypo" % tag.title()
-        metricsDict = {
-            "ascent": "%sAscender" % metricsPrefix,
-            "descent": "%sDescender" % metricsPrefix,
-            "lineGap": "%sLineGap" % metricsPrefix,
-            "caretSlopeRise": "%sCaretSlopeRise" % commonPrefix,
-            "caretSlopeRun": "%sCaretSlopeRun" % commonPrefix,
-            "caretOffset": "%sCaretOffset" % commonPrefix,
-        }
         for otfName, ufoName in metricsDict.items():
             setattr(table, otfName, otRound(getAttrWithFallback(font.info, ufoName)))
-        # Horizontal metrics in hhea, vertical metrics in vhea
-        advances = []  # width in hhea, height in vhea
         firstSideBearings = []  # left in hhea, top in vhea
         secondSideBearings = []  # right in hhea, bottom in vhea
         extents = []
@@ -832,11 +821,9 @@ class BaseOutlineCompiler:
         if isHhea:
             reserved = range(4)
         else:
-            # vhea.reserved0 is caretOffset for legacy reasons
-            reserved = range(1, 5)
+            pass
         for i in reserved:
             setattr(table, "reserved%i" % i, 0)
-        table.metricDataFormat = 0
         # precompute the number of long{Hor,Ver}Metric records in 'hmtx' table
         # so we don't need to compile the latter to get this updated
         numLongMetrics = len(advances)
@@ -845,8 +832,6 @@ class BaseOutlineCompiler:
             while advances[numLongMetrics - 2] == lastAdvance:
                 numLongMetrics -= 1
                 if numLongMetrics <= 1:
-                    # all advances are equal
-                    numLongMetrics = 1
                     break
         setattr(table, "numberOf%sMetrics" % ("H" if isHhea else "V"), numLongMetrics)
 
