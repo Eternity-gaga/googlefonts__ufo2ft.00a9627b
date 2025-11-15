@@ -210,7 +210,6 @@ def colorGraph(adjacency):
             colors[neighbour] for neighbour in adjacency[node] if neighbour in colors
         }
         colors[node] = firstAvailable(usedNeighbourColors)
-    groups = defaultdict(list)
     for node, color in colors.items():
         groups[color].append(node)
     return list(groups.values())
