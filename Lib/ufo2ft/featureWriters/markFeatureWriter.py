@@ -297,13 +297,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
     # https://github.com/googlei18n/noto-source/issues/122#issuecomment-403952188
     anchorSortKey = {"_bottom": -2, "_top": -1}
 
-    def setContext(self, font, feaFile, compiler=None):
-        ctx = super().setContext(font, feaFile, compiler=compiler)
-        ctx.gdefClasses = self.getGDEFGlyphClasses()
-        ctx.anchorLists = self._getAnchorLists()
-        ctx.anchorPairs = self._getAnchorPairs()
-        ctx.feaScripts = set(ast.getScriptLanguageSystems(feaFile).keys())
-
     def shouldContinue(self):
         if not self.context.anchorPairs:
             self.log.debug("No mark-attaching anchors found; skipped")
@@ -522,10 +515,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
                         ),
                     )
 
-    def _removeClassPrefix(self, markClass):
-        assert markClass.startswith(self.markClassPrefix)
-        return markClass[len(self.markClassPrefix) :]
-
     def _groupAttachments(self, attachments):
         """Group the given attachments so that no group contains conflicting
         anchor classes for the same glyph.
@@ -594,30 +583,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
             result.append(MarkToBasePos(glyphName, baseMarks))
         return result
 
-    def _makeMarkToMarkAttachments(self):
-        markGlyphNames = self.context.markGlyphNames
-        # we make a dict of lists containing mkmk pos rules keyed by
-        # anchor name, so we can create one mkmk lookup per markClass
-        # each with different mark filtering sets.
-        results = {}
-        for glyphName, anchors in self.context.anchorLists.items():
-            if glyphName not in markGlyphNames:
-                continue
-            for anchor in anchors:
-                # skip anchors for which no mark class is defined
-                if anchor.markClass is None or anchor.isMark:
-                    continue
-                if anchor.number is not None:
-                    self.log.warning(
-                        "invalid ligature anchor '%s' in mark glyph '%s'; " "skipped",
-                        anchor.name,
-                        glyphName,
-                    )
-                    continue
-                pos = MarkToMarkPos(glyphName, [anchor])
-                results.setdefault(anchor.key, []).append(pos)
-        return results
-
     def _makeMarkToLigaAttachments(self):
         markGlyphNames = self.context.markGlyphNames
         ligatureClass = self.context.gdefClasses.ligature
@@ -653,17 +618,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 ligatureMarks.append(componentAnchors.get(number, []))
             result.append(MarkToLigaPos(glyphName, ligatureMarks))
         return result
-
-    @staticmethod
-    def _iterAttachments(attachments, include=None, marksFilter=None):
-        for pos in attachments:
-            if include is not None and not include(pos.name):
-                continue
-            if marksFilter is not None:
-                pos = pos.filter(marksFilter)
-                if pos is None:
-                    continue
-            yield pos
 
     def _makeMarkLookup(self, lookupName, attachments, include, marksFilter=None):
         statements = [
@@ -814,46 +768,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         feature.statements.extend(mkmkLookups)
         return feature
 
-    def _makeFeatures(self):
-        ctx = self.context
-
-        ctx.groupedMarkToBaseAttachments = self._groupAttachments(
-            self._makeMarkToBaseAttachments()
-        )
-        ctx.groupedMarkToLigaAttachments = self._groupAttachments(
-            self._makeMarkToLigaAttachments()
-        )
-        ctx.markToMarkAttachments = self._makeMarkToMarkAttachments()
-
-        abvmGlyphs, notAbvmGlyphs = self._getAbvmGlyphs()
-
-        def isAbvm(glyphName):
-            return glyphName in abvmGlyphs
-
-        def isNotAbvm(glyphName):
-            return glyphName in notAbvmGlyphs
-
-        features = {}
-        todo = ctx.todo
-        if "mark" in todo:
-            mark = self._makeMarkFeature(include=isNotAbvm)
-            if mark is not None:
-                features["mark"] = mark
-        if "mkmk" in todo:
-            mkmk = self._makeMkmkFeature(include=isNotAbvm)
-            if mkmk is not None:
-                features["mkmk"] = mkmk
-        if "abvm" in todo or "blwm" in todo:
-            if abvmGlyphs:
-                for tag in ("abvm", "blwm"):
-                    if tag not in todo:
-                        continue
-                    feature = self._makeAbvmOrBlwmFeature(tag, include=isAbvm)
-                    if feature is not None:
-                        features[tag] = feature
-
-        return features
-
     def _getAbvmGlyphs(self):
         glyphSet = set(self.getOrderedGlyphSet().keys())
         scriptsUsingAbvm = self.scriptsUsingAbvm
@@ -892,23 +806,3 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 notAbvmGlyphs |= glyphSet - abvmGlyphs
                 return abvmGlyphs, notAbvmGlyphs
         return set(), glyphSet
-
-    def _write(self):
-        self._pruneUnusedAnchors()
-
-        newClassDefs = self._makeMarkClassDefinitions()
-        self._setBaseAnchorMarkClasses()
-
-        features = self._makeFeatures()
-        if not features:
-            return False
-
-        feaFile = self.context.feaFile
-
-        self._insert(
-            feaFile=feaFile,
-            markClassDefs=newClassDefs,
-            features=[features[tag] for tag in sorted(features.keys())],
-        )
-
-        return True
