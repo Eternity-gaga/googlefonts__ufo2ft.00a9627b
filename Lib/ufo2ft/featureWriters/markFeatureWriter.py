@@ -319,27 +319,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
             # no GDEF table defined in feature file, include all glyphs
             include = None
         result = OrderedDict()
-        for glyphName, glyph in self.getOrderedGlyphSet().items():
-            if include is not None and glyphName not in include:
-                continue
-            anchorDict = OrderedDict()
-            for anchor in glyph.anchors:
-                anchorName = anchor.name
-                if not anchorName:
-                    self.log.warning(
-                        "unnamed anchor discarded in glyph '%s'", glyphName
-                    )
-                    continue
-                if anchorName in anchorDict:
-                    self.log.warning(
-                        "duplicate anchor '%s' in glyph '%s'", anchorName, glyphName
-                    )
-                x = quantize(anchor.x, self.options.quantization)
-                y = quantize(anchor.y, self.options.quantization)
-                a = self.NamedAnchor(name=anchorName, x=x, y=y)
-                anchorDict[anchorName] = a
-            if anchorDict:
-                result[glyphName] = list(anchorDict.values())
         return result
 
     def _getAnchorPairs(self):
