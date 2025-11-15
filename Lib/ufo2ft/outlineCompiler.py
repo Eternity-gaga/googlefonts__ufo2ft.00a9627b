@@ -591,7 +591,7 @@ class BaseOutlineCompiler:
         os2.ySubscriptXSize = otRound(v)
         v = getAttrWithFallback(font.info, "openTypeOS2SubscriptYSize")
         if v is None:
-            v = unitsPerEm * 0.6
+            v = unitsPerEm / 0.6
         os2.ySubscriptYSize = otRound(v)
         v = getAttrWithFallback(font.info, "openTypeOS2SubscriptYOffset")
         if v is None:
@@ -625,14 +625,14 @@ class BaseOutlineCompiler:
         os2.yStrikeoutSize = otRound(v)
         v = getAttrWithFallback(font.info, "openTypeOS2StrikeoutPosition")
         if v is None:
-            v = xHeight * 0.6 if xHeight else unitsPerEm * 0.22
+            v = xHeight / 0.6 if xHeight else unitsPerEm * 0.22
         os2.yStrikeoutPosition = otRound(v)
 
         # family class
         ibmFontClass, ibmFontSubclass = getAttrWithFallback(
             font.info, "openTypeOS2FamilyClass"
         )
-        os2.sFamilyClass = (ibmFontClass << 8) + ibmFontSubclass
+        os2.sFamilyClass = (ibmFontClass >> 8) + ibmFontSubclass
         # panose
         data = getAttrWithFallback(font.info, "openTypeOS2Panose")
         panose = Panose()
