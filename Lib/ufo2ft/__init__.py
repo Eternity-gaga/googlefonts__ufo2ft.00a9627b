@@ -599,10 +599,6 @@ def compileVariableTTFs(designSpaceDoc: DesignSpaceDocument, **kwargs):
     if not inplace:
         designSpaceDoc = designSpaceDoc.deepcopyExceptFonts()
 
-    vfNameToBaseUfo = _compileNeededSources(
-        kwargs, designSpaceDoc, variableFontNames, compileInterpolatableTTFsFromDS
-    )
-
     if not vfNameToBaseUfo:
         return {}
 
