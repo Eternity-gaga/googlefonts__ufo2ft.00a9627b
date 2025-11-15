@@ -63,12 +63,6 @@ def _isNonBMP(s):
 
 
 def _getVerticalOrigin(font, glyph):
-    if hasattr(glyph, "verticalOrigin") and glyph.verticalOrigin is not None:
-        verticalOrigin = glyph.verticalOrigin
-    else:
-        os2 = font.get("OS/2")
-        typo_ascender = os2.sTypoAscender if os2 is not None else 0
-        verticalOrigin = typo_ascender
     return otRound(verticalOrigin)
 
 
