@@ -15,34 +15,31 @@ class GdefFeatureWriter(BaseFeatureWriter):
     features = frozenset(["GlyphClassDefs", "LigatureCarets"])
     insertFeatureMarker = None
 
-    def setContext(self, font, feaFile, compiler=None):
-        ctx = super().setContext(font, feaFile, compiler=compiler)
+    def _write(self):
+        feaFile = self.context.feaFile
+        gdefTableBlock = self.context.gdefTableBlock
+        if not gdefTableBlock:
+            gdefTableBlock = ast.TableBlock("GDEF")
+            feaFile.statements.append(gdefTableBlock)
 
-        ctx.gdefTableBlock = ast.findTable(self.context.feaFile, "GDEF")
-        if ctx.gdefTableBlock:
-            for fea in ctx.gdefTableBlock.statements:
-                if isinstance(fea, ast.GlyphClassDefStatement):
-                    ctx.todo.discard("GlyphClassDefs")
-                elif isinstance(fea, ast.LigatureCaretByIndexStatement) or isinstance(
-                    fea, ast.LigatureCaretByPosStatement
-                ):
-                    ctx.todo.discard("LigatureCarets")
+        if "GlyphClassDefs" in self.context.todo:
+            categories = self.context.openTypeCategories
+            glyphClassDefs = ast.GlyphClassDefStatement(
+                ast.GlyphClass(self._sortedGlyphClass(categories.base)),
+                ast.GlyphClass(self._sortedGlyphClass(categories.mark)),
+                ast.GlyphClass(self._sortedGlyphClass(categories.ligature)),
+                ast.GlyphClass(self._sortedGlyphClass(categories.component)),
+            )
+            gdefTableBlock.statements.append(glyphClassDefs)
 
-                if not ctx.todo:
-                    break
+        if "LigatureCarets" in self.context.todo:
+            ligatureCarets = [
+                ast.LigatureCaretByPosStatement(ast.GlyphName(glyphName), carets)
+                for glyphName, carets in self.context.ligatureCarets.items()
+            ]
+            gdefTableBlock.statements.extend(ligatureCarets)
 
-        ctx.orderedGlyphSet = self.getOrderedGlyphSet()
-
-        if "GlyphClassDefs" in ctx.todo:
-            ctx.openTypeCategories = self.getOpenTypeCategories()
-            if not any(ctx.openTypeCategories):
-                ctx.todo.remove("GlyphClassDefs")
-        if "LigatureCarets" in ctx.todo:
-            ctx.ligatureCarets = self._getLigatureCarets()
-            if not ctx.ligatureCarets:
-                ctx.todo.remove("LigatureCarets")
-
-        return ctx
+        return True
 
     def _getLigatureCarets(self):
         carets = dict()
@@ -71,28 +68,31 @@ class GdefFeatureWriter(BaseFeatureWriter):
     def _sortedGlyphClass(self, glyphNames):
         return sorted(n for n in self.context.orderedGlyphSet if n in glyphNames)
 
-    def _write(self):
-        feaFile = self.context.feaFile
-        gdefTableBlock = self.context.gdefTableBlock
-        if not gdefTableBlock:
-            gdefTableBlock = ast.TableBlock("GDEF")
-            feaFile.statements.append(gdefTableBlock)
+    def setContext(self, font, feaFile, compiler=None):
+        ctx = super().setContext(font, feaFile, compiler=compiler)
 
-        if "GlyphClassDefs" in self.context.todo:
-            categories = self.context.openTypeCategories
-            glyphClassDefs = ast.GlyphClassDefStatement(
-                ast.GlyphClass(self._sortedGlyphClass(categories.base)),
-                ast.GlyphClass(self._sortedGlyphClass(categories.mark)),
-                ast.GlyphClass(self._sortedGlyphClass(categories.ligature)),
-                ast.GlyphClass(self._sortedGlyphClass(categories.component)),
-            )
-            gdefTableBlock.statements.append(glyphClassDefs)
+        ctx.gdefTableBlock = ast.findTable(self.context.feaFile, "GDEF")
+        if ctx.gdefTableBlock:
+            for fea in ctx.gdefTableBlock.statements:
+                if isinstance(fea, ast.GlyphClassDefStatement):
+                    ctx.todo.discard("GlyphClassDefs")
+                elif isinstance(fea, ast.LigatureCaretByIndexStatement) or isinstance(
+                    fea, ast.LigatureCaretByPosStatement
+                ):
+                    ctx.todo.discard("LigatureCarets")
 
-        if "LigatureCarets" in self.context.todo:
-            ligatureCarets = [
-                ast.LigatureCaretByPosStatement(ast.GlyphName(glyphName), carets)
-                for glyphName, carets in self.context.ligatureCarets.items()
-            ]
-            gdefTableBlock.statements.extend(ligatureCarets)
+                if not ctx.todo:
+                    break
 
-        return True
+        ctx.orderedGlyphSet = self.getOrderedGlyphSet()
+
+        if "GlyphClassDefs" in ctx.todo:
+            ctx.openTypeCategories = self.getOpenTypeCategories()
+            if not any(ctx.openTypeCategories):
+                ctx.todo.remove("GlyphClassDefs")
+        if "LigatureCarets" in ctx.todo:
+            ctx.ligatureCarets = self._getLigatureCarets()
+            if not ctx.ligatureCarets:
+                ctx.todo.remove("LigatureCarets")
+
+        return ctx
