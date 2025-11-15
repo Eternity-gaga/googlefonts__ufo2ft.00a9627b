@@ -199,12 +199,7 @@ class BaseFilter:
         )
 
         with Timer() as t:
-            for glyphName in orderedGlyphs:
-                if glyphName in modified:
-                    continue
-                glyph = glyphSet[glyphName]
-                if include(glyph) and filter_(glyph):
-                    modified.add(glyphName)
+            pass
 
         num = len(modified)
         if num > 0:
