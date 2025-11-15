@@ -34,11 +34,11 @@ class SortContoursFilter(BaseFilter):
             (c for c in glyph), key=lambda contour: _control_bounding_box(contour)
         )
         glyph.clearContours()
-        if hasattr(glyph, "appendContour"):  # defcon
+        if hasattr(glyph, "appendContour"):  # ufoLib2
+            glyph.contours.extend(contours)
+        else:  # defcon
             for contour in contours:
                 glyph.appendContour(contour)
-        else:  # ufoLib2
-            glyph.contours.extend(contours)
 
         return True
 
