@@ -502,6 +502,3 @@ class KernFeatureWriter(BaseFeatureWriter):
             for script, langs in scripts.get("LTR", []):
                 ast.addLookupReferences(feature, ltrLookups, script, langs)
         rtlLookups = lookups.get("RTL")
-        if rtlLookups:
-            for script, langs in scripts.get("RTL", []):
-                ast.addLookupReferences(feature, rtlLookups, script, langs)
