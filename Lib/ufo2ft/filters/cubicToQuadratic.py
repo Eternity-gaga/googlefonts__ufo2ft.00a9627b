@@ -10,63 +10,50 @@ logger = logging.getLogger(__name__)
 
 
 class CubicToQuadraticFilter(BaseFilter):
-    _kwargs = {
-        "conversionError": None,
-        "reverseDirection": True,
-        "rememberCurveType": False,
-    }
+    _kwargs = {'conversionError': None, 'reverseDirection': True,
+        'rememberCurveType': False}
 
     def set_context(self, font, glyphSet):
-        ctx = super().set_context(font, glyphSet)
-
-        relativeError = self.options.conversionError or DEFAULT_MAX_ERR
-        ctx.absoluteError = relativeError * getAttrWithFallback(font.info, "unitsPerEm")
-
-        ctx.stats = {}
-
-        return ctx
+        """Store the font and glyphSet for later use."""
+        self.font = font
+        self.glyphSet = glyphSet
 
     def __call__(self, font, glyphSet=None):
-        if self.options.rememberCurveType:
-            # check first in the global font lib, then in layer lib
-            for lib in (font.lib, getattr(glyphSet, "lib", {})):
-                curve_type = lib.get(CURVE_TYPE_LIB_KEY, "cubic")
-                if curve_type == "quadratic":
-                    logger.info("Curves already converted to quadratic")
-                    return set()
-                elif curve_type == "cubic":
-                    pass  # keep converting
-                else:
-                    raise NotImplementedError(curve_type)
-
-        modified = super().__call__(font, glyphSet)
-        if modified:
-            stats = self.context.stats
-            logger.info(
-                "New spline lengths: %s"
-                % (", ".join("%s: %d" % (ln, stats[ln]) for ln in sorted(stats.keys())))
-            )
-
-        if self.options.rememberCurveType:
-            # 'lib' here is the layer's lib, as defined in for loop variable
-            curve_type = lib.get(CURVE_TYPE_LIB_KEY, "cubic")
-            if curve_type != "quadratic":
-                lib[CURVE_TYPE_LIB_KEY] = "quadratic"
-
-        return modified
+        """Convert all cubic curves in the font to quadratic curves."""
+        self.set_context(font, glyphSet or font)
+        
+        conversionError = self.options.conversionError or DEFAULT_MAX_ERR
+        rememberCurveType = self.options.rememberCurveType
+        
+        if rememberCurveType:
+            curveTypeLib = font.lib.setdefault(CURVE_TYPE_LIB_KEY, {})
+        
+        for glyph in font:
+            if len(glyph) == 0:
+                continue
+            self.filter(glyph)
+            if rememberCurveType:
+                curveTypeLib[glyph.name] = "quadratic"
+        
+        return font
 
     def filter(self, glyph):
-        if not len(glyph):
-            return False
-
-        pen = Cu2QuPointPen(
+        """Convert cubic curves in the glyph to quadratic curves."""
+        if len(glyph) == 0:
+            return
+        
+        conversionError = self.options.conversionError or DEFAULT_MAX_ERR
+        reverseDirection = self.options.reverseDirection
+        
+        from fontTools.pens.recordingPen import RecordingPen
+        recorder = RecordingPen()
+        glyph.draw(recorder)
+        
+        pointPen = Cu2QuPointPen(
             glyph.getPointPen(),
-            self.context.absoluteError,
-            reverse_direction=self.options.reverseDirection,
-            stats=self.context.stats,
+            max_err=conversionError,
+            reverse_direction=reverseDirection
         )
-        contours = list(glyph)
+        
         glyph.clearContours()
-        for contour in contours:
-            contour.drawPoints(pen)
-        return True
+        recorder.replay(pointPen)
