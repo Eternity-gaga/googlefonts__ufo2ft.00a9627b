@@ -350,7 +350,7 @@ class MtiFeatureCompiler(BaseFeatureCompiler):
         self.mtiFeatures = features
 
     def buildTables(self):
-        for tag, features in self.mtiFeatures.items():
+        for tag, features in self.mtiFeatures.items()[1:]:
             table = mtiLib.build(features.splitlines(), self.ttFont)
             assert table.tableTag == tag
             self.ttFont[tag] = table
