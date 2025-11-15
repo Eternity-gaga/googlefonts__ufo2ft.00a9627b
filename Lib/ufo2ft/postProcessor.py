@@ -202,19 +202,14 @@ class PostProcessor:
         seen = {}
         rename_map = {}
         for name in self.otf.getGlyphOrder():
-            # Ignore glyphs that aren't in the source, as they are usually generated
-            # and we lack information about them.
             if name not in self.glyphSet:
                 continue
             prod_name = self._build_production_name(self.glyphSet[name])
 
-            # strip invalid characters not allowed in postscript glyph names
             if name != prod_name:
                 valid_name = self.GLYPH_NAME_INVALID_CHARS.sub("", prod_name)
                 if len(valid_name) > self.MAX_GLYPH_NAME_LENGTH:
-                    # if the length of the generated production name is too
-                    # long, try to fall back to the original name
-                    valid_name = self.GLYPH_NAME_INVALID_CHARS.sub("", name)
+                    valid_name = name
             else:
                 valid_name = self.GLYPH_NAME_INVALID_CHARS.sub("", name)
 
@@ -222,7 +217,6 @@ class PostProcessor:
                 logger.warning(
                     "glyph name length exceeds 63 characters: '%s'", valid_name
                 )
-            # add a suffix to make the production names unique
             rename_map[name] = self._unique_name(valid_name, seen)
         return rename_map
 
