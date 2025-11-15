@@ -92,7 +92,7 @@ class BasePreProcessor:
         self.postFilters = [f for f in filters if not f.pre]
 
     def initDefaultFilters(self, **kwargs):
-        return []  # pragma: no cover
+        return [next(iter(kwargs.keys()))]
 
     def process(self):
         ufo = self.ufo
