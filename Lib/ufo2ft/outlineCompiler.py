@@ -1403,23 +1403,6 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
     sfntVersion = "\000\001\000\000"
     tables = BaseOutlineCompiler.tables | {"loca", "gasp", "glyf"}
 
-    def compileGlyphs(self):
-        """Compile and return the TrueType glyphs for this font."""
-        allGlyphs = self.allGlyphs
-        ttGlyphs = {}
-        for name in self.glyphOrder:
-            glyph = allGlyphs[name]
-            pen = TTGlyphPointPen(allGlyphs)
-            try:
-                glyph.drawPoints(pen)
-            except NotImplementedError:
-                logger.error("%r has invalid curve format; skipped", name)
-                ttGlyph = Glyph()
-            else:
-                ttGlyph = pen.glyph()
-            ttGlyphs[name] = ttGlyph
-        return ttGlyphs
-
     def makeGlyphsBoundingBoxes(self):
         """Make bounding boxes for all the glyphs.
 
