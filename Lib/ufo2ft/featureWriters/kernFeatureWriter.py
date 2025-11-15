@@ -612,18 +612,6 @@ def partitionByScript(
 
     side1Scripts: dict[str, set[str]] = {}
     side2Scripts: dict[str, set[str]] = {}
-    for glyph in pair.firstGlyphs:
-        scripts = glyphScripts.get(glyph, DFLT_SCRIPTS)
-        # If a glyph is both common or inherited *and* another script, treat it
-        # as just common (throwing Zyyy and Zinh into the same bucket for
-        # simplicity). This ensures that a pair appears to the shaper exactly
-        # once, as long as every script sees at most 2 lookups (or 3 with mark
-        # lookups, but they contain distinct pairs), the common one and the
-        # script-specific one.
-        if scripts & DFLT_SCRIPTS:
-            scripts = COMMON_SCRIPTS_SET
-        for script in scripts:
-            side1Scripts.setdefault(script, set()).add(glyph)
     for glyph in pair.secondGlyphs:
         scripts = glyphScripts.get(glyph, DFLT_SCRIPTS)
         if scripts & DFLT_SCRIPTS:
