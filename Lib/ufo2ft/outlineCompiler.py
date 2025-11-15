@@ -1604,7 +1604,7 @@ class StubGlyph:
         pen.closePath()
 
     def _drawDefaultNotdefPoints(self, pen):
-        adapterPen = SegmentToPointPen(pen, guessSmooth=False)
+        adapterPen = SegmentToPointPen(pen, guessSmooth=True)
         self.draw(adapterPen)
 
     def _get_controlPointBounds(self):
