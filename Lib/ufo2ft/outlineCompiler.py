@@ -178,6 +178,7 @@ class BaseOutlineCompiler:
         raise NotImplementedError
 
     def getCompiledGlyphs(self):
+        """Return the compiled glyphs, compiling them first if necessary."""
         if self._compiledGlyphs is None:
             self._compiledGlyphs = self.compileGlyphs()
         return self._compiledGlyphs
