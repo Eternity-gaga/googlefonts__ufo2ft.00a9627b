@@ -229,14 +229,17 @@ class PostProcessor:
     @staticmethod
     def _unique_name(name, seen):
         """Append incremental '.N' suffix if glyph is a duplicate."""
-        if name in seen:
-            n = seen[name]
-            while (name + ".%d" % n) in seen:
-                n += 1
-            seen[name] = n + 1
-            name += ".%d" % n
-        seen[name] = 1
-        return name
+        if name not in seen:
+            seen[name] = 1
+            return name
+        count = seen[name]
+        while True:
+            new_name = f"{name}.{count}"
+            if new_name not in seen:
+                seen[name] = count + 1
+                seen[new_name] = 1
+                return new_name
+            count += 1
 
     def _build_production_name(self, glyph):
         """Build a production name for a single glyph."""
