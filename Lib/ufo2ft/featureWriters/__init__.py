@@ -34,17 +34,22 @@ def isValidFeatureWriter(klass):
            def write(self, font, feaFile, compiler=None)
     """
     if not isclass(klass):
-        logger.error("%r is not a class", klass)
         return False
-    if not hasattr(klass, "tableTag"):
-        logger.error("%r does not have required 'tableTag' attribute", klass)
+    
+    if not hasattr(klass, 'tableTag') or not isinstance(klass.tableTag, str):
         return False
-    if not hasattr(klass, "write"):
-        logger.error("%r does not have a required 'write' method", klass)
+    
+    if not hasattr(klass, 'write') or not callable(klass.write):
         return False
-    if getfullargspec(klass.write).args != getfullargspec(BaseFeatureWriter.write).args:
-        logger.error("%r 'write' method has incorrect signature", klass)
+    
+    # Check write method signature
+    argspec = getfullargspec(klass.write)
+    if (argspec.args != ['self', 'font', 'feaFile'] or 
+        argspec.defaults != (None,) or 
+        argspec.varkw is not None or 
+        argspec.varargs is not None):
         return False
+    
     return True
 
 
