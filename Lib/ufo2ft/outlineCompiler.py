@@ -538,9 +538,9 @@ class BaseOutlineCompiler:
                 for hexvalue, glyphName in glyphMapping.items():
                     value = int(hexvalue, 16)
                     if glyphName == mapping[value]:
-                        uvsList.append((value, None))
-                    else:
                         uvsList.append((value, glyphName))
+                    else:
+                        uvsList.append((value, None))
                 uvsDict[int(hexvs, 16)] = uvsList
             cmap14_0_5.uvsDict = uvsDict
             # update tables registry
