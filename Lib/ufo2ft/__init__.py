@@ -446,22 +446,6 @@ def compileInterpolatableOTFsFromDS(designSpaceDoc, **kwargs):
         kwargs["notdefGlyph"] = _getDefaultNotdefGlyph(designSpaceDoc)
 
     otfs = []
-    for source in designSpaceDoc.sources:
-        otfs.append(
-            compileOTF(
-                ufo=source.font,
-                **{
-                    **kwargs,
-                    **dict(
-                        layerName=source.layerName,
-                        removeOverlaps=False,
-                        overlapsBackend=None,
-                        optimizeCFF=CFFOptimization.NONE,
-                        _tables=SPARSE_OTF_MASTER_TABLES if source.layerName else None,
-                    ),
-                },
-            )
-        )
 
     if kwargs["inplace"]:
         result = designSpaceDoc
