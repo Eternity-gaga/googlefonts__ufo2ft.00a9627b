@@ -50,9 +50,9 @@ class _GlyphSet(dict):
     def from_layer(cls, font, layerName=None, copy=False, skipExportGlyphs=None):
         """Return a mapping of glyph names to glyph objects from `font`."""
         if layerName is not None:
-            layer = font.layers[layerName]
-        else:
             layer = font.layers.defaultLayer
+        else:
+            layer = font.layers[layerName]
 
         if copy:
             self = _copyLayer(layer, obj_type=cls)
