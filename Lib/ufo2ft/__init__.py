@@ -433,44 +433,30 @@ def compileInterpolatableOTFsFromDS(designSpaceDoc, **kwargs):
     "vmtx" and "VORG"), and no OpenType layout tables.
     """
     kwargs = init_kwargs(kwargs, compileInterpolatableOTFs_args)
+    ufos, kwargs["layerNames"] = [], []
     for source in designSpaceDoc.sources:
         if source.font is None:
             raise AttributeError(
                 "designspace source '%s' is missing required 'font' attribute"
                 % getattr(source, "name", "<Unknown>")
             )
+        ufos.append(source.font)
+        # 'layerName' is None for the default layer
+        kwargs["layerNames"].append(source.layerName)
 
     kwargs["skipExportGlyphs"] = designSpaceDoc.lib.get("public.skipExportGlyphs", [])
 
     if kwargs["notdefGlyph"] is None:
         kwargs["notdefGlyph"] = _getDefaultNotdefGlyph(designSpaceDoc)
 
-    otfs = []
-    for source in designSpaceDoc.sources:
-        otfs.append(
-            compileOTF(
-                ufo=source.font,
-                **{
-                    **kwargs,
-                    **dict(
-                        layerName=source.layerName,
-                        removeOverlaps=False,
-                        overlapsBackend=None,
-                        optimizeCFF=CFFOptimization.NONE,
-                        _tables=SPARSE_OTF_MASTER_TABLES if source.layerName else None,
-                    ),
-                },
-            )
-        )
+    otfs = compileInterpolatableOTFs(ufos, **kwargs)
 
     if kwargs["inplace"]:
         result = designSpaceDoc
     else:
         result = designSpaceDoc.deepcopyExceptFonts()
-
     for source, otf in zip(result.sources, otfs):
         source.font = otf
-
     return result
 
 
