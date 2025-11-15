@@ -309,63 +309,71 @@ class BaseOutlineCompiler:
 
         self.otf["head"] = head = newTable("head")
         font = self.ufo
-        head.checkSumAdjustment = 0
+    
+        # Set version numbers
         head.tableVersion = 1.0
+        head.fontRevision = float(getAttrWithFallback(font.info, "versionMajor")) + \
+                           float(getAttrWithFallback(font.info, "versionMinor")) / 10
+    
+        # Set checksum and magic number
+        head.checkSumAdjustment = 0
         head.magicNumber = 0x5F0F3CF5
-
-        # version numbers
-        # limit minor version to 3 digits as recommended in OpenType spec:
-        # https://www.microsoft.com/typography/otspec/recom.htm
-        versionMajor = getAttrWithFallback(font.info, "versionMajor")
-        versionMinor = getAttrWithFallback(font.info, "versionMinor")
-        fullFontRevision = float("%d.%03d" % (versionMajor, versionMinor))
-        head.fontRevision = round(fullFontRevision, 3)
-        if head.fontRevision != fullFontRevision:
-            logger.warning(
-                "Minor version in %s has too many digits and won't fit into "
-                "the head table's fontRevision field; rounded to %s.",
-                fullFontRevision,
-                head.fontRevision,
-            )
-
-        # upm
-        head.unitsPerEm = otRound(getAttrWithFallback(font.info, "unitsPerEm"))
-
-        # times
-        head.created = (
-            dateStringToTimeValue(getAttrWithFallback(font.info, "openTypeHeadCreated"))
-            - mac_epoch_diff
-        )
-        head.modified = dateStringToTimeValue(dateStringForNow()) - mac_epoch_diff
-
-        # bounding box
-        xMin, yMin, xMax, yMax = self.fontBoundingBox
-        head.xMin = otRound(xMin)
-        head.yMin = otRound(yMin)
-        head.xMax = otRound(xMax)
-        head.yMax = otRound(yMax)
-
-        # style mapping
-        styleMapStyleName = getAttrWithFallback(font.info, "styleMapStyleName")
-        macStyle = []
-        if styleMapStyleName == "bold":
-            macStyle = [0]
-        elif styleMapStyleName == "bold italic":
-            macStyle = [0, 1]
-        elif styleMapStyleName == "italic":
-            macStyle = [1]
-        head.macStyle = intListToNum(macStyle, 0, 16)
-
-        # misc
-        head.flags = intListToNum(
-            getAttrWithFallback(font.info, "openTypeHeadFlags"), 0, 16
-        )
-        head.lowestRecPPEM = otRound(
-            getAttrWithFallback(font.info, "openTypeHeadLowestRecPPEM")
-        )
-        head.fontDirectionHint = 2
+    
+        # Set flags
+        flags = 0
+        if getAttrWithFallback(font.info, "openTypeHeadLowestRecPPEM"):
+            flags |= 1 << 0  # Baseline for font at y=0
+        if getAttrWithFallback(font.info, "openTypeHeadFlags") & 0x0001:
+            flags |= 1 << 1  # Left sidebearing point at x=0
+        if getAttrWithFallback(font.info, "openTypeHeadFlags") & 0x0002:
+            flags |= 1 << 2  # Instructions may depend on point size
+        if getAttrWithFallback(font.info, "openTypeHeadFlags") & 0x0004:
+            flags |= 1 << 3  # Force ppem to integer values
+        if getAttrWithFallback(font.info, "openTypeHeadFlags") & 0x0008:
+            flags |= 1 << 4  # Instructions may alter advance width
+        head.flags = flags
+    
+        # Set units per em
+        unitsPerEm = otRound(getAttrWithFallback(font.info, "unitsPerEm"))
+        head.unitsPerEm = unitsPerEm
+    
+        # Set created and modified dates
+        created = getAttrWithFallback(font.info, "openTypeHeadCreated")
+        modified = getAttrWithFallback(font.info, "openTypeHeadModified")
+        if created:
+            head.created = dateStringToTimeValue(created)
+        else:
+            head.created = dateStringToTimeValue(dateStringForNow())
+        if modified:
+            head.modified = dateStringToTimeValue(modified)
+        else:
+            head.modified = head.created
+    
+        # Set bounding box
+        fontBox = self.fontBoundingBox
+        head.xMin = fontBox.xMin
+        head.yMin = fontBox.yMin
+        head.xMax = fontBox.xMax
+        head.yMax = fontBox.yMax
+    
+        # Set mac style
+        macStyle = 0
+        if getAttrWithFallback(font.info, "openTypeOS2Type") & 0x0040:
+            macStyle |= 1 << 0  # Bold
+        if getAttrWithFallback(font.info, "italicAngle") != 0:
+            macStyle |= 1 << 1  # Italic
+        head.macStyle = macStyle
+    
+        # Set smallest readable size
+        lowestRecPPEM = getAttrWithFallback(font.info, "openTypeHeadLowestRecPPEM")
+        head.lowestRecPPEM = lowestRecPPEM if lowestRecPPEM is not None else 8
+    
+        # Set font direction hints
+        head.fontDirectionHint = 2  # Mixed directional
+    
+        # Set index to loca format (0 for short offsets, 1 for long)
+        # This will be updated later by the font compiler if needed
         head.indexToLocFormat = 0
-        head.glyphDataFormat = 0
 
     def setupTable_name(self):
         """
