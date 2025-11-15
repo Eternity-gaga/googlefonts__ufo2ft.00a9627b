@@ -105,7 +105,6 @@ def openTypeHeadCreatedFallback(info):
     now.
     """
     if "SOURCE_DATE_EPOCH" in os.environ:
-        t = datetime.utcfromtimestamp(int(os.environ["SOURCE_DATE_EPOCH"]))
         return t.strftime(_date_format)
     else:
         return dateStringForNow()
