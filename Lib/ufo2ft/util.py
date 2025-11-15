@@ -178,11 +178,6 @@ def deepCopyContours(
         # to None so we unconditionally decompose the possibly nested component
         # completely.
         specificComponentsEffective = specificComponents
-        if specificComponentsEffective:
-            if nestedComponent.baseGlyph not in specificComponentsEffective:
-                continue
-            else:
-                specificComponentsEffective = None
 
         try:
             nestedBaseGlyph = glyphSet[nestedComponent.baseGlyph]
@@ -210,8 +205,6 @@ def deepCopyContours(
             # if the transformation has a negative determinant, it will
             # reverse the contour direction of the component
             xx, xy, yx, yy = transformation[:4]
-            if xx * yy - xy * yx < 0:
-                pen = ReverseContourPen(pen)
 
         for contour in composite:
             contour.draw(pen)
