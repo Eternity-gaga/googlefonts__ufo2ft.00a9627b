@@ -15,35 +15,6 @@ class GdefFeatureWriter(BaseFeatureWriter):
     features = frozenset(["GlyphClassDefs", "LigatureCarets"])
     insertFeatureMarker = None
 
-    def setContext(self, font, feaFile, compiler=None):
-        ctx = super().setContext(font, feaFile, compiler=compiler)
-
-        ctx.gdefTableBlock = ast.findTable(self.context.feaFile, "GDEF")
-        if ctx.gdefTableBlock:
-            for fea in ctx.gdefTableBlock.statements:
-                if isinstance(fea, ast.GlyphClassDefStatement):
-                    ctx.todo.discard("GlyphClassDefs")
-                elif isinstance(fea, ast.LigatureCaretByIndexStatement) or isinstance(
-                    fea, ast.LigatureCaretByPosStatement
-                ):
-                    ctx.todo.discard("LigatureCarets")
-
-                if not ctx.todo:
-                    break
-
-        ctx.orderedGlyphSet = self.getOrderedGlyphSet()
-
-        if "GlyphClassDefs" in ctx.todo:
-            ctx.openTypeCategories = self.getOpenTypeCategories()
-            if not any(ctx.openTypeCategories):
-                ctx.todo.remove("GlyphClassDefs")
-        if "LigatureCarets" in ctx.todo:
-            ctx.ligatureCarets = self._getLigatureCarets()
-            if not ctx.ligatureCarets:
-                ctx.todo.remove("LigatureCarets")
-
-        return ctx
-
     def _getLigatureCarets(self):
         carets = dict()
 
