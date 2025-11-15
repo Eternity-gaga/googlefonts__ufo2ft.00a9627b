@@ -344,8 +344,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
 
     def _getAnchorPairs(self):
         markAnchorNames = set()
-        for anchors in self.context.anchorLists.values():
-            markAnchorNames.update(a.name for a in anchors if a.isMark)
         anchorPairs = {}
         for anchors in self.context.anchorLists.values():
             for anchor in anchors:
