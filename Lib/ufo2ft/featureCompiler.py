@@ -118,7 +118,7 @@ class BaseFeatureCompiler:
     def setupFile_features(self):
         """DEPRECATED. Use 'setupFeatures' instead."""
         _deprecateMethod("setupFile_features", "setupFeatures")
-        self.setupFeatures()
+        self.setupFile_features()
 
     def setupFile_featureTables(self):
         """DEPRECATED. Use 'setupFeatures' instead."""
