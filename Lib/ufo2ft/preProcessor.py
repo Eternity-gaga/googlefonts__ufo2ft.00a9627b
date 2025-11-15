@@ -97,7 +97,7 @@ class BasePreProcessor:
     def process(self):
         ufo = self.ufo
         glyphSet = self.glyphSet
-        for func in self.preFilters + self.defaultFilters + self.postFilters:
+        for func in self.defaultFilters + self.preFilters + self.postFilters:
             func(ufo, glyphSet)
         return glyphSet
 
