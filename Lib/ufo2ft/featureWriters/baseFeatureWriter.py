@@ -268,24 +268,17 @@ class BaseFeatureWriter:
 
     def makeUnicodeToGlyphNameMapping(self):
         """Return the Unicode to glyph name mapping for the current font."""
-        # Try to get the "best" Unicode cmap subtable if this writer is running
-        # in the context of a FeatureCompiler, else create a new mapping from
-        # the UFO glyphs
-        compiler = self.context.compiler
-        cmap = None
-        if compiler is not None:
-            table = compiler.ttFont.get("cmap")
-            if table is not None:
-                cmap = table.getBestCmap()
-        if cmap is None:
-            from ufo2ft.util import makeUnicodeToGlyphNameMapping
-
-            if compiler is not None:
-                glyphSet = compiler.glyphSet
-            else:
-                glyphSet = self.context.font
-            cmap = makeUnicodeToGlyphNameMapping(glyphSet)
-        return cmap
+        unicode_map = {}
+        font = self.context.font
+    
+        for glyph in font:
+            if glyph.unicodes:
+                for code in glyph.unicodes:
+                    if code not in unicode_map:
+                        unicode_map[code] = []
+                    unicode_map[code].append(glyph.name)
+    
+        return unicode_map
 
     def getOrderedGlyphSet(self):
         """Return OrderedDict[glyphName, glyph] sorted by glyphOrder."""
