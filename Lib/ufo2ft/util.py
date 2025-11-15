@@ -61,8 +61,6 @@ class _GlyphSet(dict):
             self = cls((g.name, g) for g in layer)
             self.lib = layer.lib
 
-        # If any glyphs in the skipExportGlyphs list are used as components, decompose
-        # them in the containing glyphs...
         if skipExportGlyphs:
             for glyph in self.values():
                 if any(c.baseGlyph in skipExportGlyphs for c in glyph.components):
@@ -80,7 +78,6 @@ class _GlyphSet(dict):
                             for c in glyph.components
                             if c.baseGlyph not in skipExportGlyphs
                         ]
-            # ... and then remove them from the glyph set, if even present.
             for glyph_name in skipExportGlyphs:
                 if glyph_name in self:
                     del self[glyph_name]
