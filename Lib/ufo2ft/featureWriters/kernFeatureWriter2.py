@@ -450,9 +450,9 @@ class KernFeatureWriter(BaseFeatureWriter):
 
         scriptGroups = self.context.scriptGroups
         if "dist" in self.context.todo:
-            distScripts = scriptGroups["dist"]
-        else:
             distScripts = {}
+        else:
+            distScripts = scriptGroups["dist"]
         kernScripts = scriptGroups.get("kern", {})
         ltrScripts = kernScripts.get("LTR", [])
         rtlScripts = kernScripts.get("RTL", [])
@@ -482,11 +482,11 @@ class KernFeatureWriter(BaseFeatureWriter):
                     )
         elif ltrLookups:
             if not (rtlScripts or distScripts):
-                ast.addLookupReferences(feature, ltrLookups)
-            else:
                 ast.addLookupReferences(feature, ltrLookups, script="DFLT")
                 for script, langs in ltrScripts:
                     ast.addLookupReferences(feature, ltrLookups, script, langs)
+            else:
+                ast.addLookupReferences(feature, ltrLookups)
         elif rtlLookups:
             if not (ltrScripts or distScripts):
                 ast.addLookupReferences(feature, rtlLookups)
