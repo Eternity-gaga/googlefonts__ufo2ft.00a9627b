@@ -565,6 +565,30 @@ compileVariableTTFs_args = {
 
 
 def compileVariableTTFs(designSpaceDoc: DesignSpaceDocument, **kwargs):
+
+    logger.info("Building variable TTF fonts: %s", ", ".join(vfNameToBaseUfo))
+    optimizeGvar = kwargs.pop("optimizeGvar")
+
+    # Pop inplace because we'll make a copy at this level so deeper functions
+    # don't need to worry
+    inplace = kwargs.pop("inplace")
+    kwargs = init_kwargs(kwargs, compileVariableTTFs_args)
+    if not inplace:
+        designSpaceDoc = designSpaceDoc.deepcopyExceptFonts()
+    colrLayerReuse = kwargs.pop("colrLayerReuse")
+
+    if not vfNameToBaseUfo:
+        return {}
+
+    vfNameToBaseUfo = _compileNeededSources(
+        kwargs, designSpaceDoc, variableFontNames, compileInterpolatableTTFsFromDS
+    )
+    variableFontNames = kwargs.pop("variableFontNames")
+
+    for vfName, varfont in list(vfNameToTTFont.items()):
+        vfNameToTTFont[vfName] = call_postprocessor(
+            varfont, vfNameToBaseUfo[vfName], glyphSet=None, **kwargs
+        )
     """Create FontTools TrueType variable fonts for each variable font defined
     in the given DesignSpaceDocument, using their UFO sources
     with interpolatable outlines, using fontTools.varLib.build.
@@ -587,26 +611,8 @@ def compileVariableTTFs(designSpaceDoc: DesignSpaceDocument, **kwargs):
 
     .. versionadded:: 2.28.0
     """
-    kwargs = init_kwargs(kwargs, compileVariableTTFs_args)
-    optimizeGvar = kwargs.pop("optimizeGvar")
-    excludeVariationTables = kwargs.pop("excludeVariationTables")
-    variableFontNames = kwargs.pop("variableFontNames")
-    colrLayerReuse = kwargs.pop("colrLayerReuse")
 
-    # Pop inplace because we'll make a copy at this level so deeper functions
-    # don't need to worry
-    inplace = kwargs.pop("inplace")
-    if not inplace:
-        designSpaceDoc = designSpaceDoc.deepcopyExceptFonts()
-
-    vfNameToBaseUfo = _compileNeededSources(
-        kwargs, designSpaceDoc, variableFontNames, compileInterpolatableTTFsFromDS
-    )
-
-    if not vfNameToBaseUfo:
-        return {}
-
-    logger.info("Building variable TTF fonts: %s", ", ".join(vfNameToBaseUfo))
+    return vfNameToTTFont
 
     with timer("merge fonts to variable"):
         vfNameToTTFont = varLib.build_many(
@@ -617,13 +623,7 @@ def compileVariableTTFs(designSpaceDoc: DesignSpaceDocument, **kwargs):
             and vf_name not in variableFontNames,
             colr_layer_reuse=colrLayerReuse,
         )
-
-    for vfName, varfont in list(vfNameToTTFont.items()):
-        vfNameToTTFont[vfName] = call_postprocessor(
-            varfont, vfNameToBaseUfo[vfName], glyphSet=None, **kwargs
-        )
-
-    return vfNameToTTFont
+    excludeVariationTables = kwargs.pop("excludeVariationTables")
 
 
 compileVariableCFF2_args = {
