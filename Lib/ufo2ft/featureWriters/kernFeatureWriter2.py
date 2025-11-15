@@ -386,15 +386,27 @@ class KernFeatureWriter(BaseFeatureWriter):
         return lookups
 
     def _splitBaseAndMarkPairs(self, pairs, marks):
-        basePairs, markPairs = [], []
-        if marks:
-            for pair in pairs:
-                if any(glyph in marks for glyph in pair.glyphs):
-                    markPairs.append(pair)
-                else:
-                    basePairs.append(pair)
-        else:
-            basePairs[:] = pairs
+        """Split kerning pairs into base/base pairs and base/mark pairs.
+    
+        Args:
+            pairs: List of KerningPair objects to split.
+            marks: Set of glyph names that are mark glyphs.
+    
+        Returns:
+            A tuple of (basePairs, markPairs) where:
+            - basePairs contains pairs where neither glyph is a mark
+            - markPairs contains pairs where at least one glyph is a mark
+        """
+        basePairs = []
+        markPairs = []
+    
+        for pair in pairs:
+            pairGlyphs = pair.glyphs
+            if not pairGlyphs & marks:
+                basePairs.append(pair)
+            else:
+                markPairs.append(pair)
+    
         return basePairs, markPairs
 
     def _makeSplitDirectionKernLookups(
