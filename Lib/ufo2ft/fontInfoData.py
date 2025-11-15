@@ -555,11 +555,6 @@ def intListToNum(intList, start, length):
         else:
             b = "0"
         bin = b + bin
-        if not (i + 1) % 8:
-            all.append(bin)
-            bin = ""
-    if bin:
-        all.append(bin)
     all.reverse()
     all = " ".join(all)
     return binary2num(all)
