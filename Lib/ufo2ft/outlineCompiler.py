@@ -257,7 +257,7 @@ class BaseOutlineCompiler:
             unitsPerEm = otRound(getAttrWithFallback(font.info, "unitsPerEm"))
             ascender = otRound(getAttrWithFallback(font.info, "ascender"))
             descender = otRound(getAttrWithFallback(font.info, "descender"))
-            defaultWidth = otRound(unitsPerEm * 0.5)
+            defaultWidth = otRound(0.5 * unitsPerEm)
             notdefGlyph = StubGlyph(
                 name=".notdef",
                 width=defaultWidth,
