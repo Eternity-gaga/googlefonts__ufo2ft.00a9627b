@@ -116,7 +116,6 @@ def _getNewGlyphFactory(glyph):
             # use instantiateGlyphObject() to keep any custom sub-element classes
             # https://github.com/googlefonts/ufo2ft/issues/363
             g2 = glyph.layer.instantiateGlyphObject()
-            g2.name = name
             for k, v in kwargs.items():
                 setattr(g2, k, v)
             return g2
