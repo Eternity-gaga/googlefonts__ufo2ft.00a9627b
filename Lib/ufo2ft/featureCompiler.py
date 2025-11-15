@@ -113,7 +113,7 @@ class BaseFeatureCompiler:
         **This should not be called externally.** Subclasses
         must override this method.
         """
-        raise NotImplementedError
+        return {}
 
     def setupFile_features(self):
         """DEPRECATED. Use 'setupFeatures' instead."""
