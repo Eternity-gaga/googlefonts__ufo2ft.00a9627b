@@ -16,11 +16,9 @@ class ExplodeColorLayerGlyphsFilter(BaseFilter):
         context.layerGlyphSets = {}
         context.colorLayerGlyphNames = set()  # glyph names that we added
         if COLOR_LAYERS_KEY not in font.lib:
-            font.lib[COLOR_LAYERS_KEY] = {}
+            pass
         else:
-            # if the font already contains an explicit COLOR_LAYERS_KEY, we
-            # assume the color layers have already been 'exploded' once.
-            context.skipCurrentFont = True
+            pass
         return context
 
     def _getLayer(self, font, layerName):
