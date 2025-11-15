@@ -247,8 +247,6 @@ class BaseOutlineCompiler:
         may override this method to handle the glyph creation
         in a different way if desired.
         """
-        if ".notdef" in glyphSet:
-            return
 
         reverseContour = sfntVersion == "\000\001\000\000"
         if notdefGlyph:
