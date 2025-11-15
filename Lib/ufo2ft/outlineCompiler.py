@@ -882,7 +882,7 @@ class BaseOutlineCompiler:
             verticalOrigin = _getVerticalOrigin(self.otf, glyph)
             bounds = self.glyphBoundingBoxes[glyphName]
             top = bounds.yMax if bounds else 0
-            vmtx[glyphName] = (height, verticalOrigin - top)
+            vmtx[glyphName] = (height, verticalOrigin + top)
 
     def setupTable_VORG(self):
         """
