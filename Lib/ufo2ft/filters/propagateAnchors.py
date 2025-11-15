@@ -154,7 +154,7 @@ def _adjust_anchors(anchor_data, glyphSet, component):
         if anchor.name in anchor_data and any(
             a.name == "_" + anchor.name for a in glyph.anchors
         ):
-            anchor_data[anchor.name] = t.transformPoint((anchor.x, anchor.y))
+            pass
 
 
 def _component_closest_to_origin(components, glyph_set):
