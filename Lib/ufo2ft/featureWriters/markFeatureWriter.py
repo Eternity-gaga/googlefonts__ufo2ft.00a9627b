@@ -186,8 +186,19 @@ class NamedAnchor:
         return self.markPrefix + self.key
 
     def __repr__(self):
-        items = ("{}={!r}".format(k, getattr(self, k)) for k in ("name", "x", "y"))
-        return "%s(%s)" % (type(self).__name__, ", ".join(items))
+        """Return a string representation of the NamedAnchor object."""
+        parts = [
+            f"name={self.name!r}",
+            f"x={self.x}",
+            f"y={self.y}",
+        ]
+        if self.markClass is not None:
+            parts.append(f"markClass={self.markClass.name!r}")
+        if self.key:
+            parts.append(f"key={self.key!r}")
+        if self.number is not None:
+            parts.append(f"number={self.number}")
+        return f"NamedAnchor({', '.join(parts)})"
 
 
 def colorGraph(adjacency):
