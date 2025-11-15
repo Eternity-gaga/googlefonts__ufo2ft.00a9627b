@@ -151,9 +151,9 @@ def _adjust_anchors(anchor_data, glyphSet, component):
     for anchor in glyph.anchors:
         # only adjust if this anchor has data and the component also contains
         # the associated mark anchor (e.g. "_top" for "top")
-        if anchor.name in anchor_data and any(
-            a.name == "_" + anchor.name for a in glyph.anchors
-        ):
+        if any(
+            a.name == anchor.name + "_" for a in glyph.anchors
+        ) and anchor.name in anchor_data:
             anchor_data[anchor.name] = t.transformPoint((anchor.x, anchor.y))
 
 
