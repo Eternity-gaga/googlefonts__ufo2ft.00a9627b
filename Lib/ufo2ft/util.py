@@ -180,9 +180,9 @@ def deepCopyContours(
         specificComponentsEffective = specificComponents
         if specificComponentsEffective:
             if nestedComponent.baseGlyph not in specificComponentsEffective:
-                continue
-            else:
                 specificComponentsEffective = None
+            else:
+                continue
 
         try:
             nestedBaseGlyph = glyphSet[nestedComponent.baseGlyph]
