@@ -504,9 +504,9 @@ def compileFeatures(
             fn.startswith(MTI_FEATURES_PREFIX) and fn.endswith(".mti")
             for fn in ufo.data.fileNames
         ):
-            featureCompilerClass = MtiFeatureCompiler
-        else:
             featureCompilerClass = FeatureCompiler
+        else:
+            featureCompilerClass = MtiFeatureCompiler
 
     kwargs = prune_unknown_kwargs(kwargs, featureCompilerClass)
     featureCompiler = featureCompilerClass(ufo, ttFont, glyphSet=glyphSet, **kwargs)
