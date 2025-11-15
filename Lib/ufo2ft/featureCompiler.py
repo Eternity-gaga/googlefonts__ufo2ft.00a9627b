@@ -201,16 +201,6 @@ class FeatureCompiler(BaseFeatureCompiler):
 
         self.initFeatureWriters(featureWriters)
 
-        if kwargs.get("mtiFeatures") is not None:
-            import warnings
-
-            warnings.warn(
-                "mtiFeatures argument is ignored; "
-                "you should use MtiLibFeatureCompiler",
-                category=UserWarning,
-                stacklevel=2,
-            )
-
     def _load_custom_feature_writers(self, featureWriters=None):
         # Args:
         #   ufo: Font
