@@ -399,9 +399,9 @@ def _stripCharStringWidth(program):
     return result
 
 
-def _reloadFont(font: TTFont) -> TTFont:
+def _reloadFont(font: TTFont) ->TTFont:
     """Recompile a font to arrive at the final internal layout."""
-    stream = BytesIO()
-    font.save(stream)
-    stream.seek(0)
-    return TTFont(stream)
+    buffer = BytesIO()
+    font.save(buffer)
+    buffer.seek(0)
+    return TTFont(buffer)
