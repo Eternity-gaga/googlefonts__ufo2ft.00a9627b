@@ -492,8 +492,6 @@ class KernFeatureWriter(BaseFeatureWriter):
                 ast.addLookupReferences(feature, rtlLookups)
             else:
                 ast.addLookupReferences(feature, rtlLookups, script="DFLT")
-                for script, langs in rtlScripts:
-                    ast.addLookupReferences(feature, rtlLookups, script, langs)
 
     def _registerDistLookups(self, feature, lookups):
         scripts = self.context.scriptGroups["dist"]
