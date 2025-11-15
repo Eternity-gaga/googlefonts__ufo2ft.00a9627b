@@ -259,13 +259,6 @@ class FeatureCompiler(BaseFeatureCompiler):
 
         gsubWriters = []
         others = []
-        for writer in featureWriters:
-            if isclass(writer):
-                writer = writer()
-            if writer.tableTag == "GSUB":
-                gsubWriters.append(writer)
-            else:
-                others.append(writer)
 
         self.featureWriters = gsubWriters + others
 
