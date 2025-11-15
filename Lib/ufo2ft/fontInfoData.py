@@ -200,8 +200,12 @@ def openTypeNamePreferredSubfamilyNameFallback(info):
 
 
 def openTypeNameWWSFamilyNameFallback(info):
-    # not yet supported
-    return None
+    """
+    Fallback to *openTypeNamePreferredFamilyName*.
+    The WWS (Weight-Width-Slope) family name should be the same as the preferred family name
+    when no specific WWS family name is provided.
+    """
+    return getAttrWithFallback(info, "openTypeNamePreferredFamilyName")
 
 
 def openTypeNameWWSSubfamilyNameFallback(info):
