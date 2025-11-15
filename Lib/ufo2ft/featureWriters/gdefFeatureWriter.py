@@ -45,27 +45,30 @@ class GdefFeatureWriter(BaseFeatureWriter):
         return ctx
 
     def _getLigatureCarets(self):
-        carets = dict()
-
-        for glyphName, glyph in self.context.orderedGlyphSet.items():
-            glyphCarets = set()
-            for anchor in glyph.anchors:
-                if (
-                    anchor.name
-                    and anchor.name.startswith("caret_")
-                    and anchor.x is not None
-                ):
-                    glyphCarets.add(round(anchor.x))
-                elif (
-                    anchor.name
-                    and anchor.name.startswith("vcaret_")
-                    and anchor.y is not None
-                ):
-                    glyphCarets.add(round(anchor.y))
-
-            if glyphCarets:
-                carets[glyphName] = sorted(glyphCarets)
-
+        """Return a dictionary mapping glyph names to lists of caret positions.
+    
+        The positions are extracted from ligature caret anchors in the glyph data.
+        """
+        carets = {}
+        for glyph in self.context.orderedGlyphSet:
+            glyph_obj = self.context.font[glyph]
+            if not hasattr(glyph_obj, 'anchors'):
+                continue
+            
+            caret_positions = []
+            # Collect all caret anchors and sort them by name
+            caret_anchors = sorted(
+                (a for a in glyph_obj.anchors if a.name and a.name.startswith('caret_')),
+                key=lambda a: a.name
+            )
+        
+            for anchor in caret_anchors:
+                if anchor.x is not None:  # Only consider x coordinate
+                    caret_positions.append(anchor.x)
+        
+            if caret_positions:
+                carets[glyph] = caret_positions
+    
         return carets
 
     def _sortedGlyphClass(self, glyphNames):
