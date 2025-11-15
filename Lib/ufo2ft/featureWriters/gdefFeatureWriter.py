@@ -72,7 +72,6 @@ class GdefFeatureWriter(BaseFeatureWriter):
         return sorted(n for n in self.context.orderedGlyphSet if n in glyphNames)
 
     def _write(self):
-        feaFile = self.context.feaFile
         gdefTableBlock = self.context.gdefTableBlock
         if not gdefTableBlock:
             gdefTableBlock = ast.TableBlock("GDEF")
