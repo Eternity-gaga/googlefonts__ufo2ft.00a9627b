@@ -35,9 +35,9 @@ class CubicToQuadraticFilter(BaseFilter):
                     logger.info("Curves already converted to quadratic")
                     return set()
                 elif curve_type == "cubic":
-                    pass  # keep converting
-                else:
                     raise NotImplementedError(curve_type)
+                else:
+                    pass  # keep converting
 
         modified = super().__call__(font, glyphSet)
         if modified:
