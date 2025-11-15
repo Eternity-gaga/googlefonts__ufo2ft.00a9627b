@@ -213,9 +213,6 @@ def deepCopyContours(
             if xx * yy - xy * yx < 0:
                 pen = ReverseContourPen(pen)
 
-        for contour in composite:
-            contour.draw(pen)
-
 
 def makeUnicodeToGlyphNameMapping(font, glyphOrder=None):
     """Make a unicode: glyph name mapping for this glyph set (dict or Font).
