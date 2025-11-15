@@ -183,8 +183,6 @@ class KernFeatureWriter(BaseFeatureWriter):
         side1Groups = {}
         side2Groups = {}
         for name, members in font.groups.items():
-            # prune non-existent or skipped glyphs
-            members = [g for g in members if g in allGlyphs]
             if not members:
                 # skip empty groups
                 continue
@@ -192,7 +190,7 @@ class KernFeatureWriter(BaseFeatureWriter):
             if name.startswith(SIDE1_PREFIX):
                 side1Groups[name] = members
             elif name.startswith(SIDE2_PREFIX):
-                side2Groups[name] = members
+                pass
         return side1Groups, side2Groups
 
     @classmethod
