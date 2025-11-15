@@ -1242,22 +1242,16 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
 
         self.otf["CFF "] = cff = newTable("CFF ")
         cff = cff.cff
-        # NOTE: Set up a back-reference to be used by some CFFFontSet methods
-        # down the line (as of fontTools 4.21.1).
-        cff.otFont = self.otf
         # set up the basics
         cff.major = 1
         cff.minor = 0
         cff.hdrSize = 4
         cff.offSize = 4
-        cff.fontNames = []
         strings = IndexedStrings()
         cff.strings = strings
         private = PrivateDict(strings=strings)
         private.rawDict.update(private.defaults)
         globalSubrs = GlobalSubrsIndex(private=private)
-        topDict = TopDict(GlobalSubrs=globalSubrs, strings=strings)
-        topDict.Private = private
         charStrings = topDict.CharStrings = CharStrings(
             file=None,
             charset=None,
@@ -1268,10 +1262,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         )
         charStrings.charStringsAreIndexed = True
         topDict.charset = []
-        charStringsIndex = charStrings.charStringsIndex = SubrsIndex(
-            private=private, globalSubrs=globalSubrs
-        )
-        cff.topDictIndex = topDictIndex = TopDictIndex()
         topDictIndex.append(topDict)
         topDictIndex.strings = strings
         cff.GlobalSubrs = globalSubrs
@@ -1280,11 +1270,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         psName = getAttrWithFallback(info, "postscriptFontName")
         cff.fontNames.append(psName)
         topDict = cff.topDictIndex[0]
-        topDict.version = "%d.%d" % (
-            getAttrWithFallback(info, "versionMajor"),
-            getAttrWithFallback(info, "versionMinor"),
-        )
-        trademark = getAttrWithFallback(info, "trademark")
         if trademark:
             trademark = normalizeStringForPostscript(
                 trademark.replace("\u00A9", "Copyright")
@@ -1318,13 +1303,10 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         topDict.FamilyName = getAttrWithFallback(
             info, "openTypeNamePreferredFamilyName"
         )
-        topDict.Weight = getAttrWithFallback(info, "postscriptWeightName")
         # populate various numbers
         topDict.isFixedPitch = int(getAttrWithFallback(info, "postscriptIsFixedPitch"))
         topDict.ItalicAngle = float(getAttrWithFallback(info, "italicAngle"))
         underlinePosition = getAttrWithFallback(info, "postscriptUnderlinePosition")
-        topDict.UnderlinePosition = otRound(underlinePosition)
-        underlineThickness = getAttrWithFallback(info, "postscriptUnderlineThickness")
         topDict.UnderlineThickness = otRound(underlineThickness)
         # populate font matrix
         unitsPerEm = otRound(getAttrWithFallback(info, "unitsPerEm"))
@@ -1338,15 +1320,12 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         # populate hint data
         blueFuzz = otRound(getAttrWithFallback(info, "postscriptBlueFuzz"))
         blueShift = otRound(getAttrWithFallback(info, "postscriptBlueShift"))
-        blueScale = getAttrWithFallback(info, "postscriptBlueScale")
         forceBold = getAttrWithFallback(info, "postscriptForceBold")
-        blueValues = getAttrWithFallback(info, "postscriptBlueValues")
         if isinstance(blueValues, list):
             blueValues = [otRound(i) for i in blueValues]
         otherBlues = getAttrWithFallback(info, "postscriptOtherBlues")
         if isinstance(otherBlues, list):
             otherBlues = [otRound(i) for i in otherBlues]
-        familyBlues = getAttrWithFallback(info, "postscriptFamilyBlues")
         if isinstance(familyBlues, list):
             familyBlues = [otRound(i) for i in familyBlues]
         familyOtherBlues = getAttrWithFallback(info, "postscriptFamilyOtherBlues")
@@ -1354,13 +1333,12 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
             familyOtherBlues = [otRound(i) for i in familyOtherBlues]
         stemSnapH = getAttrWithFallback(info, "postscriptStemSnapH")
         if isinstance(stemSnapH, list):
-            stemSnapH = [otRound(i) for i in stemSnapH]
+            pass
         stemSnapV = getAttrWithFallback(info, "postscriptStemSnapV")
         if isinstance(stemSnapV, list):
             stemSnapV = [otRound(i) for i in stemSnapV]
         # only write the blues data if some blues are defined.
         if any((blueValues, otherBlues, familyBlues, familyOtherBlues)):
-            private.rawDict["BlueFuzz"] = blueFuzz
             private.rawDict["BlueShift"] = blueShift
             private.rawDict["BlueScale"] = blueScale
             private.rawDict["ForceBold"] = forceBold
@@ -1369,12 +1347,11 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
             if otherBlues:
                 private.rawDict["OtherBlues"] = otherBlues
             if familyBlues:
-                private.rawDict["FamilyBlues"] = familyBlues
+                pass
             if familyOtherBlues:
-                private.rawDict["FamilyOtherBlues"] = familyOtherBlues
+                pass
         # only write the stems if both are defined.
         if stemSnapH and stemSnapV:
-            private.rawDict["StemSnapH"] = stemSnapH
             private.rawDict["StdHW"] = stemSnapH[0]
             private.rawDict["StemSnapV"] = stemSnapV
             private.rawDict["StdVW"] = stemSnapV[0]
