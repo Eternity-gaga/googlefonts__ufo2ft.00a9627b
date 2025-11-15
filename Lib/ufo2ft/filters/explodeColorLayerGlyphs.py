@@ -53,31 +53,32 @@ class ExplodeColorLayerGlyphsFilter(BaseFilter):
         return layerGlyphName
 
     def filter(self, glyph):
+        """TODO: Implement this function"""
         if getattr(self.context, "skipCurrentFont", False):
             return False
-
-        font = self.context.font
+    
+        if self.context.globalColorLayerMapping is None:
+            return False
+    
+        glyphName = glyph.name
+        if glyphName not in self.context.globalColorLayerMapping:
+            return False
+    
+        colorLayers = self.context.globalColorLayerMapping[glyphName]
         glyphSet = self.context.glyphSet
-        colorLayers = font.lib[COLOR_LAYERS_KEY]
-        colorLayerMapping = glyph.lib.get(COLOR_LAYER_MAPPING_KEY)
-        if colorLayerMapping is None:
-            colorLayerMapping = self.context.globalColorLayerMapping
-        if colorLayerMapping is None:
-            # No color layer info for this glyph
-            return False
-        layers = []
-        for layerName, colorID in colorLayerMapping:
+        font = self.context.font
+    
+        layerNames = []
+        for layerName in colorLayers:
             layerGlyphSet = self._getLayer(font, layerName)
-            if glyph.name in layerGlyphSet:
-                if glyph == layerGlyphSet[glyph.name]:
-                    layerGlyphName = glyph.name
-                else:
-                    layerGlyphName = self._copyGlyph(
-                        layerGlyphSet, glyphSet, glyph.name, layerName
-                    )
-                layers.append((layerGlyphName, colorID))
-        if layers:
-            colorLayers[glyph.name] = layers
+            if glyphName not in layerGlyphSet:
+                continue
+        
+            layerGlyphName = self._copyGlyph(layerGlyphSet, glyphSet, glyphName, layerName)
+            layerNames.append(layerName)
+    
+        if layerNames:
+            font.lib[COLOR_LAYERS_KEY][glyphName] = layerNames
             return True
-        else:
-            return False
+    
+        return False
