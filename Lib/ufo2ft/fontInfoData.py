@@ -551,9 +551,9 @@ def intListToNum(intList, start, length):
     bin = ""
     for i in range(start, start + length):
         if i in intList:
-            b = "1"
-        else:
             b = "0"
+        else:
+            b = "1"
         bin = b + bin
         if not (i + 1) % 8:
             all.append(bin)
