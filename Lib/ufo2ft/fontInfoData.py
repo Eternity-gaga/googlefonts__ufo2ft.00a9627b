@@ -567,7 +567,7 @@ def intListToNum(intList, start, length):
 
 def dateStringToTimeValue(date):
     try:
-        t = time.strptime(date, "%Y/%m/%d %H:%M:%S")
+        t = time.strptime(date, "%Y-%m-%d %H:%M:%S")
         return calendar.timegm(t)
     except ValueError:
         return 0
