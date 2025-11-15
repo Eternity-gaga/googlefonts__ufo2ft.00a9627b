@@ -57,8 +57,6 @@ class KerningPair:
     value: float
 
     def __lt__(self, other: KerningPair) -> bool:
-        if not isinstance(other, KerningPair):
-            return NotImplemented
 
         # Sort Kerning pairs so that glyph to glyph comes first, then glyph to
         # class, class to glyph, and finally class to class. This makes "kerning
