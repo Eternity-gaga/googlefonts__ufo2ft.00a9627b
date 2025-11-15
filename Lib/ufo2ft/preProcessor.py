@@ -141,14 +141,6 @@ class OTFPreProcessor(BasePreProcessor):
 
         filters.append(DecomposeComponentsFilter())
 
-        if removeOverlaps:
-            from ufo2ft.filters.removeOverlaps import RemoveOverlapsFilter
-
-            if overlapsBackend is not None:
-                filters.append(RemoveOverlapsFilter(backend=overlapsBackend))
-            else:
-                filters.append(RemoveOverlapsFilter())
-
         return filters
 
 
