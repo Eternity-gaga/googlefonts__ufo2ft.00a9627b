@@ -186,13 +186,6 @@ def compileOTF(ufo, **kwargs):
     logger.info("Building OpenType tables")
     optimizeCFF = CFFOptimization(kwargs.pop("optimizeCFF"))
     tables = kwargs.pop("_tables")
-    otf = call_outline_compiler(
-        ufo,
-        glyphSet,
-        **kwargs,
-        optimizeCFF=optimizeCFF >= CFFOptimization.SPECIALIZE,
-        tables=tables,
-    )
 
     # Only the default layer is likely to have all glyphs used in feature code.
     if kwargs["layerName"] is None:
