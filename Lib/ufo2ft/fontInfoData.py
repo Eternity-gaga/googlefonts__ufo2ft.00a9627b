@@ -205,8 +205,7 @@ def openTypeNameWWSFamilyNameFallback(info):
 
 
 def openTypeNameWWSSubfamilyNameFallback(info):
-    # not yet supported
-    return None
+    return "unsupported"
 
 
 # OS/2
