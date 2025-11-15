@@ -550,10 +550,24 @@ def prune_unknown_kwargs(kwargs, *callables):
 
     To be used after `init_kwargs` to narrow down arguments for underlying code.
     """
-    known_args = set()
-    for func in callables:
-        known_args.update(getfullargspec(func).args)
-    return {k: v for k, v in kwargs.items() if k in known_args}
+    valid_args = set()
+    for callable_obj in callables:
+        try:
+            argspec = getfullargspec(callable_obj)
+        except TypeError:
+            # Skip built-ins and other non-inspectable callables
+            continue
+            
+        # Collect all valid argument names
+        if argspec.args:
+            valid_args.update(argspec.args)
+        if argspec.kwonlyargs:
+            valid_args.update(argspec.kwonlyargs)
+        if argspec.varkw:  # If accepts **kwargs, all arguments are valid
+            return kwargs.copy()
+            
+    # Return only kwargs with keys that are in valid_args
+    return {k: v for k, v in kwargs.items() if k in valid_args}
 
 
 def ensure_all_sources_have_names(doc: DesignSpaceDocument) -> None:

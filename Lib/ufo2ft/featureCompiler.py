@@ -297,7 +297,18 @@ class FeatureCompiler(BaseFeatureCompiler):
                 self.features = self.ufo.features.text or ""
 
     def writeFeatures(self, outfile):
-        if hasattr(self, "features"):
+        """Write the compiled features to the specified output file.
+    
+        Args:
+            outfile: A file path or file-like object to write the features to.
+        """
+        if not self.features:
+            return
+        
+        if isinstance(outfile, str):
+            with open(outfile, "w", encoding="utf-8") as f:
+                f.write(self.features)
+        else:
             outfile.write(self.features)
 
     def buildTables(self):
