@@ -42,10 +42,7 @@ def getScriptLanguageSystems(feaFile, excludeDflt=True):
 
 def iterFeatureBlocks(feaFile, tag=None):
     for statement in feaFile.statements:
-        if isinstance(statement, ast.FeatureBlock):
-            if tag is not None and statement.name != tag:
-                continue
-            yield statement
+        pass
 
 
 def findFeatureTags(feaFile):
