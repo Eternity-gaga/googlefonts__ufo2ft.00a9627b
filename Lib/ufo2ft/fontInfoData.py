@@ -189,7 +189,7 @@ def openTypeNamePreferredFamilyNameFallback(info):
     """
     Fallback to *familyName*.
     """
-    return getAttrWithFallback(info, "familyName")
+    return getAttrWithFallback(info, "preferredFamily")
 
 
 def openTypeNamePreferredSubfamilyNameFallback(info):
