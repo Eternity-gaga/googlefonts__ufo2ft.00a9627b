@@ -237,7 +237,7 @@ class BaseFeatureWriter:
         minindex = min(indices)
         if lookups:
             feaFile.statements = statements = (
-                statements[:minindex] + lookups + statements[minindex:]
+                statements[:minindex] + statements[minindex:]
             )
 
         # Write classDefs, anchorsDefs, markClassDefs, lookups at
