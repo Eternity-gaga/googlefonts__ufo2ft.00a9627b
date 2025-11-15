@@ -378,79 +378,129 @@ class BaseOutlineCompiler:
         if "name" not in self.tables:
             return
 
-        font = self.ufo
         self.otf["name"] = name = newTable("name")
+        nameTable = []
+        font = self.ufo
+    
+        # Name IDs as defined in the OpenType spec
+        NAMEID_COPYRIGHT = 0
+        NAMEID_FAMILY = 1
+        NAMEID_SUBFAMILY = 2
+        NAMEID_UNIQUEID = 3
+        NAMEID_FULLNAME = 4
+        NAMEID_VERSION = 5
+        NAMEID_PSNAME = 6
+        NAMEID_TRADEMARK = 7
+        NAMEID_MANUFACTURER = 8
+        NAMEID_DESIGNER = 9
+        NAMEID_DESCRIPTION = 10
+        NAMEID_VENDORURL = 11
+        NAMEID_DESIGNERURL = 12
+        NAMEID_LICENSE = 13
+        NAMEID_LICENSEURL = 14
+        NAMEID_PREFERREDFAMILY = 16
+        NAMEID_PREFERREDSUBFAMILY = 17
+        NAMEID_COMPATFULLNAME = 18
+        NAMEID_SAMPLE_TEXT = 19
+    
+        # Platform IDs
+        PLATID_UNICODE = 0
+        PLATID_MAC = 1
+        PLATID_WINDOWS = 3
+    
+        # Windows encoding IDs
+        WIN_ENCODING_SYMBOL = 0
+        WIN_ENCODING_UNICODE_BMP = 1
+    
+        # Mac encoding IDs
+        MAC_ENCODING_ROMAN = 0
+    
+        # Language IDs
+        MAC_LANGID_ENGLISH = 0
+        WIN_LANGID_ENGLISH = 0x0409
+    
+        def addName(nameID, string, platID, encID, langID):
+            if not string:
+                return
+            nameTable.append({
+                'nameID': nameID,
+                'string': string,
+                'platformID': platID,
+                'encodingID': encID,
+                'languageID': langID
+            })
+    
+        # Get name strings from UFO info
+        copyright = getAttrWithFallback(font.info, "copyright")
+        familyName = getAttrWithFallback(font.info, "openTypeNamePreferredFamilyName")
+        styleName = getAttrWithFallback(font.info, "openTypeNamePreferredSubfamilyName")
+        uniqueID = getAttrWithFallback(font.info, "openTypeNameUniqueID")
+        fullName = getAttrWithFallback(font.info, "openTypeNameFullName")
+        psName = getAttrWithFallback(font.info, "postscriptFontName")
+        trademark = getAttrWithFallback(font.info, "trademark")
+        manufacturer = getAttrWithFallback(font.info, "openTypeNameManufacturer")
+        designer = getAttrWithFallback(font.info, "openTypeNameDesigner")
+        description = getAttrWithFallback(font.info, "openTypeNameDescription")
+        vendorURL = getAttrWithFallback(font.info, "openTypeNameVendorURL")
+        designerURL = getAttrWithFallback(font.info, "openTypeNameDesignerURL")
+        license = getAttrWithFallback(font.info, "openTypeNameLicense")
+        licenseURL = getAttrWithFallback(font.info, "openTypeNameLicenseURL")
+        version = "Version %d.%03d" % (
+            getAttrWithFallback(font.info, "versionMajor"),
+            getAttrWithFallback(font.info, "versionMinor")
+        )
+    
+        # Add Windows names (Unicode encoding)
+        addName(NAMEID_COPYRIGHT, copyright, PLATID_WINDOWS, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_FAMILY, familyName, PLATID_WINDOWS, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_SUBFAMILY, styleName, PLATID_WINDOWS, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_UNIQUEID, uniqueID, PLATID_WINDOWS, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_FULLNAME, fullName, PLATID_WINDOWS, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_VERSION, version, PLATID_WINDOWS, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_PSNAME, psName, PLATID_WINDOWS, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_TRADEMARK, trademark, PLATID_WINDOWS, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_MANUFACTURER, manufacturer, PLATID_WINDOWS, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_DESIGNER, designer, PLATID_WINDOWS, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_DESCRIPTION, description, PLATID_WINDOWS, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_VENDORURL, vendorURL, PLATID_WINDOWS, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_DESIGNERURL, designerURL, PLATID_WINDOWS, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_LICENSE, license, PLATID_WINDOWS, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_LICENSEURL, licenseURL, PLATID_WINDOWS, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+    
+        # Add Mac names (Roman encoding)
+        addName(NAMEID_COPYRIGHT, copyright, PLATID_MAC, MAC_ENCODING_ROMAN, MAC_LANGID_ENGLISH)
+        addName(NAMEID_FAMILY, familyName, PLATID_MAC, MAC_ENCODING_ROMAN, MAC_LANGID_ENGLISH)
+        addName(NAMEID_SUBFAMILY, styleName, PLATID_MAC, MAC_ENCODING_ROMAN, MAC_LANGID_ENGLISH)
+        addName(NAMEID_UNIQUEID, uniqueID, PLATID_MAC, MAC_ENCODING_ROMAN, MAC_LANGID_ENGLISH)
+        addName(NAMEID_FULLNAME, fullName, PLATID_MAC, MAC_ENCODING_ROMAN, MAC_LANGID_ENGLISH)
+        addName(NAMEID_VERSION, version, PLATID_MAC, MAC_ENCODING_ROMAN, MAC_LANGID_ENGLISH)
+        addName(NAMEID_PSNAME, psName, PLATID_MAC, MAC_ENCODING_ROMAN, MAC_LANGID_ENGLISH)
+        addName(NAMEID_TRADEMARK, trademark, PLATID_MAC, MAC_ENCODING_ROMAN, MAC_LANGID_ENGLISH)
+        addName(NAMEID_MANUFACTURER, manufacturer, PLATID_MAC, MAC_ENCODING_ROMAN, MAC_LANGID_ENGLISH)
+        addName(NAMEID_DESIGNER, designer, PLATID_MAC, MAC_ENCODING_ROMAN, MAC_LANGID_ENGLISH)
+        addName(NAMEID_DESCRIPTION, description, PLATID_MAC, MAC_ENCODING_ROMAN, MAC_LANGID_ENGLISH)
+        addName(NAMEID_VENDORURL, vendorURL, PLATID_MAC, MAC_ENCODING_ROMAN, MAC_LANGID_ENGLISH)
+        addName(NAMEID_DESIGNERURL, designerURL, PLATID_MAC, MAC_ENCODING_ROMAN, MAC_LANGID_ENGLISH)
+        addName(NAMEID_LICENSE, license, PLATID_MAC, MAC_ENCODING_ROMAN, MAC_LANGID_ENGLISH)
+        addName(NAMEID_LICENSEURL, licenseURL, PLATID_MAC, MAC_ENCODING_ROMAN, MAC_LANGID_ENGLISH)
+    
+        # Add Unicode names (for cross-platform compatibility)
+        addName(NAMEID_COPYRIGHT, copyright, PLATID_UNICODE, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_FAMILY, familyName, PLATID_UNICODE, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_SUBFAMILY, styleName, PLATID_UNICODE, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_FULLNAME, fullName, PLATID_UNICODE, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+        addName(NAMEID_PSNAME, psName, PLATID_UNICODE, WIN_ENCODING_UNICODE_BMP, WIN_LANGID_ENGLISH)
+    
+        # Set the name table records
         name.names = []
-
-        # Set name records from font.info.openTypeNameRecords
-        for nameRecord in getAttrWithFallback(font.info, "openTypeNameRecords"):
-            nameId = nameRecord["nameID"]
-            platformId = nameRecord["platformID"]
-            platEncId = nameRecord["encodingID"]
-            langId = nameRecord["languageID"]
-            # on Python 2, plistLib (used by ufoLib) returns unicode strings
-            # only when plist data contain non-ascii characters, and returns
-            # ascii-encoded bytes when it can. On the other hand, fontTools's
-            # name table `setName` method wants unicode strings, so we must
-            # decode them first
-            nameVal = nameRecord["string"]
-            name.setName(nameVal, nameId, platformId, platEncId, langId)
-
-        # Build name records
-        familyName = getAttrWithFallback(font.info, "styleMapFamilyName")
-        styleName = getAttrWithFallback(font.info, "styleMapStyleName").title()
-        preferredFamilyName = getAttrWithFallback(
-            font.info, "openTypeNamePreferredFamilyName"
-        )
-        preferredSubfamilyName = getAttrWithFallback(
-            font.info, "openTypeNamePreferredSubfamilyName"
-        )
-        fullName = f"{preferredFamilyName} {preferredSubfamilyName}"
-
-        nameVals = {
-            0: getAttrWithFallback(font.info, "copyright"),
-            1: familyName,
-            2: styleName,
-            3: getAttrWithFallback(font.info, "openTypeNameUniqueID"),
-            4: fullName,
-            5: getAttrWithFallback(font.info, "openTypeNameVersion"),
-            6: getAttrWithFallback(font.info, "postscriptFontName"),
-            7: getAttrWithFallback(font.info, "trademark"),
-            8: getAttrWithFallback(font.info, "openTypeNameManufacturer"),
-            9: getAttrWithFallback(font.info, "openTypeNameDesigner"),
-            10: getAttrWithFallback(font.info, "openTypeNameDescription"),
-            11: getAttrWithFallback(font.info, "openTypeNameManufacturerURL"),
-            12: getAttrWithFallback(font.info, "openTypeNameDesignerURL"),
-            13: getAttrWithFallback(font.info, "openTypeNameLicense"),
-            14: getAttrWithFallback(font.info, "openTypeNameLicenseURL"),
-            16: preferredFamilyName,
-            17: preferredSubfamilyName,
-            18: getAttrWithFallback(font.info, "openTypeNameCompatibleFullName"),
-            19: getAttrWithFallback(font.info, "openTypeNameSampleText"),
-            21: getAttrWithFallback(font.info, "openTypeNameWWSFamilyName"),
-            22: getAttrWithFallback(font.info, "openTypeNameWWSSubfamilyName"),
-        }
-
-        # don't add typographic names if they are the same as the legacy ones
-        if nameVals[1] == nameVals[16]:
-            del nameVals[16]
-        if nameVals[2] == nameVals[17]:
-            del nameVals[17]
-        # postscript font name
-        if nameVals[6]:
-            nameVals[6] = normalizeStringForPostscript(nameVals[6])
-
-        for nameId in sorted(nameVals.keys()):
-            nameVal = nameVals[nameId]
-            if not nameVal:
-                continue
-            platformId = 3
-            platEncId = 10 if _isNonBMP(nameVal) else 1
-            langId = 0x409
-            # Set built name record if not set yet
-            if name.getName(nameId, platformId, platEncId, langId):
-                continue
-            name.setName(nameVal, nameId, platformId, platEncId, langId)
+        for record in nameTable:
+            name.addName(
+                record['string'],
+                record['nameID'],
+                record['platformID'],
+                record['encodingID'],
+                record['languageID']
+            )
 
     def setupTable_maxp(self):
         """
