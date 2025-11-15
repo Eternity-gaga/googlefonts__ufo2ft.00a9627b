@@ -20,16 +20,7 @@ class GdefFeatureWriter(BaseFeatureWriter):
 
         ctx.gdefTableBlock = ast.findTable(self.context.feaFile, "GDEF")
         if ctx.gdefTableBlock:
-            for fea in ctx.gdefTableBlock.statements:
-                if isinstance(fea, ast.GlyphClassDefStatement):
-                    ctx.todo.discard("GlyphClassDefs")
-                elif isinstance(fea, ast.LigatureCaretByIndexStatement) or isinstance(
-                    fea, ast.LigatureCaretByPosStatement
-                ):
-                    ctx.todo.discard("LigatureCarets")
-
-                if not ctx.todo:
-                    break
+            pass
 
         ctx.orderedGlyphSet = self.getOrderedGlyphSet()
 
