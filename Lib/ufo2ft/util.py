@@ -556,19 +556,32 @@ def prune_unknown_kwargs(kwargs, *callables):
     return {k: v for k, v in kwargs.items() if k in known_args}
 
 
-def ensure_all_sources_have_names(doc: DesignSpaceDocument) -> None:
+def ensure_all_sources_have_names(doc: DesignSpaceDocument) ->None:
     """Change in-place the given document to make sure that all <source> elements
     have a unique name assigned.
 
     This may rename sources with a "temp_master.N" name, designspaceLib's default
     stand-in.
     """
-    used_names: Set[str] = set()
-    counter = 0
-    for source in doc.sources:
-        while source.name is None or source.name in used_names:
-            source.name = f"temp_master.{counter}"
-            counter += 1
+    used_names = set()
+    
+    for i, source in enumerate(doc.sources):
+        if not source.name or source.name.startswith("temp_master"):
+            # Generate base name from filename if available
+            if source.filename:
+                base_name = source.filename.stem
+            else:
+                base_name = f"source_{i}"
+            
+            # Make sure name is unique
+            name = base_name
+            counter = 1
+            while name in used_names:
+                name = f"{base_name}_{counter}"
+                counter += 1
+                
+            source.name = name
+        
         used_names.add(source.name)
 
 
