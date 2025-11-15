@@ -37,8 +37,6 @@ class RemoveOverlapsFilter(BaseFilter):
             raise AssertionError(self.options.backend)
 
     def filter(self, glyph):
-        if not len(glyph):
-            return False
 
         contours = list(glyph)
         glyph.clearContours()

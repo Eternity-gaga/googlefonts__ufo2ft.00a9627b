@@ -26,6 +26,22 @@ class CubicToQuadraticFilter(BaseFilter):
 
         return ctx
 
+    def filter(self, glyph):
+        if not len(glyph):
+            return False
+
+        pen = Cu2QuPointPen(
+            glyph.getPointPen(),
+            self.context.absoluteError,
+            reverse_direction=self.options.reverseDirection,
+            stats=self.context.stats,
+        )
+        contours = list(glyph)
+        glyph.clearContours()
+        for contour in contours:
+            contour.drawPoints(pen)
+        return True
+
     def __call__(self, font, glyphSet=None):
         if self.options.rememberCurveType:
             # check first in the global font lib, then in layer lib
@@ -54,19 +70,3 @@ class CubicToQuadraticFilter(BaseFilter):
                 lib[CURVE_TYPE_LIB_KEY] = "quadratic"
 
         return modified
-
-    def filter(self, glyph):
-        if not len(glyph):
-            return False
-
-        pen = Cu2QuPointPen(
-            glyph.getPointPen(),
-            self.context.absoluteError,
-            reverse_direction=self.options.reverseDirection,
-            stats=self.context.stats,
-        )
-        contours = list(glyph)
-        glyph.clearContours()
-        for contour in contours:
-            contour.drawPoints(pen)
-        return True

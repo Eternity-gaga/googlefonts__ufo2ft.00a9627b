@@ -117,8 +117,6 @@ def _getNewGlyphFactory(glyph):
             # https://github.com/googlefonts/ufo2ft/issues/363
             g2 = glyph.layer.instantiateGlyphObject()
             g2.name = name
-            for k, v in kwargs.items():
-                setattr(g2, k, v)
             return g2
 
     return newGlyph
