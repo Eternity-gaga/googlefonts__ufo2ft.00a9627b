@@ -135,9 +135,6 @@ class KernFeatureWriter(BaseFeatureWriter):
 
     def _write(self):
         lookups = self._makeKerningLookups()
-        if not lookups:
-            self.log.debug("kerning lookups empty; skipped")
-            return False
 
         features = self._makeFeatureBlocks(lookups)
         if not features:
