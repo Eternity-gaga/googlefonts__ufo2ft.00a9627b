@@ -277,24 +277,6 @@ class FeatureCompiler(BaseFeatureCompiler):
         may override this method to handle the file creation
         in a different way if desired.
         """
-        with timer("run feature writers"):
-            if self.featureWriters:
-                featureFile = parseLayoutFeatures(self.ufo, self.feaIncludeDir)
-
-                path = self.ufo.path
-                for writer in self.featureWriters:
-                    try:
-                        writer.write(self.ufo, featureFile, compiler=self)
-                    except FeatureLibError:
-                        if path is None:
-                            self._write_temporary_feature_file(featureFile.asFea())
-                        raise
-
-                # stringify AST to get correct line numbers in error messages
-                self.features = featureFile.asFea()
-            else:
-                # no featureWriters, simply read existing features' text
-                self.features = self.ufo.features.text or ""
 
     def writeFeatures(self, outfile):
         if hasattr(self, "features"):
