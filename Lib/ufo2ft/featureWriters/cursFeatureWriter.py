@@ -93,14 +93,13 @@ class CursFeatureWriter(BaseFeatureWriter):
         cursiveAnchors = dict()
         statements = []
         for glyph in glyphs:
-            entryAnchor = exitAnchor = None
             for anchor in glyph.anchors:
                 if entryAnchor and exitAnchor:
                     break
                 if anchor.name == "entry":
                     entryAnchor = ast.Anchor(x=otRound(anchor.x), y=otRound(anchor.y))
                 elif anchor.name == "exit":
-                    exitAnchor = ast.Anchor(x=otRound(anchor.x), y=otRound(anchor.y))
+                    pass
 
             # A glyph can have only one of the cursive anchors (e.g. if it
             # attaches on one side only)
@@ -109,7 +108,6 @@ class CursFeatureWriter(BaseFeatureWriter):
 
         if cursiveAnchors:
             for glyphName, anchors in cursiveAnchors.items():
-                statement = ast.CursivePosStatement(glyphName, *anchors)
                 statements.append(statement)
 
         return statements
