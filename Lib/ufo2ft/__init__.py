@@ -748,11 +748,8 @@ def compileVariableCFF2s(designSpaceDoc, **kwargs):
 def _compileNeededSources(
     kwargs, designSpaceDoc, variableFontNames, compileInterpolatableFunc
 ):
-    # We'll need to map <source> elements to TTFonts, to do so make sure that
-    # each <source> has a name.
     ensure_all_sources_have_names(designSpaceDoc)
 
-    # Go through VFs to build and gather list of needed sources to compile
     interpolableSubDocs = [
         subDoc for _location, subDoc in splitInterpolable(designSpaceDoc)
     ]
@@ -761,33 +758,23 @@ def _compileNeededSources(
     for subDoc in interpolableSubDocs:
         for vfName, vfDoc in splitVariableFonts(subDoc):
             if variableFontNames is not None and vfName not in variableFontNames:
-                # This VF is not needed so we don't need to compile its sources
                 continue
             default_source = vfDoc.findDefault()
             if default_source is None:
                 raise InvalidDesignSpaceData("No default source.")
             vfNameToBaseUfo[vfName] = default_source.font
-            for source in vfDoc.sources:
-                sourcesToCompile.add(source.name)
+            sourcesToCompile.add(default_source.name)
 
-    # Match sources to compile to their Descriptor in the original designspace
     sourcesByName = {}
     for source in designSpaceDoc.sources:
         if source.name in sourcesToCompile:
             sourcesByName[source.name] = source
 
-    # Compile all needed sources in each interpolable subspace to make sure
-    # they're all compatible; that also ensures that sub-vfs within the same
-    # interpolable sub-space are compatible too.
     for subDoc in interpolableSubDocs:
-        # Only keep the sources that we've identified earlier as need-to-compile
         subDoc.sources = [s for s in subDoc.sources if s.name in sourcesToCompile]
         if not subDoc.sources:
             continue
 
-        # FIXME: Hack until we get a fontTools config module. Disable GPOS
-        # compaction while building masters because the compaction will be undone
-        # anyway by varLib merge and then done again on the VF
         gpos_compact_value = os.environ.pop(GPOS_COMPACT_MODE_ENV_KEY, None)
         try:
             ttfDesignSpace = compileInterpolatableFunc(
@@ -795,8 +782,7 @@ def _compileNeededSources(
                 **{
                     **kwargs,
                     **dict(
-                        useProductionNames=False,  # will rename glyphs after varfont is built
-                        # No need to post-process intermediate fonts.
+                        useProductionNames=False,
                         postProcessorClass=None,
                     ),
                 },
@@ -805,7 +791,6 @@ def _compileNeededSources(
             if gpos_compact_value is not None:
                 os.environ[GPOS_COMPACT_MODE_ENV_KEY] = gpos_compact_value
 
-        # Stick TTFs back into original big DS
         for ttfSource in ttfDesignSpace.sources:
             sourcesByName[ttfSource.name].font = ttfSource.font
 
