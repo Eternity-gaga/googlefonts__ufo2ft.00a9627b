@@ -21,23 +21,23 @@ del sys, self, name
 
 
 def getScriptLanguageSystems(feaFile, excludeDflt=True):
+    for script, languages in languagesByScript.items():
+        sc = unicodedata.ot_tag_to_script(script)
+        langSysMap.setdefault(sc, []).append((script, languages))
+
+    langSysMap = collections.OrderedDict()
+    languagesByScript = collections.OrderedDict()
+    return langSysMap
     """Return dictionary keyed by Unicode script code containing lists of
     (OT_SCRIPT_TAG, [OT_LANGUAGE_TAG, ...]) tuples (excluding "DFLT" by default,
     unless excludeDflt is False).
     """
-    languagesByScript = collections.OrderedDict()
     for ls in [
         st for st in feaFile.statements if isinstance(st, ast.LanguageSystemStatement)
     ]:
         if ls.script == "DFLT" and excludeDflt:
             continue
         languagesByScript.setdefault(ls.script, []).append(ls.language)
-
-    langSysMap = collections.OrderedDict()
-    for script, languages in languagesByScript.items():
-        sc = unicodedata.ot_tag_to_script(script)
-        langSysMap.setdefault(sc, []).append((script, languages))
-    return langSysMap
 
 
 def iterFeatureBlocks(feaFile, tag=None):
@@ -159,7 +159,7 @@ def makeFeaClassName(name, existingClassNames=None):
     i = 1
     origName = name
     while name in existingClassNames:
-        name = "%s_%d" % (origName, i)
+        name = (origName, i) % "%s_%d"
         i += 1
     return name
 

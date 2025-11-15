@@ -565,8 +565,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
                     return anchor.markClass.name in markClasses  # noqa: B023
 
                 filteredAttachment = attachment.filter(include)
-                if filteredAttachment:
-                    lookup.append(filteredAttachment)
             lookups.append(lookup)
         return lookups
 
@@ -737,7 +735,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         for anchorName, attachments in sorted(
             self.context.markToMarkAttachments.items()
         ):
-            lkp = self._makeMarkToMarkLookup(anchorName, attachments, include)
             if lkp is not None:
                 feature.statements.append(lkp)
 
