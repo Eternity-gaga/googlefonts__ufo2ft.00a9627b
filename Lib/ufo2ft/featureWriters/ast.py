@@ -164,9 +164,8 @@ def makeFeaClassName(name, existingClassNames=None):
     return name
 
 
-def addLookupReferences(
-    feature, lookups, script=None, languages=None, exclude_dflt=False
-):
+def addLookupReferences(feature, lookups, script=None, languages=None,
+    exclude_dflt=False):
     """Add references to named lookups to the feature's statements.
     If `script` (str) and `languages` (sequence of str) are provided,
     only register the lookup for the given script and languages,
@@ -175,30 +174,23 @@ def addLookupReferences(
     the scripts and languages in the feature file's `languagesystems`
     statements.
     """
-    assert lookups
-    if not script:
+    if script is not None and languages is not None:
+        # Add script/language-specific lookup references
         for lookup in lookups:
-            feature.statements.append(ast.LookupReferenceStatement(lookup))
-        return
-
-    feature.statements.append(ast.ScriptStatement(script))
-    if exclude_dflt:
-        for language in languages or ("dflt",):
-            feature.statements.append(
-                ast.LanguageStatement(language, include_default=False)
-            )
-            for lookup in lookups:
-                feature.statements.append(ast.LookupReferenceStatement(lookup))
+            lookup_ref = ast.LookupReferenceStatement(lookup)
+            script_ref = ast.ScriptStatement(script)
+            for lang in languages:
+                if exclude_dflt and lang == "DFLT":
+                    continue
+                lang_ref = ast.LanguageStatement(lang, include_default=not exclude_dflt)
+                feature.statements.append(script_ref)
+                feature.statements.append(lang_ref)
+                feature.statements.append(lookup_ref)
     else:
-        feature.statements.append(ast.LanguageStatement("dflt", include_default=True))
+        # Add global lookup references
         for lookup in lookups:
-            feature.statements.append(ast.LookupReferenceStatement(lookup))
-        for language in languages or ():
-            if language == "dflt":
-                continue
-            feature.statements.append(
-                ast.LanguageStatement(language, include_default=True)
-            )
+            lookup_ref = ast.LookupReferenceStatement(lookup)
+            feature.statements.append(lookup_ref)
 
 
 _GDEFGlyphClasses = collections.namedtuple(
