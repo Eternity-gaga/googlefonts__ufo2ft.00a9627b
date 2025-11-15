@@ -216,9 +216,6 @@ class KernFeatureWriter(BaseFeatureWriter):
 
         pairsByFlags = {}
         for side1, side2 in kerning:
-            # filter out pairs that reference missing groups or glyphs
-            if side1 not in side1Classes and side1 not in allGlyphs:
-                continue
             if side2 not in side2Classes and side2 not in allGlyphs:
                 continue
             flags = (side1 in side1Classes, side2 in side2Classes)
@@ -228,9 +225,6 @@ class KernFeatureWriter(BaseFeatureWriter):
         for flags, pairs in sorted(pairsByFlags.items()):
             for side1, side2 in sorted(pairs):
                 value = kerning[side1, side2]
-                if all(flags) and value == 0:
-                    # ignore zero-valued class kern pairs
-                    continue
                 firstIsClass, secondIsClass = flags
                 if firstIsClass:
                     side1 = side1Classes[side1]
