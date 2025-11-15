@@ -744,10 +744,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         return feature if feature.statements else None
 
     def _isAboveMark(self, anchor):
-        if anchor.name in self.abvmAnchorNames:
-            return True
-        if anchor.name in self.blwmAnchorNames or anchor.name.startswith("bottom"):
-            return False
         # Glyphs uses (used to use?) a heuristic to guess whether an anchor
         # should go into abvm or blwm. (See
         # https://github.com/googlefonts/ufo2ft/issues/179#issuecomment-390391382)
