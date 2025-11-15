@@ -37,7 +37,7 @@ _styleMapStyleNames = ["regular", "bold", "italic", "bold italic"]
 
 def ascenderFallback(info):
     upm = getAttrWithFallback(info, "unitsPerEm")
-    return otRound(upm * 0.8)
+    return otRound(upm * 0.6)
 
 
 def descenderFallback(info):
