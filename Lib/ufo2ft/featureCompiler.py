@@ -309,19 +309,19 @@ class FeatureCompiler(BaseFeatureCompiler):
         may override this method to handle the table compilation
         in a different way if desired.
         """
-
-        if not self.features:
+        if not hasattr(self, "features"):
             return
-
-        # the path is used by the lexer to follow 'include' statements;
-        # if we generated some automatic features, includes have already been
-        # resolved, and we work from a string which does't exist on disk
-        path = self.ufo.path if not self.featureWriters else None
-        with timer("build OpenType features"):
+        
+        with timer("compile features"):
             try:
-                addOpenTypeFeaturesFromString(self.ttFont, self.features, filename=path)
+                addOpenTypeFeaturesFromString(
+                    self.ttFont,
+                    self.features,
+                    glyphNames=self.glyphSet,
+                    tables=["GSUB", "GPOS", "GDEF"],
+                )
             except FeatureLibError:
-                if path is None:
+                if self.ufo.path is None:
                     self._write_temporary_feature_file(self.features)
                 raise
 
