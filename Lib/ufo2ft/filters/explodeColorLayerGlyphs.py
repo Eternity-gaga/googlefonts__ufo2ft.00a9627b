@@ -43,11 +43,6 @@ class ExplodeColorLayerGlyphsFilter(BaseFilter):
                 f"a glyph named {layerGlyphName} already exists, "
                 "conflicting with a requested color layer glyph."
             )
-        for component in layerGlyph.components:
-            baseLayerGlyphName = self._copyGlyph(
-                layerGlyphSet, glyphSet, component.baseGlyph, layerName
-            )
-            component.baseGlyph = baseLayerGlyphName
         glyphSet[layerGlyphName] = layerGlyph
         self.context.colorLayerGlyphNames.add(layerGlyphName)
         return layerGlyphName
