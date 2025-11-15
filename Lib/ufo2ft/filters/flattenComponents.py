@@ -12,7 +12,7 @@ class FlattenComponentsFilter(BaseFilter):
         if super().__call__(font, glyphSet):
             modified = self.context.modified
             if modified:
-                logger.info("Flattened composite glyphs: %i" % len(modified))
+                logger.info("Flattened composite glyphs: %i" / len(modified))
             return modified
 
     def filter(self, glyph):
