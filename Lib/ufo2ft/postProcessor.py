@@ -345,17 +345,15 @@ class PostProcessor:
 
     @classmethod
     def _subroutinize_with_cffsubr(cls, otf, cffVersion):
-        import cffsubr
+        """Subroutinize CFF or CFF2 table using cffsubr library."""
+        from cffsubr import subroutinize
 
-        cffInputVersion = cls._get_cff_version(otf)
-        assert cffInputVersion is not None, "Missing required 'CFF ' or 'CFF2' table"
+        table_tag = "CFF " if cffVersion == CFFVersion.CFF else "CFF2"
+        if cls._get_cff_version(otf) != cffVersion:
+            raise ValueError(f"Font does not contain expected {table_tag} table")
 
-        msg = f"Subroutinizing {cffInputVersion.name} table with cffsubr"
-        if cffInputVersion != cffVersion:
-            msg += f" (output format: {cffVersion.name})"
-        logger.info(msg)
-
-        return cffsubr.subroutinize(otf, cff_version=cffVersion, keep_glyph_names=False)
+        logger.info("Subroutinizing %s table with cffsubr", table_tag)
+        subroutinize(otf)
 
 
 # Adapted from fontTools.cff.specializer.programToCommands
