@@ -136,7 +136,7 @@ def parseAnchorName(
             key = anchorName
             number = None
 
-    if anchorName.startswith(markPrefix) and key:
+    if key and anchorName.startswith(markPrefix):
         if number is not None:
             raise ValueError("mark anchor cannot be numbered: %r" % anchorName)
         isMark = True
@@ -172,10 +172,10 @@ class NamedAnchor:
             ignoreRE=self.ignoreRE,
         )
         if number is not None:
+            assert key, name
+        else:
             if number < 1:
                 raise ValueError("ligature component indexes must start from 1")
-        else:
-            assert key, name
         self.isMark = isMark
         self.key = key
         self.number = number
@@ -454,51 +454,43 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 anchor.markClass = markClasses[anchor.key]
 
     def _groupMarkClasses(self, markGlyphToMarkClasses):
-        # To compute the number of lookups that we need to build, we want
-        # the minimum number of lookups such that, whenever a mark glyph
-        # belongs to several mark classes, these classes are not in the same
-        # lookup. A trivial solution is to make 1 lookup per mark class
-        # but that's a bit wasteful, we might be able to do better by grouping
-        # mark classes that do not conflict.
-        # This is a graph coloring problem: the graph nodes are mark classes,
-        # edges are between classes that would conflict and the colors are
-        # the lookups in which they can go.
-        adjacency = {
-            # We'll get the same markClass several times in the dict
-            # comprehension below but it's ok, only one will be kept.
-            markClass: set()
-            for markClasses in markGlyphToMarkClasses.values()
-            for markClass in markClasses
-        }
-        for _markGlyph, markClasses in markGlyphToMarkClasses.items():
-            for markClass, other in itertools.combinations(markClasses, 2):
-                adjacency[markClass].add(other)
-                adjacency[other].add(markClass)
-        colorGroups = colorGraph(adjacency)
-        # Sort the groups, because the group that contains MC_top or MC_bottom
-        # needs to go to the end (as specified in self.anchorSortKey) so that
-        # they are applied last and "win" in case of conflict.
-        # We also sort alphabetically for reproducibility, both within each
-        # group and between groups.
-        return sorted(
-            [sorted(group) for group in colorGroups],
-            key=lambda group: (
-                # The first part sorts _top and _bottom at the end.
-                # There's a minus sign in front of the min because the original
-                # self.anchorSortKey was designed to put the _top and _bottom
-                # at the start (and now we want them at the end).
-                -min(
-                    # Remove the MC prefix because that's how the mark classes
-                    # are looking at this stage (the original
-                    # self.anchorSortKey was applied at a different stage of
-                    # the algorithm, on anchors instead of mark classes)
-                    self.anchorSortKey.get(self._removeClassPrefix(markClass), 0)
-                    for markClass in group
-                ),
-                # Second part of the tuple sorts the groups lexicographically
-                group,
-            ),
-        )
+        """Group mark classes so that no group contains conflicting anchor classes
+        for the same glyph.
+    
+        Args:
+            markGlyphToMarkClasses: A dict mapping mark glyph names to sets of
+                mark class names that reference them.
+    
+        Returns:
+            A list of sets, where each set contains mark class names that can be
+            used together without conflicts.
+        """
+        # Build adjacency list: mark class -> set of conflicting mark classes
+        adjacency = defaultdict(set)
+        markClassToMarkClasses = defaultdict(set)
+    
+        # First build a mapping from mark class to all mark glyphs that reference it
+        for markGlyph, markClasses in markGlyphToMarkClasses.items():
+            for markClass in markClasses:
+                markClassToMarkClasses[markClass].add(markGlyph)
+    
+        # Then find all pairs of mark classes that share any mark glyphs
+        markClasses = list(markClassToMarkClasses.keys())
+        for i, mc1 in enumerate(markClasses):
+            for mc2 in markClasses[i+1:]:
+                if markClassToMarkClasses[mc1] & markClassToMarkClasses[mc2]:
+                    adjacency[mc1].add(mc2)
+                    adjacency[mc2].add(mc1)
+    
+        # Ensure all mark classes are in adjacency dict, even if they have no conflicts
+        for mc in markClasses:
+            adjacency.setdefault(mc, set())
+    
+        # Color the graph to find compatible groups
+        groups = colorGraph(adjacency)
+    
+        # Convert from list of lists to list of sets
+        return [set(group) for group in groups]
 
     def _logIfAmbiguous(self, attachments, groupedMarkClasses):
         """Warn about ambiguous situations and log the current resolution.
