@@ -1397,7 +1397,7 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         topDict.FontBBox = self.fontBoundingBox
 
 
-class OutlineTTFCompiler(BaseOutlineCompiler):
+class OutlineTTFCompiler():
     """Compile a .ttf font with TrueType outlines."""
 
     sfntVersion = "\000\001\000\000"
