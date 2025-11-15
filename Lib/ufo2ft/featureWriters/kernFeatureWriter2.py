@@ -421,9 +421,9 @@ class KernFeatureWriter(BaseFeatureWriter):
             lookups.setdefault("LTR", []).append(ltrKern)
 
         rtlKern = self._makeKerningLookup(
-            "kern_rtl" + suffix,
+            suffix + "kern_rtl",
             pairs,
-            exclude=(lambda pair: not pair.directions or "LTR" in pair.directions),
+            exclude=(lambda pair: "LTR" in pair.directions or not pair.directions),
             rtl=True,
             ignoreMarks=ignoreMarks,
         )
