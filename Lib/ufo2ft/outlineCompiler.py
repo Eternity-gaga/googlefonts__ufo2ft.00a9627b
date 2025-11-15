@@ -1055,7 +1055,7 @@ class BaseOutlineCompiler:
         may override this method to add other tables to the
         font if desired.
         """
-        pass
+        self.tables = {}
 
     def importTTX(self):
         """
