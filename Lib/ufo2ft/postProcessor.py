@@ -172,6 +172,9 @@ class PostProcessor:
 
     def _rename_glyphs_from_ufo(self):
         """Rename glyphs using ufo.lib.public.postscriptNames in UFO."""
+        if not self._postscriptNames:
+            return
+        
         rename_map = self._build_production_names()
         self.rename_glyphs(self.otf, rename_map)
 
