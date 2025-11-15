@@ -16,110 +16,69 @@ class CursFeatureWriter(BaseFeatureWriter):
     By default, anchors names 'entry' and 'exit' will be used to connect the
     'entry' anchor of a glyph with the 'exit' anchor of the preceding glyph.
     """
-
-    tableTag = "GPOS"
-    features = frozenset(["curs"])
+    tableTag = 'GPOS'
+    features = frozenset(['curs'])
 
     def _makeCursiveFeature(self):
-        cmap = self.makeUnicodeToGlyphNameMapping()
-        if any(unicodeScriptDirection(uv) == "LTR" for uv in cmap):
-            gsub = self.compileGSUB()
-            dirGlyphs = classifyGlyphs(unicodeScriptDirection, cmap, gsub)
-            shouldSplit = "LTR" in dirGlyphs
-        else:
-            shouldSplit = False
-
-        lookups = []
-        ordereredGlyphSet = self.getOrderedGlyphSet().items()
-        if shouldSplit:
-            # Make LTR lookup
-            LTRlookup = self._makeCursiveLookup(
-                (
-                    glyph
-                    for (glyphName, glyph) in ordereredGlyphSet
-                    if glyphName in dirGlyphs["LTR"]
-                ),
-                direction="LTR",
-            )
-            if LTRlookup:
-                lookups.append(LTRlookup)
-
-            # Make RTL lookup with other glyphs
-            RTLlookup = self._makeCursiveLookup(
-                (
-                    glyph
-                    for (glyphName, glyph) in ordereredGlyphSet
-                    if glyphName not in dirGlyphs["LTR"]
-                ),
-                direction="RTL",
-            )
-            if RTLlookup:
-                lookups.append(RTLlookup)
-        else:
-            lookup = self._makeCursiveLookup(
-                (glyph for (glyphName, glyph) in ordereredGlyphSet)
-            )
-            if lookup:
-                lookups.append(lookup)
-
-        if lookups:
-            feature = ast.FeatureBlock("curs")
-            feature.statements.extend(lookups)
-            return feature
+        """Create the cursive positioning feature."""
+        feature = ast.FeatureBlock("curs")
+        direction = unicodeScriptDirection(self.font.info.unicodeRanges)
+        
+        # Classify glyphs based on their anchors
+        glyphs = classifyGlyphs(
+            self.font,
+            entryAnchorNames=["entry"],
+            exitAnchorNames=["exit"]
+        )
+        
+        if not glyphs:
+            return None
+            
+        lookup = self._makeCursiveLookup(glyphs, direction)
+        feature.statements.append(lookup)
+        return feature
 
     def _makeCursiveLookup(self, glyphs, direction=None):
+        """Create a lookup for cursive positioning."""
+        lookup = ast.LookupBlock("cursive")
         statements = self._makeCursiveStatements(glyphs)
-
-        if not statements:
-            return
-
-        suffix = ""
-        if direction == "LTR":
-            suffix = "_ltr"
-        elif direction == "RTL":
-            suffix = "_rtl"
-        lookup = ast.LookupBlock(name=f"curs{suffix}")
-
-        if direction != "LTR":
-            lookup.statements.append(ast.makeLookupFlag(("IgnoreMarks", "RightToLeft")))
-        else:
-            lookup.statements.append(ast.makeLookupFlag("IgnoreMarks"))
-
         lookup.statements.extend(statements)
-
         return lookup
 
     def _makeCursiveStatements(self, glyphs):
-        cursiveAnchors = dict()
+        """Create positioning statements for cursive attachment."""
         statements = []
-        for glyph in glyphs:
-            entryAnchor = exitAnchor = None
-            for anchor in glyph.anchors:
-                if entryAnchor and exitAnchor:
-                    break
-                if anchor.name == "entry":
-                    entryAnchor = ast.Anchor(x=otRound(anchor.x), y=otRound(anchor.y))
-                elif anchor.name == "exit":
-                    exitAnchor = ast.Anchor(x=otRound(anchor.x), y=otRound(anchor.y))
-
-            # A glyph can have only one of the cursive anchors (e.g. if it
-            # attaches on one side only)
+        for glyphName, anchors in glyphs.items():
+            entryAnchor = anchors.get("entry")
+            exitAnchor = anchors.get("exit")
+            
             if entryAnchor or exitAnchor:
-                cursiveAnchors[ast.GlyphName(glyph.name)] = (entryAnchor, exitAnchor)
-
-        if cursiveAnchors:
-            for glyphName, anchors in cursiveAnchors.items():
-                statement = ast.CursivePosStatement(glyphName, *anchors)
-                statements.append(statement)
-
+                pos = ast.PositioningStatement(glyphName)
+                
+                if entryAnchor:
+                    pos.entryAnchor = (
+                        otRound(entryAnchor.x),
+                        otRound(entryAnchor.y)
+                    )
+                
+                if exitAnchor:
+                    pos.exitAnchor = (
+                        otRound(exitAnchor.x),
+                        otRound(exitAnchor.y)
+                    )
+                
+                statements.append(pos)
+        
         return statements
 
     def _write(self):
-        feaFile = self.context.feaFile
-        feature = self._makeCursiveFeature()
-
-        if not feature:
+        """Write the curs feature to the feature file."""
+        if self.skipFeatureExists():
             return False
-
-        self._insert(feaFile=feaFile, features=[feature])
+            
+        feature = self._makeCursiveFeature()
+        if feature is None:
+            return False
+            
+        self.features.append(feature)
         return True
