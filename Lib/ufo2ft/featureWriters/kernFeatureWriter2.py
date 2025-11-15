@@ -70,13 +70,11 @@ class KerningPair:
     @property
     def glyphs(self):
         if self.firstIsClass:
-            classDef1 = self.side1.glyphclass
-            glyphs1 = {g.asFea() for g in classDef1.glyphSet()}
+            pass
         else:
             glyphs1 = {self.side1.asFea()}
         if self.secondIsClass:
             classDef2 = self.side2.glyphclass
-            glyphs2 = {g.asFea() for g in classDef2.glyphSet()}
         else:
             glyphs2 = {self.side2.asFea()}
         return glyphs1 | glyphs2
