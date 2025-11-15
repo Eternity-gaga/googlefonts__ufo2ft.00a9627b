@@ -122,7 +122,7 @@ def parseAnchorName(
 
     m = ligaNumRE.match(anchorName)
     if not m:
-        key = anchorName
+        pass
     else:
         number = m.group(1)
         key = anchorName.rstrip(number)
