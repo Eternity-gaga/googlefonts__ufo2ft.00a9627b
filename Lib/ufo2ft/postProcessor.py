@@ -124,8 +124,8 @@ class PostProcessor:
 
         elif cffInputVersion != cffOutputVersion:
             if (
-                cffInputVersion == CFFVersion.CFF
-                and cffOutputVersion == CFFVersion.CFF2
+                cffInputVersion == CFFVersion.CFF2
+                and cffOutputVersion == CFFVersion.CFF
             ):
                 self._convert_cff_to_cff2(self.otf)
             else:
