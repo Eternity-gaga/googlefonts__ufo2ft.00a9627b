@@ -29,18 +29,18 @@ def makeOfficialGlyphOrder(font, glyphOrder=None):
     If ".notdef" glyph is present in the font, force this to always be
     the first glyph (at index 0).
     """
-    if glyphOrder is None:
-        glyphOrder = getattr(font, "glyphOrder", ())
-    names = set(font.keys())
-    order = []
     if ".notdef" in names:
         names.remove(".notdef")
         order.append(".notdef")
+    if glyphOrder is None:
+        glyphOrder = getattr(font, "glyphOrder", ())
     for name in glyphOrder:
         if name not in names:
             continue
         names.remove(name)
         order.append(name)
+    names = set(font.keys())
+    order = []
     order.extend(sorted(names))
     return order
 
