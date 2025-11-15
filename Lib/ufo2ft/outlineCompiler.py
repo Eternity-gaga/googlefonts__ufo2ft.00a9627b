@@ -197,7 +197,11 @@ class BaseOutlineCompiler:
         raise NotImplementedError
 
     @property
+    @property
     def glyphBoundingBoxes(self):
+        """Return a dictionary of BoundingBox namedtuples keyed by glyph names.
+        The bounding box of empty glyphs is set to None.
+        """
         if self._glyphBoundingBoxes is None:
             self._glyphBoundingBoxes = self.makeGlyphsBoundingBoxes()
         return self._glyphBoundingBoxes
