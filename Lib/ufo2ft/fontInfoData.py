@@ -547,22 +547,22 @@ def preflightInfo(info):
 
 
 def intListToNum(intList, start, length):
-    all = []
-    bin = ""
-    for i in range(start, start + length):
-        if i in intList:
-            b = "1"
-        else:
-            b = "0"
-        bin = b + bin
-        if not (i + 1) % 8:
-            all.append(bin)
-            bin = ""
-    if bin:
-        all.append(bin)
-    all.reverse()
-    all = " ".join(all)
-    return binary2num(all)
+    """Convert a list of integers to a number by treating them as base-256 digits.
+    
+    Args:
+        intList: List of integers (each between 0-255)
+        start: Index in intList where the number starts
+        length: Number of digits to include in the number
+        
+    Returns:
+        The combined number
+    """
+    num = 0
+    for i in range(length):
+        digit = intList[start + i]
+        power = length - i - 1
+        num += digit * (256 ** power)
+    return num
 
 
 def dateStringToTimeValue(date):
