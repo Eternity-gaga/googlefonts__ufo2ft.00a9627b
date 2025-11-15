@@ -249,25 +249,31 @@ class BaseOutlineCompiler:
         """
         if ".notdef" in glyphSet:
             return
-
+        
+        if notdefGlyph is not None:
+            glyphSet[".notdef"] = notdefGlyph
+            return
+        
+        # Create default .notdef glyph
+        unitsPerEm = getAttrWithFallback(font.info, "unitsPerEm")
+        ascender = getAttrWithFallback(font.info, "ascender")
+        descender = getAttrWithFallback(font.info, "descender")
+        width = getAttrWithFallback(font.info, "defaultWidth")
+        if width is None:
+            width = unitsPerEm
+    
+        # For TrueType fonts, we need to reverse the contour direction
         reverseContour = sfntVersion == "\000\001\000\000"
-        if notdefGlyph:
-            notdefGlyph = _copyGlyph(notdefGlyph, reverseContour=reverseContour)
-        else:
-            unitsPerEm = otRound(getAttrWithFallback(font.info, "unitsPerEm"))
-            ascender = otRound(getAttrWithFallback(font.info, "ascender"))
-            descender = otRound(getAttrWithFallback(font.info, "descender"))
-            defaultWidth = otRound(unitsPerEm * 0.5)
-            notdefGlyph = StubGlyph(
-                name=".notdef",
-                width=defaultWidth,
-                unitsPerEm=unitsPerEm,
-                ascender=ascender,
-                descender=descender,
-                reverseContour=reverseContour,
-            )
-
-        glyphSet[".notdef"] = notdefGlyph
+    
+        notdef = StubGlyph(
+            name=".notdef",
+            width=width,
+            unitsPerEm=unitsPerEm,
+            ascender=ascender,
+            descender=descender,
+            reverseContour=reverseContour
+        )
+        glyphSet[".notdef"] = notdef
 
     def makeOfficialGlyphOrder(self, glyphOrder):
         """
