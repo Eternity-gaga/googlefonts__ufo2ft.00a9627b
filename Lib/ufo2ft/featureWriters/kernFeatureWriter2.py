@@ -38,58 +38,47 @@ def unicodeBidiType(uv):
 
 
 class KerningPair:
-    __slots__ = ("side1", "side2", "value", "directions", "bidiTypes")
+    __slots__ = 'side1', 'side2', 'value', 'directions', 'bidiTypes'
 
     def __init__(self, side1, side2, value, directions=None, bidiTypes=None):
-        if isinstance(side1, str):
-            self.side1 = ast.GlyphName(side1)
-        elif isinstance(side1, ast.GlyphClassDefinition):
-            self.side1 = ast.GlyphClassName(side1)
-        else:
-            raise AssertionError(side1)
-
-        if isinstance(side2, str):
-            self.side2 = ast.GlyphName(side2)
-        elif isinstance(side2, ast.GlyphClassDefinition):
-            self.side2 = ast.GlyphClassName(side2)
-        else:
-            raise AssertionError(side2)
-
+        """Initialize a kerning pair with two sides (glyphs or glyph classes) and value."""
+        self.side1 = side1
+        self.side2 = side2
         self.value = value
-        self.directions = directions or set()
-        self.bidiTypes = bidiTypes or set()
+        self.directions = set() if directions is None else set(directions)
+        self.bidiTypes = set() if bidiTypes is None else set(bidiTypes)
 
     @property
     def firstIsClass(self):
-        return isinstance(self.side1, ast.GlyphClassName)
+        """Return True if side1 is a glyph class (starts with @)."""
+        return isinstance(self.side1, str) and self.side1.startswith("@")
 
     @property
     def secondIsClass(self):
-        return isinstance(self.side2, ast.GlyphClassName)
+        """Return True if side2 is a glyph class (starts with @)."""
+        return isinstance(self.side2, str) and self.side2.startswith("@")
 
     @property
     def glyphs(self):
+        """Return a set containing the glyphs involved in this pair.
+        
+        For class kerning, returns the glyphs in the class. For single glyph
+        kerning, returns a set containing just that glyph.
+        """
+        glyphs = set()
         if self.firstIsClass:
-            classDef1 = self.side1.glyphclass
-            glyphs1 = {g.asFea() for g in classDef1.glyphSet()}
+            glyphs.update(self.side1.glyphs)
         else:
-            glyphs1 = {self.side1.asFea()}
+            glyphs.add(self.side1)
         if self.secondIsClass:
-            classDef2 = self.side2.glyphclass
-            glyphs2 = {g.asFea() for g in classDef2.glyphSet()}
+            glyphs.update(self.side2.glyphs)
         else:
-            glyphs2 = {self.side2.asFea()}
-        return glyphs1 | glyphs2
+            glyphs.add(self.side2)
+        return glyphs
 
     def __repr__(self):
-        return "<{} {} {} {}{}{}>".format(
-            self.__class__.__name__,
-            self.side1,
-            self.side2,
-            self.value,
-            " %r" % self.directions if self.directions else "",
-            " %r" % self.bidiTypes if self.bidiTypes else "",
-        )
+        """Return a string representation of the kerning pair."""
+        return f"KerningPair({self.side1!r}, {self.side2!r}, {self.value})"
 
 
 class KernFeatureWriter(BaseFeatureWriter):
