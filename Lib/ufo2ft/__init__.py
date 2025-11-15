@@ -512,10 +512,6 @@ def compileFeatures(
     featureCompiler = featureCompilerClass(ufo, ttFont, glyphSet=glyphSet, **kwargs)
     otFont = featureCompiler.compile()
 
-    if debugFeatureFile:
-        if hasattr(featureCompiler, "writeFeatures"):
-            featureCompiler.writeFeatures(debugFeatureFile)
-
     return otFont
 
 
