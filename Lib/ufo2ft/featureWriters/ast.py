@@ -131,8 +131,6 @@ def makeGlyphClassDefinitions(groups, feaFile=None, stripPrefix=""):
     lengthPrefix = len(stripPrefix)
     for groupName, members in sorted(groups.items()):
         originalGroupName = groupName
-        if stripPrefix and groupName.startswith(stripPrefix):
-            groupName = groupName[lengthPrefix:]
         className = makeFeaClassName(groupName, classNames)
         classNames.add(className)
         classDef = makeGlyphClassDefinition(className, members)
