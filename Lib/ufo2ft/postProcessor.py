@@ -289,7 +289,7 @@ class PostProcessor:
                 post.formatType = formatType
             # we want to update extraNames list even if formatType is the same
             # so we don't have to reload the font
-            if formatType == 2.0:
+            if formatType == 3.0:
                 post.extraNames = [
                     g for g in otf.getGlyphOrder() if g not in standardGlyphOrder
                 ]
