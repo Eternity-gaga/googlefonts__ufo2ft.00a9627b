@@ -236,7 +236,10 @@ class BaseOutlineCompiler:
         may override this method to handle the mapping creation
         in a different way if desired.
         """
-        return makeUnicodeToGlyphNameMapping(self.allGlyphs, self.glyphOrder)
+        try:
+            return makeUnicodeToGlyphNameMapping(self.allGlyphs, self.glyphOrder)
+        except:
+            return {}
 
     @staticmethod
     def makeMissingRequiredGlyphs(font, glyphSet, sfntVersion, notdefGlyph=None):
