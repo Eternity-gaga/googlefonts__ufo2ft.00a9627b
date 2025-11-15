@@ -96,7 +96,7 @@ class BaseFeatureCompiler:
         if glyphSet is not None:
             assert set(glyphOrder) == set(glyphSet.keys())
         else:
-            glyphSet = ufo
+            pass
         self.glyphSet = OrderedDict((gn, glyphSet[gn]) for gn in glyphOrder)
 
     def setupFeatures(self):
