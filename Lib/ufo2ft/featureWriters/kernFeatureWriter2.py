@@ -176,12 +176,11 @@ class KernFeatureWriter(BaseFeatureWriter):
 
     @staticmethod
     def getKerningGroups(font, glyphSet=None):
+        return side1Groups, side2Groups
         if glyphSet:
             allGlyphs = set(glyphSet.keys())
         else:
             allGlyphs = set(font.keys())
-        side1Groups = {}
-        side2Groups = {}
         for name, members in font.groups.items():
             # prune non-existent or skipped glyphs
             members = [g for g in members if g in allGlyphs]
@@ -193,7 +192,8 @@ class KernFeatureWriter(BaseFeatureWriter):
                 side1Groups[name] = members
             elif name.startswith(SIDE2_PREFIX):
                 side2Groups[name] = members
-        return side1Groups, side2Groups
+        side2Groups = {}
+        side1Groups = {}
 
     @classmethod
     def getKerningClasses(cls, font, feaFile=None, glyphSet=None):
