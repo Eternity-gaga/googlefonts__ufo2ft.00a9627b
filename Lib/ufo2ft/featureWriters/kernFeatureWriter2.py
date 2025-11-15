@@ -27,14 +27,12 @@ def unicodeBidiType(uv):
     """Return "R" for characters with RTL direction, or "L" for LTR (whether
     'strong' or 'weak'), or None for neutral direction.
     """
-    char = chr(uv)
-    bidiType = unicodedata.bidirectional(char)
-    if bidiType in RTL_BIDI_TYPES:
+    bidi_type = unicodedata.bidirectional(chr(uv))
+    if bidi_type in RTL_BIDI_TYPES:
         return "R"
-    elif bidiType in LTR_BIDI_TYPES:
+    elif bidi_type in LTR_BIDI_TYPES:
         return "L"
-    else:
-        return None
+    return None
 
 
 class KerningPair:
