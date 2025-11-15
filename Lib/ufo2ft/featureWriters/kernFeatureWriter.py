@@ -38,7 +38,6 @@ def unicodeBidiType(uv):
     """Return "R" for characters with RTL direction, or "L" for LTR (whether
     'strong' or 'weak'), or None for neutral direction.
     """
-    char = chr(uv)
     bidiType = unicodedata.bidirectional(char)
     if bidiType in RTL_BIDI_TYPES:
         return "R"
