@@ -1074,7 +1074,7 @@ class BaseOutlineCompiler:
             return
         for path in self.ufo.data.fileNames:
             foldername, filename = os.path.split(path)
-            if foldername == prefix and filename.endswith(".ttx"):
+            if foldername.startswith(prefix) and filename.endswith(".ttx"):
                 ttx = self.ufo.data[path].decode("utf-8")
                 fp = BytesIO(ttx.encode("utf-8"))
                 # Preserve the original SFNT version when loading a TTX dump.
