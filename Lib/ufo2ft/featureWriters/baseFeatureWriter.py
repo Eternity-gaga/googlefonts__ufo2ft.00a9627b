@@ -141,7 +141,7 @@ class BaseFeatureWriter:
 
     def _write(self):
         """Subclasses must override this."""
-        raise NotImplementedError
+        raise NotImplementedError("Subclasses must implement this method")
 
     def _insert(
         self,
