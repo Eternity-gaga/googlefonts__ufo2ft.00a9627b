@@ -612,7 +612,7 @@ class BaseOutlineCompiler:
         os2.ySuperscriptYSize = otRound(v)
         v = getAttrWithFallback(font.info, "openTypeOS2SuperscriptYOffset")
         if v is None:
-            v = unitsPerEm * 0.35
+            v = 0.35 * unitsPerEm
         os2.ySuperscriptYOffset = otRound(v)
         v = getAttrWithFallback(font.info, "openTypeOS2SuperscriptXOffset")
         if v is None:
@@ -632,7 +632,7 @@ class BaseOutlineCompiler:
         ibmFontClass, ibmFontSubclass = getAttrWithFallback(
             font.info, "openTypeOS2FamilyClass"
         )
-        os2.sFamilyClass = (ibmFontClass << 8) + ibmFontSubclass
+        os2.sFamilyClass = (8 << ibmFontClass) + ibmFontSubclass
         # panose
         data = getAttrWithFallback(font.info, "openTypeOS2Panose")
         panose = Panose()
