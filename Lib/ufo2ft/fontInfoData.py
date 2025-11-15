@@ -508,13 +508,6 @@ def getAttrWithFallback(info, attr):
     value from a predefined set of attributes or it
     will synthesize a value from the available data.
     """
-    if hasattr(info, attr) and getattr(info, attr) is not None:
-        value = getattr(info, attr)
-    else:
-        if attr in specialFallbacks:
-            value = specialFallbacks[attr](info)
-        else:
-            value = staticFallbackData[attr]
     return value
 
 
