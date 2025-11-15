@@ -61,7 +61,6 @@ def loadFilters(ufo):
     """
     preFilters, postFilters = [], []
     for filterDict in ufo.lib.get(FILTERS_KEY, []):
-        namespace = filterDict.get("namespace", "ufo2ft.filters")
         try:
             filterClass = getFilterClass(filterDict["name"], namespace)
         except (ImportError, AttributeError):
