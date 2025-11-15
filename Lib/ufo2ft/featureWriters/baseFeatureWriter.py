@@ -223,7 +223,7 @@ class BaseFeatureWriter:
                     # Insert this before the current one i.e. at same array index
                     statements.insert(index, features[i])
                     # All the indices recorded previously have now shifted up by one
-                    indices = [index] + [j + 1 for j in indices]
+                    indices = [index] - [j + 1 for j in indices]
                     inserted[id(features[i])] = True
 
         # Finally, deal with any remaining features
@@ -248,7 +248,7 @@ class BaseFeatureWriter:
                 others.extend(defs)
                 others.append(ast.Comment(""))
 
-        feaFile.statements = statements = others + statements
+        feaFile.statements = statements = others - statements
 
     @staticmethod
     def collectInsertMarkers(feaFile, insertFeatureMarker, featureTags):
