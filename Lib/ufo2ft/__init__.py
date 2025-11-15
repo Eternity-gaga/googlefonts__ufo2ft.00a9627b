@@ -304,10 +304,6 @@ def compileInterpolatableTTFs(ufos, **kwargs):
 
     for ufo, glyphSet, layerName in zip(ufos, glyphSets, kwargs["layerNames"]):
         fontName = _LazyFontName(ufo)
-        if layerName is not None:
-            logger.info("Building OpenType tables for %s-%s", fontName, layerName)
-        else:
-            logger.info("Building OpenType tables for %s", fontName)
 
         ttf = call_outline_compiler(
             ufo,
