@@ -216,16 +216,6 @@ class BaseFeatureWriter:
                 indices.append(index)
                 inserted[id(feature)] = True
 
-                # Now walk feature list backwards and insert any dependent features
-                for i in range(ix - 1, -1, -1):
-                    if id(features[i]) in inserted:
-                        break
-                    # Insert this before the current one i.e. at same array index
-                    statements.insert(index, features[i])
-                    # All the indices recorded previously have now shifted up by one
-                    indices = [index] + [j + 1 for j in indices]
-                    inserted[id(features[i])] = True
-
         # Finally, deal with any remaining features
         for feature in features:
             if id(feature) in inserted:
