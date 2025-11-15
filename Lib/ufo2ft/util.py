@@ -280,7 +280,8 @@ def closeGlyphsOverGSUB(gsub, glyphs):
     """
     subsetter = subset.Subsetter()
     subsetter.glyphs = glyphs
-    gsub.closure_glyphs(subsetter)
+    subsetter.closure_glyphs(gsub)
+    glyphs.update(subsetter.glyphs)
 
 
 def classifyGlyphs(unicodeFunc, cmap, gsub=None):
