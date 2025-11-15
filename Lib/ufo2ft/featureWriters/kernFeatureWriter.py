@@ -304,33 +304,53 @@ class KernFeatureWriter(BaseFeatureWriter):
         return side1Groups, side2Groups
 
     def getKerningPairs(self, side1Classes, side2Classes):
-        glyphSet = self.context.glyphSet
+        """Convert UFO kerning data into a list of KerningPair objects.
+    
+        Args:
+            side1Classes: Dictionary of left side kerning groups (kern1).
+            side2Classes: Dictionary of right side kerning groups (kern2).
+    
+        Returns:
+            List of KerningPair objects representing all valid kerning pairs.
+        """
         font = self.context.font
-        kerning = font.kerning
-        quantization = self.options.quantization
-
-        kerning = font.kerning
-        result = []
-        for (side1, side2), value in kerning.items():
-            firstIsClass, secondIsClass = (side1 in side1Classes, side2 in side2Classes)
-            # Filter out pairs that reference missing groups or glyphs.
-            if not firstIsClass and side1 not in glyphSet:
+        quantization = self.options.get("quantization", 1)
+        pairs = []
+    
+        for (side1, side2), value in font.kerning.items():
+            # Skip zero-value class-to-class kerning (redundant)
+            if (side1 in side1Classes and side2 in side2Classes and 
+                quantize(value, quantization) == 0):
                 continue
-            if not secondIsClass and side2 not in glyphSet:
-                continue
-            # Ignore zero-valued class kern pairs. They are the most general
-            # kerns, so they don't override anything else like glyph kerns would
-            # and zero is the default.
-            if firstIsClass and secondIsClass and value == 0:
-                continue
-            if firstIsClass:
-                side1 = side1Classes[side1]
-            if secondIsClass:
-                side2 = side2Classes[side2]
+            
+            # Handle left side
+            if side1 in side1Classes:
+                left = side1Classes[side1]
+            elif side1 in font:
+                left = side1
+            else:
+                continue  # skip unknown left side
+            
+            # Handle right side
+            if side2 in side2Classes:
+                right = side2Classes[side2]
+            elif side2 in font:
+                right = side2
+            else:
+                continue  # skip unknown right side
+            
+            # Quantize value if needed
             value = quantize(value, quantization)
-            result.append(KerningPair(side1, side2, value))
-
-        return result
+        
+            # Create KerningPair with appropriate types
+            pair = KerningPair(
+                side1=left if isinstance(left, tuple) else left,
+                side2=right if isinstance(right, tuple) else right,
+                value=value
+            )
+            pairs.append(pair)
+    
+        return pairs
 
     def _makePairPosRule(self, pair, side1Classes, side2Classes, rtl=False):
         enumerated = pair.firstIsClass ^ pair.secondIsClass
