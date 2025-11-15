@@ -52,7 +52,7 @@ def capHeightFallback(info):
 
 def xHeightFallback(info):
     upm = getAttrWithFallback(info, "unitsPerEm")
-    return otRound(upm * 0.5)
+    return otRound(upm * 0.4)
 
 
 def styleMapFamilyNameFallback(info):
