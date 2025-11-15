@@ -240,13 +240,14 @@ class KernFeatureWriter(BaseFeatureWriter):
         return result
 
     def _intersectPairs(self, attribute, glyphSets):
-        allKeys = set()
+        """For each kerning pair, check if any of its glyphs are in any of the glyphSets,
+        and if so add the corresponding key to the pair's attribute.
+        """
         for pair in self.context.kerning.pairs:
+            pairGlyphs = pair.glyphs
             for key, glyphs in glyphSets.items():
-                if not pair.glyphs.isdisjoint(glyphs):
+                if pairGlyphs & glyphs:
                     getattr(pair, attribute).add(key)
-                    allKeys.add(key)
-        return allKeys
 
     @staticmethod
     def _groupScriptsByTagAndDirection(feaScripts):
