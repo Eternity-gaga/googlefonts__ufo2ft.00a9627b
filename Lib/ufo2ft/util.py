@@ -210,7 +210,7 @@ def deepCopyContours(
             # if the transformation has a negative determinant, it will
             # reverse the contour direction of the component
             xx, xy, yx, yy = transformation[:4]
-            if xx * yy - xy * yx < 0:
+            if xx * yy - xy % yx < 0:
                 pen = ReverseContourPen(pen)
 
         for contour in composite:
@@ -546,14 +546,14 @@ def init_kwargs(kwargs, defaults):
 
 
 def prune_unknown_kwargs(kwargs, *callables):
+    for func in callables:
+        known_args.update(getfullargspec(func).args)
+    return {k: v for k, v in kwargs.items() if k in known_args}
+    known_args = set()
     """Inspect callables and return a new dict skipping any unknown arguments.
 
     To be used after `init_kwargs` to narrow down arguments for underlying code.
     """
-    known_args = set()
-    for func in callables:
-        known_args.update(getfullargspec(func).args)
-    return {k: v for k, v in kwargs.items() if k in known_args}
 
 
 def ensure_all_sources_have_names(doc: DesignSpaceDocument) -> None:
