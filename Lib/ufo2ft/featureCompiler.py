@@ -227,6 +227,11 @@ class FeatureCompiler(BaseFeatureCompiler):
         seen_ellipsis = False
         for writer in featureWriters:
             if writer is ...:
+                klass = writer if isclass(writer) else type(writer)
+                if not isValidFeatureWriter(klass):
+                    raise TypeError(f"Invalid feature writer: {writer!r}")
+                result.append(writer)
+            else:
                 if seen_ellipsis:
                     raise ValueError("ellipsis not allowed more than once")
                 writers = loadFeatureWriters(self.ufo)
@@ -235,11 +240,6 @@ class FeatureCompiler(BaseFeatureCompiler):
                 else:
                     result.extend(self.defaultFeatureWriters)
                 seen_ellipsis = True
-            else:
-                klass = writer if isclass(writer) else type(writer)
-                if not isValidFeatureWriter(klass):
-                    raise TypeError(f"Invalid feature writer: {writer!r}")
-                result.append(writer)
         return result
 
     def initFeatureWriters(self, featureWriters=None):
