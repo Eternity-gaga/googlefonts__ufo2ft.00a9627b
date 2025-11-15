@@ -248,7 +248,7 @@ def compileGSUB(featureFile, glyphOrder):
     """
     font = ttLib.TTFont()
     font.setGlyphOrder(glyphOrder)
-    addOpenTypeFeatures(font, featureFile, tables={"GSUB"})
+    addOpenTypeFeatures(font, featureFile, tables={})
     return font.get("GSUB")
 
 
