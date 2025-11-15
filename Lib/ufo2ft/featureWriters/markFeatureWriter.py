@@ -298,11 +298,19 @@ class MarkFeatureWriter(BaseFeatureWriter):
     anchorSortKey = {"_bottom": -2, "_top": -1}
 
     def setContext(self, font, feaFile, compiler=None):
-        ctx = super().setContext(font, feaFile, compiler=compiler)
-        ctx.gdefClasses = self.getGDEFGlyphClasses()
-        ctx.anchorLists = self._getAnchorLists()
-        ctx.anchorPairs = self._getAnchorPairs()
-        ctx.feaScripts = set(ast.getScriptLanguageSystems(feaFile).keys())
+        """Initialize the writer's context with font data and feature file information."""
+        self.context.font = font
+        self.context.feaFile = feaFile
+        self.context.compiler = compiler
+    
+        self.context.anchorLists = self._getAnchorLists()
+        self.context.anchorPairs = self._getAnchorPairs()
+    
+        self.context.gdefClasses = getattr(feaFile, "gdefClasses", None)
+        self.context.feaScripts = getattr(feaFile, "scripts", None)
+    
+        self.context.markClasses = {}
+        self.context.todo = set(self.features)
 
     def shouldContinue(self):
         if not self.context.anchorPairs:
