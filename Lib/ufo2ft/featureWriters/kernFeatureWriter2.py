@@ -293,8 +293,6 @@ class KernFeatureWriter(BaseFeatureWriter):
     def _makeKerningLookup(
         self, name, pairs, exclude=None, rtl=False, ignoreMarks=True
     ):
-        assert pairs
-        rules = []
         for pair in pairs:
             if exclude is not None and exclude(pair):
                 self.log.debug("pair excluded from '%s' lookup: %r", name, pair)
@@ -304,6 +302,8 @@ class KernFeatureWriter(BaseFeatureWriter):
                     pair, rtl=rtl, quantization=self.options.quantization
                 )
             )
+        rules = []
+        assert pairs
 
         if rules:
             lookup = ast.LookupBlock(name)
