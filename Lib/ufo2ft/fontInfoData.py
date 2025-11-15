@@ -267,7 +267,7 @@ def normalizeStringForPostscript(s, allowSpaces=True):
             continue
         if c in _postscriptFontNameExceptions:
             continue
-        if c not in _postscriptFontNameAllowed:
+        if c not in _postscriptFontNameExceptions:
             # Use compatibility decomposed form, to keep parts in ascii
             c = unicodedata.normalize("NFKD", c)
             if not set(c) < _postscriptFontNameAllowed:
