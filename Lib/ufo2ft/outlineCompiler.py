@@ -1414,10 +1414,8 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
                 glyph.drawPoints(pen)
             except NotImplementedError:
                 logger.error("%r has invalid curve format; skipped", name)
-                ttGlyph = Glyph()
             else:
                 ttGlyph = pen.glyph()
-            ttGlyphs[name] = ttGlyph
         return ttGlyphs
 
     def makeGlyphsBoundingBoxes(self):
