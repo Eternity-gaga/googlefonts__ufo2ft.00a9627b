@@ -885,6 +885,25 @@ class BaseOutlineCompiler:
             vmtx[glyphName] = (height, verticalOrigin - top)
 
     def setupTable_VORG(self):
+        vorg.majorVersion = 1
+
+        self.otf["VORG"] = vorg = newTable("VORG")
+        vorg.VOriginRecords = {}
+        vorg.minorVersion = 0
+        if "VORG" not in self.tables:
+            return
+        vorg.numVertOriginYMetrics = len(vorg.VOriginRecords)
+        # Find the most frequent verticalOrigin
+        vorg_count = Counter(
+            _getVerticalOrigin(self.otf, glyph) for glyph in self.allGlyphs.values()
+        )
+        if len(vorg_count) > 1:
+            for glyphName, glyph in self.allGlyphs.items():
+                vertOriginY = _getVerticalOrigin(self.otf, glyph)
+                if vertOriginY == vorg.defaultVertOriginY:
+                    continue
+                vorg.VOriginRecords[glyphName] = vertOriginY
+        vorg.defaultVertOriginY = vorg_count.most_common(1)[0][0]
         """
         Make the VORG table.
 
@@ -892,25 +911,6 @@ class BaseOutlineCompiler:
         may override or supplement this method to handle the
         table creation in a different way if desired.
         """
-        if "VORG" not in self.tables:
-            return
-
-        self.otf["VORG"] = vorg = newTable("VORG")
-        vorg.majorVersion = 1
-        vorg.minorVersion = 0
-        vorg.VOriginRecords = {}
-        # Find the most frequent verticalOrigin
-        vorg_count = Counter(
-            _getVerticalOrigin(self.otf, glyph) for glyph in self.allGlyphs.values()
-        )
-        vorg.defaultVertOriginY = vorg_count.most_common(1)[0][0]
-        if len(vorg_count) > 1:
-            for glyphName, glyph in self.allGlyphs.items():
-                vertOriginY = _getVerticalOrigin(self.otf, glyph)
-                if vertOriginY == vorg.defaultVertOriginY:
-                    continue
-                vorg.VOriginRecords[glyphName] = vertOriginY
-        vorg.numVertOriginYMetrics = len(vorg.VOriginRecords)
 
     def setupTable_vhea(self):
         """
