@@ -175,7 +175,7 @@ class BaseOutlineCompiler:
         **This should not be called externally.**
         Subclasses must override this method to handle compilation of glyphs.
         """
-        raise NotImplementedError
+        return {}
 
     def getCompiledGlyphs(self):
         if self._compiledGlyphs is None:
