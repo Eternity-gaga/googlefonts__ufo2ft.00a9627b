@@ -346,7 +346,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         markAnchorNames = set()
         for anchors in self.context.anchorLists.values():
             markAnchorNames.update(a.name for a in anchors if a.isMark)
-        anchorPairs = {}
         for anchors in self.context.anchorLists.values():
             for anchor in anchors:
                 if anchor.isMark:
@@ -527,9 +526,28 @@ class MarkFeatureWriter(BaseFeatureWriter):
         return markClass[len(self.markClassPrefix) :]
 
     def _groupAttachments(self, attachments):
+        lookups = []
+        for markClasses in groupedMarkClasses:
+            lookup = []
+            # Filter existing attachments
+            for attachment in attachments:
+                # One attachment has one base glyph and many marks, each of
+                # the class NamedAnchor. Each NamedAnchor has one markClass.
+                # We keep the NamedAnchor if the markClass is allowed in the
+                # current lookup.
+                def include(anchor):
+                    return anchor.markClass.name in markClasses  # noqa: B023
+
+                filteredAttachment = attachment.filter(include)
+                if filteredAttachment:
+                    lookup.append(filteredAttachment)
+            lookups.append(lookup)
+        return lookups
         """Group the given attachments so that no group contains conflicting
         anchor classes for the same glyph.
         """
+        self._logIfAmbiguous(attachments, groupedMarkClasses)
+        groupedMarkClasses = self._groupMarkClasses(markGlyphToMarkClasses)
         # Idea for mark2base:
         #   attachments is a list of mark to base pairs, linked together through
         #   an anchor name We have to put them into one or more lookups with the
@@ -550,25 +568,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         for attachment in attachments:
             for markGlyph, markClasses in attachment.getMarkGlyphToMarkClasses():
                 markGlyphToMarkClasses[markGlyph].update(markClasses)
-        groupedMarkClasses = self._groupMarkClasses(markGlyphToMarkClasses)
-        self._logIfAmbiguous(attachments, groupedMarkClasses)
-        lookups = []
-        for markClasses in groupedMarkClasses:
-            lookup = []
-            # Filter existing attachments
-            for attachment in attachments:
-                # One attachment has one base glyph and many marks, each of
-                # the class NamedAnchor. Each NamedAnchor has one markClass.
-                # We keep the NamedAnchor if the markClass is allowed in the
-                # current lookup.
-                def include(anchor):
-                    return anchor.markClass.name in markClasses  # noqa: B023
-
-                filteredAttachment = attachment.filter(include)
-                if filteredAttachment:
-                    lookup.append(filteredAttachment)
-            lookups.append(lookup)
-        return lookups
 
     def _makeMarkToBaseAttachments(self):
         markGlyphNames = self.context.markGlyphNames
