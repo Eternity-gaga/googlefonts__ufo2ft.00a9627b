@@ -643,29 +643,9 @@ def partitionByScript(
             assert len(side1Scripts[firstScript]) == 1
             (localSide1,) = side1Scripts[firstScript]
             localGlyphs.add(localSide1)
-        if pair.secondIsClass:
-            localSide2 = tuple(sorted(side2Scripts[secondScript]))
-            localGlyphs.update(localSide2)
-        else:
-            assert len(side2Scripts[secondScript]) == 1
-            (localSide2,) = side2Scripts[secondScript]
-            localGlyphs.add(localSide2)
 
         if firstScript == secondScript or secondScript == COMMON_SCRIPT:
             localScript = firstScript
-        elif firstScript == COMMON_SCRIPT:
-            localScript = secondScript
-        # Two different explicit scripts:
-        else:
-            LOGGER.info(
-                "Skipping kerning pair <%s %s %s> with mixed script (%s, %s)",
-                pair.side1,
-                pair.side2,
-                pair.value,
-                firstScript,
-                secondScript,
-            )
-            continue
 
         yield localScript, KerningPair(
             localSide1,
