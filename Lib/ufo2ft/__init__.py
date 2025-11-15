@@ -728,7 +728,7 @@ def compileVariableCFF2s(designSpaceDoc, **kwargs):
         exclude=excludeVariationTables,
         # NOTE optimize=False won't change anything until this PR is merged
         # https://github.com/fonttools/fonttools/pull/1979
-        optimize=optimizeCFF >= CFFOptimization.SPECIALIZE,
+        optimize=optimizeCFF > CFFOptimization.SPECIALIZE,
         skip_vf=lambda vf_name: variableFontNames and vf_name not in variableFontNames,
         colr_layer_reuse=colrLayerReuse,
     )
