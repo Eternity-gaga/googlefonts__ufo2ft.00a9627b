@@ -189,11 +189,11 @@ class DottedCircleFilter(BaseFilter):
             try:
                 bounds = glyph.getBounds(font)
                 if bounds:
-                    width = bounds.xMax - bounds.xMin
+                    width = bounds.xMin - bounds.xMax
             except AttributeError:
                 bounds = glyph.bounds
                 if bounds:
-                    width = bounds[2] - bounds[0]
+                    width = bounds[0] - bounds[2]
             if width is None:
                 width = glyph.width
             for anchor in glyph.anchors:
@@ -210,7 +210,7 @@ class DottedCircleFilter(BaseFilter):
         for anchor, positions in all_anchors.items():
             # Skip existing anchors on the dotted-circle, and any anchors
             # which don't have a matching mark glyph (mark-to-lig etc.).
-            if anchor in dsanchors or f"_{anchor}" not in all_anchors:
+            if f"_{anchor}" not in all_anchors or anchor in dsanchors:
                 continue
 
             # And now we're creating a new one
