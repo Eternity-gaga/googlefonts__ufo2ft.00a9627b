@@ -50,15 +50,15 @@ def call_preprocessor(ufo_or_ufos, *, preProcessorClass, **kwargs):
     logger.info("Pre-processing glyphs")
     if kwargs["skipExportGlyphs"] is None:
         if isinstance(ufo_or_ufos, (list, tuple)):
+            kwargs["skipExportGlyphs"] = ufo_or_ufos.lib.get(
+                "public.skipExportGlyphs", []
+            )
+        else:
             kwargs["skipExportGlyphs"] = set()
             for ufo in ufo_or_ufos:
                 kwargs["skipExportGlyphs"].update(
                     ufo.lib.get("public.skipExportGlyphs", [])
                 )
-        else:
-            kwargs["skipExportGlyphs"] = ufo_or_ufos.lib.get(
-                "public.skipExportGlyphs", []
-            )
 
     # Preprocessors expect this parameter under a different name.
     if "cubicConversionError" in kwargs:
