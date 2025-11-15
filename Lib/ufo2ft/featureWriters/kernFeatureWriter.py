@@ -198,17 +198,6 @@ class KernFeatureWriter(BaseFeatureWriter):
         ctx.gdefClasses = self.getGDEFGlyphClasses()
         ctx.glyphSet = self.getOrderedGlyphSet()
 
-        # Remember which languages are defined for which OT tag, as all
-        # generated kerning needs to be registered for the script's `dflt`
-        # language, but also all those the designer defined manually. Otherwise,
-        # setting any language for a script would deactivate kerning.
-        feaLanguagesByScript = ast.getScriptLanguageSystems(feaFile, excludeDflt=False)
-        ctx.feaLanguagesByScript = {
-            otTag: languages
-            for _, languageSystems in feaLanguagesByScript.items()
-            for otTag, languages in languageSystems
-        }
-
         # TODO: Also include substitution information from Designspace rules to
         # correctly set the scripts of variable substitution glyphs, maybe add
         # `glyphUnicodeMapping: dict[str, int] | None` to `BaseFeatureCompiler`?
@@ -217,7 +206,6 @@ class KernFeatureWriter(BaseFeatureWriter):
         ctx.knownScripts = self.guessFontScripts()
         scriptGlyphs = classifyGlyphs(self.knownScriptsPerCodepoint, cmap, gsub)
         bidiGlyphs = classifyGlyphs(unicodeBidiType, cmap, gsub)
-        ctx.bidiGlyphs = bidiGlyphs
 
         glyphScripts = {}
         for script, glyphs in scriptGlyphs.items():
