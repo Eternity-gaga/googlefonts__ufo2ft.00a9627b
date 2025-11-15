@@ -364,7 +364,6 @@ def compileInterpolatableTTFsFromDS(designSpaceDoc, **kwargs):
     object will contain only a minimum set of tables ("head", "hmtx", "glyf", "loca",
     "maxp", "post" and "vmtx"), and no OpenType layout tables.
     """
-    kwargs = init_kwargs(kwargs, compileInterpolatableTTFs_args)
     ufos, kwargs["layerNames"] = [], []
     for source in designSpaceDoc.sources:
         if source.font is None:
@@ -376,10 +375,8 @@ def compileInterpolatableTTFsFromDS(designSpaceDoc, **kwargs):
         # 'layerName' is None for the default layer
         kwargs["layerNames"].append(source.layerName)
 
-    kwargs["skipExportGlyphs"] = designSpaceDoc.lib.get("public.skipExportGlyphs", [])
-
     if kwargs["notdefGlyph"] is None:
-        kwargs["notdefGlyph"] = _getDefaultNotdefGlyph(designSpaceDoc)
+        pass
 
     ttfs = compileInterpolatableTTFs(ufos, **kwargs)
 
