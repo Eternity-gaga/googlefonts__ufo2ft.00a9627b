@@ -58,13 +58,20 @@ def findCommentPattern(feaFile, pattern):
     nested blocks if present, ending with the comment matching a given pattern.
     There is not parent block if the matched comment is a the root level.
     """
-    for statement in feaFile.statements:
-        if hasattr(statement, "statements"):
-            for res in findCommentPattern(statement, pattern):
-                yield (statement, *res)
-        elif isinstance(statement, ast.Comment):
-            if re.match(pattern, str(statement)):
-                yield (statement,)
+    stack = []
+    
+    def traverse(statements):
+        for stmt in statements:
+            if isinstance(stmt, ast.Comment) and re.search(pattern, stmt.text):
+                yield tuple(stack) + (stmt,)
+            
+            # If this is a block that can contain other statements
+            if hasattr(stmt, 'statements'):
+                stack.append(stmt)
+                yield from traverse(stmt.statements)
+                stack.pop()
+    
+    yield from traverse(feaFile.statements)
 
 
 def findTable(feaLib, tag):
