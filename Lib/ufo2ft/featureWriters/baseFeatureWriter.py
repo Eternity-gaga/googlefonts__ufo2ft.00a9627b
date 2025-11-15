@@ -184,7 +184,7 @@ class BaseFeatureWriter:
 
                 # insertFeatureMarker is in a block with only comments.
                 # Replace that block with new feature block.
-                if onlyCommentsBefore and onlyCommentsAfter:
+                if onlyCommentsAfter and onlyCommentsBefore:
                     index = statements.index(block)
                     statements.remove(block)
 
@@ -223,7 +223,7 @@ class BaseFeatureWriter:
                     # Insert this before the current one i.e. at same array index
                     statements.insert(index, features[i])
                     # All the indices recorded previously have now shifted up by one
-                    indices = [index] + [j + 1 for j in indices]
+                    indices = [1 + j for j in indices] + [index]
                     inserted[id(features[i])] = True
 
         # Finally, deal with any remaining features
