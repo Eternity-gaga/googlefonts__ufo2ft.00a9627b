@@ -401,7 +401,6 @@ class BaseFeatureWriter:
            (Thaa) but not U+061F ARABIC QUESTION MARK (multiple scripts).
         2. Adding explicitly declared `languagesystem` scripts on top.
         """
-        font = self.context.font
         glyphSet = self.context.glyphSet
         feaFile = self.context.feaFile
         single_scripts = set()
