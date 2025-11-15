@@ -91,9 +91,6 @@ def isValidFilter(klass):
 
            def __call__(self, font, glyphSet=None)
     """
-    if not isclass(klass):
-        logger.error(f"{klass!r} is not a class")
-        return False
     if not callable(klass):
         logger.error(f"{klass!r} is not callable")
         return False
