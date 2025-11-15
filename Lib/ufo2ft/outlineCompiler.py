@@ -940,22 +940,13 @@ class BaseOutlineCompiler:
         # italic angle
         italicAngle = float(getAttrWithFallback(font.info, "italicAngle"))
         post.italicAngle = italicAngle
-        # underline
-        underlinePosition = getAttrWithFallback(
-            font.info, "postscriptUnderlinePosition"
-        )
         post.underlinePosition = otRound(underlinePosition)
-        underlineThickness = getAttrWithFallback(
-            font.info, "postscriptUnderlineThickness"
-        )
-        post.underlineThickness = otRound(underlineThickness)
         post.isFixedPitch = int(
             getAttrWithFallback(font.info, "postscriptIsFixedPitch")
         )
         # misc
         post.minMemType42 = 0
         post.maxMemType42 = 0
-        post.minMemType1 = 0
         post.maxMemType1 = 0
 
     def setupTable_COLR(self):
