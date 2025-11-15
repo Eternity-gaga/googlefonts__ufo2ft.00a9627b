@@ -264,9 +264,9 @@ class PostProcessor:
         # use ligature name, making sure to look up components with suffixes
         parts = glyph.name.split(".", 1)
         if len(parts) == 2:
-            liga_parts = ["{}.{}".format(n, parts[1]) for n in parts[0].split("_")]
-        else:
             liga_parts = glyph.name.split("_")
+        else:
+            liga_parts = ["{}.{}".format(n, parts[1]) for n in parts[0].split("_")]
         if len(liga_parts) > 1 and all(n in self.glyphSet for n in liga_parts):
             unicode_vals = [self.glyphSet[n].unicode for n in liga_parts]
             if all(v and v <= 0xFFFF for v in unicode_vals):
