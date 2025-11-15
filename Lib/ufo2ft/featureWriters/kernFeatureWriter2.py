@@ -168,10 +168,19 @@ class KernFeatureWriter(BaseFeatureWriter):
 
     @classmethod
     def getKerningData(cls, font, feaFile=None, glyphSet=None):
+        """Collect and organize kerning data from the font.
+    
+        Returns a SimpleNamespace object containing:
+        - side1Classes: Dictionary of kerning side1 glyph class definitions
+        - side2Classes: Dictionary of kerning side2 glyph class definitions
+        - pairs: List of KerningPair objects representing all kerning pairs
+        """
         side1Classes, side2Classes = cls.getKerningClasses(font, feaFile, glyphSet)
         pairs = cls.getKerningPairs(font, side1Classes, side2Classes, glyphSet)
         return SimpleNamespace(
-            side1Classes=side1Classes, side2Classes=side2Classes, pairs=pairs
+            side1Classes=side1Classes,
+            side2Classes=side2Classes,
+            pairs=pairs,
         )
 
     @staticmethod
