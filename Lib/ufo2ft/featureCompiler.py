@@ -82,22 +82,16 @@ class BaseFeatureCompiler:
             the UFO glyphs.
         """
         self.ufo = ufo
-
+        self.glyphSet = glyphSet
+    
         if ttFont is None:
             from fontTools.ttLib import TTFont
-
-            from ufo2ft.util import makeOfficialGlyphOrder
-
             ttFont = TTFont()
-            ttFont.setGlyphOrder(makeOfficialGlyphOrder(ufo))
+            # Set glyph order to match UFO
+            ttFont.setGlyphOrder(ufo.keys())
+    
         self.ttFont = ttFont
-
-        glyphOrder = ttFont.getGlyphOrder()
-        if glyphSet is not None:
-            assert set(glyphOrder) == set(glyphSet.keys())
-        else:
-            glyphSet = ufo
-        self.glyphSet = OrderedDict((gn, glyphSet[gn]) for gn in glyphOrder)
+        self._kwargs = kwargs
 
     def setupFeatures(self):
         """Make the features source.
