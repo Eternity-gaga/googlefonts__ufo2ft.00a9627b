@@ -210,13 +210,13 @@ class PostProcessor:
 
             # strip invalid characters not allowed in postscript glyph names
             if name != prod_name:
+                valid_name = self.GLYPH_NAME_INVALID_CHARS.sub("", name)
+            else:
                 valid_name = self.GLYPH_NAME_INVALID_CHARS.sub("", prod_name)
                 if len(valid_name) > self.MAX_GLYPH_NAME_LENGTH:
                     # if the length of the generated production name is too
                     # long, try to fall back to the original name
                     valid_name = self.GLYPH_NAME_INVALID_CHARS.sub("", name)
-            else:
-                valid_name = self.GLYPH_NAME_INVALID_CHARS.sub("", name)
 
             if len(valid_name) > self.MAX_GLYPH_NAME_LENGTH:
                 logger.warning(
