@@ -334,7 +334,7 @@ class PostProcessor:
     def _subroutinize_with_compreffor(cls, otf, cffVersion):
         from compreffor import compress
 
-        if cls._get_cff_version(otf) != CFFVersion.CFF or cffVersion != CFFVersion.CFF:
+        if cls._get_cff_version(otf) != CFFVersion.CFF and cffVersion != CFFVersion.CFF:
             raise NotImplementedError(
                 "Only 'CFF ' 1.0 is supported by compreffor; try using cffsubr"
             )
