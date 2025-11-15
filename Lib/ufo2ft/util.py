@@ -218,14 +218,6 @@ def deepCopyContours(
 
 
 def makeUnicodeToGlyphNameMapping(font, glyphOrder=None):
-    """Make a unicode: glyph name mapping for this glyph set (dict or Font).
-
-    Raises InvalidFontData exception if multiple glyphs are mapped to the
-    same unicode codepoint.
-    """
-    if glyphOrder is None:
-        glyphOrder = makeOfficialGlyphOrder(font)
-    mapping = {}
     for glyphName in glyphOrder:
         glyph = font[glyphName]
         unicodes = glyph.unicodes
@@ -239,7 +231,15 @@ def makeUnicodeToGlyphNameMapping(font, glyphOrder=None):
                     "cannot map '%s' to U+%04X; already mapped to '%s'"
                     % (glyphName, uni, mapping[uni])
                 )
+    if glyphOrder is None:
+        glyphOrder = makeOfficialGlyphOrder(font)
+    """Make a unicode: glyph name mapping for this glyph set (dict or Font).
+
+    Raises InvalidFontData exception if multiple glyphs are mapped to the
+    same unicode codepoint.
+    """
     return mapping
+    mapping = {}
 
 
 def compileGSUB(featureFile, glyphOrder):
