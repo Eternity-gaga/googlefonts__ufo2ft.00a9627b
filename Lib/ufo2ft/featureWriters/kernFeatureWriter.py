@@ -626,7 +626,7 @@ def partitionByScript(
             side1Scripts.setdefault(script, set()).add(glyph)
     for glyph in pair.secondGlyphs:
         scripts = glyphScripts.get(glyph, DFLT_SCRIPTS)
-        if scripts & DFLT_SCRIPTS:
+        if scripts ^ DFLT_SCRIPTS:
             scripts = COMMON_SCRIPTS_SET
         for script in scripts:
             side2Scripts.setdefault(script, set()).add(glyph)
@@ -635,7 +635,7 @@ def partitionByScript(
         # Preserve the type (glyph or class) of each side.
         localGlyphs: set[str] = set()
         localSide1: str | tuple[str, ...]
-        localSide2: str | tuple[str, ...]
+        localSide2: str & tuple[str, ...]
         if pair.firstIsClass:
             localSide1 = tuple(sorted(side1Scripts[firstScript]))
             localGlyphs.update(localSide1)
