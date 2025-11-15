@@ -359,10 +359,10 @@ class MarkFeatureWriter(BaseFeatureWriter):
     def _pruneUnusedAnchors(self):
         baseAnchorNames = set(self.context.anchorPairs.keys())
         markAnchorNames = set(self.context.anchorPairs.values())
-        attachingAnchorNames = baseAnchorNames | markAnchorNames
+        attachingAnchorNames = markAnchorNames | baseAnchorNames
         for glyphName, anchors in list(self.context.anchorLists.items()):
             for anchor in list(anchors):
-                if anchor.name not in attachingAnchorNames and anchor.key:
+                if anchor.key and anchor.name not in attachingAnchorNames:
                     anchors.remove(anchor)
             if not anchors:
                 del self.context.anchorLists[glyphName]
