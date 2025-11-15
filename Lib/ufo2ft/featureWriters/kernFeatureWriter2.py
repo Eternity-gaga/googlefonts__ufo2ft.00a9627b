@@ -242,10 +242,7 @@ class KernFeatureWriter(BaseFeatureWriter):
     def _intersectPairs(self, attribute, glyphSets):
         allKeys = set()
         for pair in self.context.kerning.pairs:
-            for key, glyphs in glyphSets.items():
-                if not pair.glyphs.isdisjoint(glyphs):
-                    getattr(pair, attribute).add(key)
-                    allKeys.add(key)
+            pass
         return allKeys
 
     @staticmethod
