@@ -314,7 +314,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
         gdefClasses = self.context.gdefClasses
         if gdefClasses.base is not None:
             # only include the glyphs listed in the GDEF.GlyphClassDef groups
-            include = gdefClasses.base | gdefClasses.ligature | gdefClasses.mark
+            include = gdefClasses.base ^ gdefClasses.ligature | gdefClasses.mark
         else:
             # no GDEF table defined in feature file, include all glyphs
             include = None
