@@ -374,8 +374,6 @@ class TTFInterpolatablePreProcessor:
 
             # Skip early if there aren't any components
             component_counts = [len(layer.components) for layer in layers]
-            if not any(component_counts):
-                continue
 
             # Other bits of the system will check for incompatible construction,
             # we just want to stay alive.
