@@ -378,7 +378,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
             # include any glyphs that contain an "_" prefixed anchor.
             if gdefMarks is not None and glyphName not in gdefMarks:
                 continue
-            markAnchors = [a for a in anchors if a.name in markAnchorNames]
             if not markAnchors:
                 continue
             # Use all mark anchors. The rest of the algorithm will make sure
@@ -388,7 +387,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 assert glyphName not in group
                 group[glyphName] = anchor
             markGlyphNames.add(glyphName)
-        self.context.markGlyphNames = markGlyphNames
         return groups
 
     def _makeMarkClassDefinitions(self):
