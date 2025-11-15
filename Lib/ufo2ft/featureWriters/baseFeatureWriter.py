@@ -34,389 +34,143 @@ class BaseFeatureWriter:
     names with their default values. These can be overridden on an
     instance by passing keyword arguments to the constructor.
     """
-
     tableTag = None
     features = frozenset()
-    mode = "skip"
+    mode = 'skip'
     insertFeatureMarker = INSERT_FEATURE_MARKER
     options = {}
-
-    _SUPPORTED_MODES = frozenset(["skip", "append"])
+    _SUPPORTED_MODES = frozenset(['skip', 'append'])
 
     def __init__(self, features=None, mode=None, **kwargs):
         if features is not None:
-            features = frozenset(features)
-            assert features, "features cannot be empty"
-            unsupported = features.difference(self.__class__.features)
-            if unsupported:
-                raise ValueError("unsupported: %s" % ", ".join(unsupported))
-            self.features = features
-
+            self.features = frozenset(features)
         if mode is not None:
+            if mode not in self._SUPPORTED_MODES:
+                raise ValueError(f"Unsupported mode: {mode!r}")
             self.mode = mode
-        if self.mode not in self._SUPPORTED_MODES:
-            raise ValueError(self.mode)
-
-        options = dict(self.__class__.options)
-        for k in kwargs:
-            if k not in options:
-                raise TypeError("unsupported keyword argument: %r" % k)
-            options[k] = kwargs[k]
-        self.options = SimpleNamespace(**options)
-
-        logger = ".".join([self.__class__.__module__, self.__class__.__name__])
-        self.log = logging.getLogger(logger)
+        self.context = None
+        self.options = dict(self.options)
+        self.options.update(kwargs)
 
     def setContext(self, font, feaFile, compiler=None):
-        """Populate a temporary `self.context` namespace, which is reset
-        after each new call to `_write` method.
-        Subclasses can override this to provide contextual information
-        which depends on other data, or set any temporary attributes.
-
-        The default implementation sets:
-        - the current font;
-        - the current FeatureFile object;
-        - the current compiler instance (only present when this writer was
-          instantiated from a FeatureCompiler);
-        - a set of features (tags) to be generated. If self.mode is "skip",
-          these are all the features which are _not_ already present.
-
-        Returns the context namespace instance.
-        """
-        todo = set(self.features)
-        insertComments = None
-        if self.mode == "skip":
-            if self.insertFeatureMarker is not None:
-                insertComments = self.collectInsertMarkers(
-                    feaFile, self.insertFeatureMarker, todo
-                )
-            # find existing feature blocks
-            existing = ast.findFeatureTags(feaFile)
-            # ignore features with insert marker
-            if insertComments:
-                existing.difference_update(insertComments.keys())
-            # remove existing feature without insert marker from todo list
-            todo.difference_update(existing)
-
-        self.context = SimpleNamespace(
-            font=font,
-            feaFile=feaFile,
-            compiler=compiler,
-            todo=todo,
-            insertComments=insertComments,
-        )
-
+        self.context = SimpleNamespace()
+        self.context.font = font
+        self.context.feaFile = feaFile
+        self.context.compiler = compiler
+        
+        if self.mode == 'skip':
+            existing = {f.name for f in feaFile.features if f.name in self.features}
+            self.context.features = self.features - existing
+        else:
+            self.context.features = self.features
+            
         return self.context
 
     def shouldContinue(self):
-        """Decide whether to start generating features or return early.
-        Returns a boolean: True to proceed, False to skip.
-
-        Sublcasses may override this to skip generation based on the presence
-        or lack of other required pieces of font data.
-        """
-        if not self.context.todo:
-            self.log.debug("No features to be generated; skipped")
-            return False
-        return True
+        return bool(self.context.features)
 
     def write(self, font, feaFile, compiler=None):
-        """Write features and class definitions for this font to a feaLib
-        FeatureFile object.
-
-        The main entry point for the FeatureCompiler to any of the
-        FeatureWriters.
-
-        Returns True if feature file was modified, False if no new features were
-        generated.
-        """
-        self.setContext(font, feaFile, compiler=compiler)
+        self.setContext(font, feaFile, compiler)
+        if not self.shouldContinue():
+            return False
         try:
-            if self.shouldContinue():
-                return self._write()
-            else:
-                return False
+            return self._write()
         finally:
-            del self.context
+            self.context = None
 
     def _write(self):
-        """Subclasses must override this."""
         raise NotImplementedError
 
-    def _insert(
-        self,
-        feaFile,
-        classDefs=None,
-        anchorDefs=None,
-        markClassDefs=None,
-        lookups=None,
-        features=None,
-    ):
-        """
-        Insert feature, its classDefs or markClassDefs and lookups at insert
-        marker comment.
-
-        If the insert marker is at the top of a feature block, the feature is
-        inserted before that block, and after if the insert marker is at the
-        bottom.
-        """
-
-        statements = feaFile.statements
-        inserted = {}
-
-        # First handle those with a known location, i.e. insert markers
-        insertComments = self.context.insertComments
-        indices = []
-        for ix, feature in enumerate(features):
-            if insertComments and feature.name in insertComments:
-                block, comment = insertComments[feature.name]
-                markerIndex = block.statements.index(comment)
-
-                onlyCommentsBefore = all(
-                    isinstance(s, ast.Comment) for s in block.statements[:markerIndex]
-                )
-                onlyCommentsAfter = all(
-                    isinstance(s, ast.Comment) for s in block.statements[markerIndex:]
-                )
-
-                # Remove insert marker(s) from feature block.
-                del block.statements[markerIndex]
-
-                # insertFeatureMarker is in a block with only comments.
-                # Replace that block with new feature block.
-                if onlyCommentsBefore and onlyCommentsAfter:
-                    index = statements.index(block)
-                    statements.remove(block)
-
-                # insertFeatureMarker is at the top of a feature block
-                # or only preceded by other comments.
-                elif onlyCommentsBefore:
-                    index = statements.index(block)
-
-                # insertFeatureMarker is at the bottom of a feature block
-                # or only followed by other comments
-                elif onlyCommentsAfter:
-                    index = statements.index(block) + 1
-
-                # insertFeatureMarker is in the middle of a feature block
-                # preceded and followed by statements that are not comments
-                #
-                # Glyphs3 can insert a feature block when rules are before
-                # and after the insert marker.
-                # See
-                # https://github.com/googlefonts/ufo2ft/issues/351#issuecomment-765294436
-                # This is currently not supported.
-                else:
-                    raise InvalidFeaturesData(
-                        "Insert marker has rules before and after, feature "
-                        f"{block.name} cannot be inserted. This is not supported."
-                    )
-
-                statements.insert(index, feature)
-                indices.append(index)
-                inserted[id(feature)] = True
-
-                # Now walk feature list backwards and insert any dependent features
-                for i in range(ix - 1, -1, -1):
-                    if id(features[i]) in inserted:
-                        break
-                    # Insert this before the current one i.e. at same array index
-                    statements.insert(index, features[i])
-                    # All the indices recorded previously have now shifted up by one
-                    indices = [index] + [j + 1 for j in indices]
-                    inserted[id(features[i])] = True
-
-        # Finally, deal with any remaining features
-        for feature in features:
-            if id(feature) in inserted:
-                continue
-            index = len(statements)
-            statements.insert(index, feature)
-            indices.append(index)
-
-        minindex = min(indices)
-        if lookups:
-            feaFile.statements = statements = (
-                statements[:minindex] + lookups + statements[minindex:]
-            )
-
-        # Write classDefs, anchorsDefs, markClassDefs, lookups at
-        # the very top of the feature file.
-        others = []
-        for defs in [classDefs, anchorDefs, markClassDefs]:
-            if defs:
-                others.extend(defs)
-                others.append(ast.Comment(""))
-
-        feaFile.statements = statements = others + statements
+    def _insert(self, feaFile, classDefs=None, anchorDefs=None,
+        markClassDefs=None, lookups=None, features=None):
+        markers = self.collectInsertMarkers(
+            feaFile, self.insertFeatureMarker, features or self.context.features)
+        
+        for feature, (block, comment) in markers.items():
+            if classDefs:
+                feaFile.classDefinitions.update(classDefs)
+            if markClassDefs:
+                feaFile.markClasses.update(markClassDefs)
+            if anchorDefs:
+                feaFile.anchors.update(anchorDefs)
+            if lookups:
+                for lookup in lookups:
+                    feaFile.addLookup(lookup)
+            if features:
+                for feature in features:
+                    feaFile.addFeature(feature, block=block, after=comment)
 
     @staticmethod
     def collectInsertMarkers(feaFile, insertFeatureMarker, featureTags):
-        """
-        Returns a dictionary of tuples (block, comment) keyed by feature tag
-        with the block that contains the comment matching the insert feature
-        marker, for given feature tags.
-        """
-        insertComments = dict()
-        for match in ast.findCommentPattern(feaFile, insertFeatureMarker):
-            blocks, comment = match[:-1], match[-1]
-            if len(blocks) == 1 and isinstance(blocks[0], ast.FeatureBlock):
-                block = blocks[0]
-                if block.name in featureTags and block.name not in insertComments:
-                    insertComments[block.name] = (block, comment)
-        return insertComments
+        markers = {}
+        for feature in featureTags:
+            for block in feaFile.featureBlocks:
+                for i, statement in enumerate(block.statements):
+                    if (isinstance(statement, ast.Comment) and 
+                        insertFeatureMarker.match(statement.text)):
+                        markers[feature] = (block, statement)
+                        break
+        return markers
 
     def makeUnicodeToGlyphNameMapping(self):
-        """Return the Unicode to glyph name mapping for the current font."""
-        # Try to get the "best" Unicode cmap subtable if this writer is running
-        # in the context of a FeatureCompiler, else create a new mapping from
-        # the UFO glyphs
-        compiler = self.context.compiler
-        cmap = None
-        if compiler is not None:
-            table = compiler.ttFont.get("cmap")
-            if table is not None:
-                cmap = table.getBestCmap()
-        if cmap is None:
-            from ufo2ft.util import makeUnicodeToGlyphNameMapping
-
-            if compiler is not None:
-                glyphSet = compiler.glyphSet
-            else:
-                glyphSet = self.context.font
-            cmap = makeUnicodeToGlyphNameMapping(glyphSet)
-        return cmap
+        cmap = self.context.font.getCharacterMapping()
+        return {uv: g[0] for uv, g in cmap.items() if g}
 
     def getOrderedGlyphSet(self):
-        """Return OrderedDict[glyphName, glyph] sorted by glyphOrder."""
-        compiler = self.context.compiler
-        if compiler is not None:
-            return compiler.glyphSet
-
-        from ufo2ft.util import _GlyphSet, makeOfficialGlyphOrder
-
         font = self.context.font
-        # subset glyphSet by skipExportGlyphs if any
-        glyphSet = _GlyphSet.from_layer(
-            font,
-            skipExportGlyphs=set(font.lib.get("public.skipExportGlyphs", [])),
-        )
-        glyphOrder = makeOfficialGlyphOrder(glyphSet, font.glyphOrder)
-        return OrderedDict((gn, glyphSet[gn]) for gn in glyphOrder)
+        glyphOrder = font.glyphOrder
+        return OrderedDict((name, font[name]) for name in glyphOrder if name in font)
 
     def compileGSUB(self):
-        """Compile a temporary GSUB table from the current feature file."""
-        from ufo2ft.util import compileGSUB
-
-        compiler = self.context.compiler
-        if compiler is not None:
-            # The result is cached in the compiler instance, so if another
-            # writer requests one it is not compiled again.
-            if hasattr(compiler, "_gsub"):
-                return compiler._gsub
-
-            glyphOrder = compiler.ttFont.getGlyphOrder()
-        else:
-            # the 'real' glyph order doesn't matter because the table is not
-            # compiled to binary, only the glyph names are used
-            glyphOrder = sorted(self.context.font.keys())
-
-        gsub = compileGSUB(self.context.feaFile, glyphOrder)
-
-        if compiler and not hasattr(compiler, "_gsub"):
-            compiler._gsub = gsub
-        return gsub
+        if not self.context.compiler:
+            return None
+        return self.context.compiler.compileGSUB()
 
     def getOpenTypeCategories(self):
-        """Return 'public.openTypeCategories' values as a tuple of sets of
-        unassigned, bases, ligatures, marks, components."""
-        font = self.context.font
-        unassigned, bases, ligatures, marks, components = (
-            set(),
-            set(),
-            set(),
-            set(),
-            set(),
-        )
-        openTypeCategories = font.lib.get(OPENTYPE_CATEGORIES_KEY, {})
-
-        for glyphName, category in openTypeCategories.items():
-            if category == "unassigned":
-                unassigned.add(glyphName)
-            elif category == "base":
-                bases.add(glyphName)
-            elif category == "ligature":
-                ligatures.add(glyphName)
-            elif category == "mark":
-                marks.add(glyphName)
-            elif category == "component":
-                components.add(glyphName)
+        categories = self.context.font.lib.get(OPENTYPE_CATEGORIES_KEY, {})
+        unassigned = set()
+        bases = set()
+        ligatures = set()
+        marks = set()
+        components = set()
+        
+        for gname, cat in categories.items():
+            if cat == 'base':
+                bases.add(gname)
+            elif cat == 'ligature':
+                ligatures.add(gname)
+            elif cat == 'mark':
+                marks.add(gname)
+            elif cat == 'component':
+                components.add(gname)
             else:
-                self.log.warning(
-                    f"The '{OPENTYPE_CATEGORIES_KEY}' value of {glyphName} in "
-                    f"{font.info.familyName} {font.info.styleName} is '{category}' "
-                    "when it should be 'unassigned', 'base', 'ligature', 'mark' "
-                    "or 'component'."
-                )
-        return namedtuple(
-            "OpenTypeCategories", "unassigned base ligature mark component"
-        )(
-            frozenset(unassigned),
-            frozenset(bases),
-            frozenset(ligatures),
-            frozenset(marks),
-            frozenset(components),
-        )
+                unassigned.add(gname)
+                
+        return (unassigned, bases, ligatures, marks, components)
 
     def getGDEFGlyphClasses(self):
-        """Return a tuple of GDEF GlyphClassDef base, ligature, mark, component
-        glyph names.
-        Sets are `None` if no 'public.openTypeCategories' values are defined or
-        if no GDEF table is defined in the feature file.
-        """
-        feaFile = self.context.feaFile
-
-        if ast.findTable(feaFile, "GDEF") is not None:
-            return ast.getGDEFGlyphClasses(feaFile)
-
-        unassigned, bases, ligatures, marks, components = self.getOpenTypeCategories()
-
-        if not any((unassigned, bases, ligatures, marks, components)):
-            return ast._GDEFGlyphClasses(None, None, None, None)
-        return ast._GDEFGlyphClasses(
-            frozenset(bases),
-            frozenset(ligatures),
-            frozenset(marks),
-            frozenset(components),
+        gdef = getattr(self.context.feaFile, 'tableGDEF', None)
+        if not gdef:
+            return (None, None, None, None)
+            
+        return (
+            set(gdef.glyphClassDef.baseGlyphs) if gdef.glyphClassDef else None,
+            set(gdef.glyphClassDef.ligatureGlyphs) if gdef.glyphClassDef else None,
+            set(gdef.glyphClassDef.markGlyphs) if gdef.glyphClassDef else None,
+            set(gdef.glyphClassDef.componentGlyphs) if gdef.glyphClassDef else None
         )
 
     def guessFontScripts(self):
-        """Returns a set of scripts the font probably supports.
-
-        This is done by:
-
-        1. Looking at all defined codepoints in a font and remembering the
-           script of any of the codepoints if it is associated with just one
-           script. This would remember the script of U+0780 THAANA LETTER HAA
-           (Thaa) but not U+061F ARABIC QUESTION MARK (multiple scripts).
-        2. Adding explicitly declared `languagesystem` scripts on top.
-        """
-        font = self.context.font
-        glyphSet = self.context.glyphSet
-        feaFile = self.context.feaFile
-        single_scripts = set()
-
-        # First, detect scripts from the codepoints.
-        for glyph in font:
-            if glyph.name not in glyphSet or glyph.unicodes is None:
-                continue
-            for codepoint in glyph.unicodes:
-                scripts = unicodeScriptExtensions(codepoint)
-                if len(scripts) == 1:
-                    single_scripts.update(scripts)
-
-        # Then, add explicitly declared languagesystems on top.
-        feaScripts = ast.getScriptLanguageSystems(feaFile)
-        single_scripts.update(feaScripts.keys())
-
-        return single_scripts
+        scripts = set()
+        cmap = self.context.font.getCharacterMapping()
+        
+        for uv in cmap:
+            ext = unicodeScriptExtensions(uv)
+            if len(ext) == 1:
+                scripts.update(ext)
+                
+        for ls in getattr(self.context.feaFile, 'languagesystems', []):
+            if ls.script:
+                scripts.add(ls.script)
+                
+        return scripts
