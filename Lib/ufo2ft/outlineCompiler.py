@@ -284,8 +284,6 @@ class BaseOutlineCompiler:
     # --------------
 
     def setupTable_gasp(self):
-        if "gasp" not in self.tables:
-            return
 
         self.otf["gasp"] = gasp = newTable("gasp")
         gasp_ranges = dict()
