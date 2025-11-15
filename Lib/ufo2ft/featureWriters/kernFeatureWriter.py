@@ -479,40 +479,6 @@ class KernFeatureWriter(BaseFeatureWriter):
         assert not side2Classes.keys() & newSide2Classes.keys()
         side2Classes.update(newSide2Classes)
 
-        for script, pairs in kerningPerScript.items():
-            scriptLookups = lookups.setdefault(script, {})
-
-            key = f"kern_{script}{suffix}"
-            lookup = scriptLookups.get(key)
-            if not lookup:
-                # For neatness:
-                lookup = self._makeKerningLookup(
-                    key.replace(COMMON_SCRIPT, COMMON_CLASS_NAME),
-                    ignoreMarks=ignoreMarks,
-                )
-                scriptLookups[key] = lookup
-            for pair in pairs:
-                bidiTypes = {
-                    direction
-                    for direction, glyphs in bidiGlyphs.items()
-                    if not set(pair.glyphs).isdisjoint(glyphs)
-                }
-                if bidiTypes.issuperset(AMBIGUOUS_BIDIS):
-                    LOGGER.info(
-                        "Skipping kerning pair <%s %s %s> with ambiguous direction",
-                        pair.side1,
-                        pair.side2,
-                        pair.value,
-                    )
-                    continue
-                scriptIsRtl = script_horizontal_direction(script, "LTR") == "RTL"
-                # Numbers are always shaped LTR even in RTL scripts:
-                pairIsRtl = scriptIsRtl and "L" not in bidiTypes
-                rule = self._makePairPosRule(
-                    pair, side1Classes, side2Classes, pairIsRtl
-                )
-                lookup.statements.append(rule)
-
         # Clean out empty lookups.
         for script, scriptLookups in list(lookups.items()):
             for lookup_name, lookup in list(scriptLookups.items()):
