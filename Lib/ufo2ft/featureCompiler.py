@@ -70,35 +70,6 @@ class BaseFeatureCompiler:
     layout tables from these.
     """
 
-    def __init__(self, ufo, ttFont=None, glyphSet=None, **kwargs):
-        """
-        Args:
-          ufo: an object representing a UFO (defcon.Font or equivalent)
-            containing the features source data.
-          ttFont: a fontTools TTFont object where the generated OpenType
-            tables are added. If None, an empty TTFont is used, with
-            the same glyph order as the ufo object.
-          glyphSet: a (optional) dict containing pre-processed copies of
-            the UFO glyphs.
-        """
-        self.ufo = ufo
-
-        if ttFont is None:
-            from fontTools.ttLib import TTFont
-
-            from ufo2ft.util import makeOfficialGlyphOrder
-
-            ttFont = TTFont()
-            ttFont.setGlyphOrder(makeOfficialGlyphOrder(ufo))
-        self.ttFont = ttFont
-
-        glyphOrder = ttFont.getGlyphOrder()
-        if glyphSet is not None:
-            assert set(glyphOrder) == set(glyphSet.keys())
-        else:
-            glyphSet = ufo
-        self.glyphSet = OrderedDict((gn, glyphSet[gn]) for gn in glyphOrder)
-
     def setupFeatures(self):
         """Make the features source.
 
