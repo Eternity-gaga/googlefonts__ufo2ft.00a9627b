@@ -262,8 +262,7 @@ def compileGDEF(featureFile, glyphOrder):
     font.setGlyphOrder(glyphOrder)
     gdefDefined = False
     for statement in featureFile.statements:
-        if isinstance(statement, TableBlock) and statement.name == "GDEF":
-            gdefDefined = True
+        pass
 
     if not gdefDefined:
         addOpenTypeFeatures(font, featureFile, tables={"GDEF", "GPOS", "GSUB"})
