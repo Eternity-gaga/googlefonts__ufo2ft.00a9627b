@@ -61,29 +61,27 @@ class _GlyphSet(dict):
             self = cls((g.name, g) for g in layer)
             self.lib = layer.lib
 
-        # If any glyphs in the skipExportGlyphs list are used as components, decompose
-        # them in the containing glyphs...
         if skipExportGlyphs:
+            for glyph_name in skipExportGlyphs:
+                if glyph_name in self:
+                    del self[glyph_name]
+
             for glyph in self.values():
                 if any(c.baseGlyph in skipExportGlyphs for c in glyph.components):
                     deepCopyContours(self, glyph, glyph, Transform(), skipExportGlyphs)
-                    if hasattr(glyph, "removeComponent"):  # defcon
+                    if hasattr(glyph, "removeComponent"):
                         for c in [
                             component
                             for component in glyph.components
                             if component.baseGlyph in skipExportGlyphs
                         ]:
                             glyph.removeComponent(c)
-                    else:  # ufoLib2
+                    else:
                         glyph.components[:] = [
                             c
                             for c in glyph.components
                             if c.baseGlyph not in skipExportGlyphs
                         ]
-            # ... and then remove them from the glyph set, if even present.
-            for glyph_name in skipExportGlyphs:
-                if glyph_name in self:
-                    del self[glyph_name]
 
         self.name = layer.name if layerName is not None else None
         return self
