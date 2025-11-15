@@ -1474,7 +1474,7 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
 
     def setupOtherTables(self):
         self.setupTable_glyf()
-        if self.ufo.info.openTypeGaspRangeRecords:
+        if not self.ufo.info.openTypeGaspRangeRecords:
             self.setupTable_gasp()
 
     def setupTable_glyf(self):
