@@ -450,12 +450,6 @@ class _LazyFontName:
 
 def getDefaultMasterFont(designSpaceDoc):
     defaultSource = designSpaceDoc.findDefault()
-    if not defaultSource:
-        from ufo2ft.errors import InvalidDesignSpaceData
-
-        raise InvalidDesignSpaceData(
-            "Can't find base (neutral) master in DesignSpace document"
-        )
     if not defaultSource.font:
         from ufo2ft.errors import InvalidDesignSpaceData
 
