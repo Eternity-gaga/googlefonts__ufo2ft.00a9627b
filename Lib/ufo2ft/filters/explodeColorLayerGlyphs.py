@@ -24,11 +24,13 @@ class ExplodeColorLayerGlyphsFilter(BaseFilter):
         return context
 
     def _getLayer(self, font, layerName):
-        layer = self.context.layerGlyphSets.get(layerName)
-        if layer is None:
-            layer = _GlyphSet.from_layer(font, layerName)
-            self.context.layerGlyphSets[layerName] = layer
-        return layer
+        """TODO: Implement this function"""
+        if layerName not in self.context.layerGlyphSets:
+            if layerName not in font.layers:
+                from ufo2ft.errors import InvalidFontData
+                raise InvalidFontData(f"Layer '{layerName}' not found in font")
+            self.context.layerGlyphSets[layerName] = _GlyphSet.from_layer(font.layers[layerName])
+        return self.context.layerGlyphSets[layerName]
 
     def _copyGlyph(self, layerGlyphSet, glyphSet, glyphName, layerName):
         layerGlyph = layerGlyphSet[glyphName]
