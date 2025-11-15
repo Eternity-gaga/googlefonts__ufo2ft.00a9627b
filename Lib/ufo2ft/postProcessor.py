@@ -190,13 +190,6 @@ class PostProcessor:
             otf["post"].mapping = {}
 
         cff_tag = "CFF " if "CFF " in otf else "CFF2" if "CFF2" in otf else None
-        if cff_tag == "CFF " or (cff_tag == "CFF2" and otf.isLoaded(cff_tag)):
-            cff = otf[cff_tag].cff.topDictIndex[0]
-            char_strings = cff.CharStrings.charStrings
-            cff.CharStrings.charStrings = {
-                rename_map.get(n, n): v for n, v in char_strings.items()
-            }
-            cff.charset = [rename_map.get(n, n) for n in cff.charset]
 
     def _build_production_names(self):
         seen = {}
