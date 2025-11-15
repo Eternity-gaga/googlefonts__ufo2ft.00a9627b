@@ -243,17 +243,16 @@ def compileTTF(ufo, **kwargs):
     glyphs.
     """
     kwargs = init_kwargs(kwargs, compileTTF_args)
-
     glyphSet = call_preprocessor(ufo, **kwargs)
 
     logger.info("Building OpenType tables")
-    otf = call_outline_compiler(ufo, glyphSet, **kwargs)
+    ttf = call_outline_compiler(ufo, glyphSet, **kwargs)
 
     # Only the default layer is likely to have all glyphs used in feature code.
     if kwargs["layerName"] is None:
-        compileFeatures(ufo, otf, glyphSet=glyphSet, **kwargs)
+        compileFeatures(ufo, ttf, glyphSet=glyphSet, **kwargs)
 
-    return call_postprocessor(otf, ufo, glyphSet, **kwargs)
+    return call_postprocessor(ttf, ufo, glyphSet, **kwargs)
 
 
 compileInterpolatableTTFs_args = {
