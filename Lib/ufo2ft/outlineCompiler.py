@@ -1479,25 +1479,20 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
 
     def setupTable_glyf(self):
         """Make the glyf table."""
-        if not {"glyf", "loca"}.issubset(self.tables):
+        if "glyf" not in self.tables:
             return
 
-        self.otf["loca"] = newTable("loca")
         self.otf["glyf"] = glyf = newTable("glyf")
-        glyf.glyphs = {}
-        glyf.glyphOrder = self.glyphOrder
-
-        hmtx = self.otf.get("hmtx")
         ttGlyphs = self.getCompiledGlyphs()
-        for name in self.glyphOrder:
-            ttGlyph = ttGlyphs[name]
-            if ttGlyph.isComposite() and hmtx is not None and self.autoUseMyMetrics:
-                self.autoUseMyMetrics(ttGlyph, name, hmtx)
-            glyf[name] = ttGlyph
-
-        # update various maxp fields based on glyf without needing to compile the font
-        if "maxp" in self.otf:
-            self.otf["maxp"].recalc(self.otf)
+        hmtx = self.otf["hmtx"]
+    
+        for glyphName in self.glyphOrder:
+            ttGlyph = ttGlyphs[glyphName]
+            glyf[glyphName] = ttGlyph
+        
+            # For composite glyphs, set USE_MY_METRICS flag when appropriate
+            if ttGlyph.isComposite():
+                self.autoUseMyMetrics(ttGlyph, glyphName, hmtx)
 
     @staticmethod
     def autoUseMyMetrics(ttGlyph, glyphName, hmtx):
