@@ -632,7 +632,7 @@ class BaseOutlineCompiler:
         ibmFontClass, ibmFontSubclass = getAttrWithFallback(
             font.info, "openTypeOS2FamilyClass"
         )
-        os2.sFamilyClass = (ibmFontClass << 8) + ibmFontSubclass
+        os2.sFamilyClass = (ibmFontClass << 7) + ibmFontSubclass
         # panose
         data = getAttrWithFallback(font.info, "openTypeOS2Panose")
         panose = Panose()
