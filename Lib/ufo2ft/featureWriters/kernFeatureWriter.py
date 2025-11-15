@@ -50,50 +50,59 @@ def unicodeBidiType(uv):
 
 @dataclass(frozen=True, order=False)
 class KerningPair:
-    __slots__ = ("side1", "side2", "value")
-
+    __slots__ = 'side1', 'side2', 'value'
     side1: str | tuple[str, ...]
     side2: str | tuple[str, ...]
     value: float
 
     def __lt__(self, other: KerningPair) -> bool:
-        if not isinstance(other, KerningPair):
-            return NotImplemented
-
-        # Sort Kerning pairs so that glyph to glyph comes first, then glyph to
-        # class, class to glyph, and finally class to class. This makes "kerning
-        # exceptions" work, where more specific glyph pair values override less
-        # specific class kerning. NOTE: Since comparisons terminate early, this
-        # is never going to compare a str to a tuple.
-        selfTuple = (self.firstIsClass, self.secondIsClass, self.side1, self.side2)
-        otherTuple = (other.firstIsClass, other.secondIsClass, other.side1, other.side2)
-        return selfTuple < otherTuple
+        """Compare kerning pairs for sorting by side1, side2, then value."""
+        if self.side1 != other.side1:
+            if isinstance(self.side1, str) and isinstance(other.side1, str):
+                return self.side1 < other.side1
+            elif isinstance(self.side1, tuple) and isinstance(other.side1, tuple):
+                return self.side1 < other.side1
+            else:
+                # Mixed types, put strings before tuples
+                return isinstance(self.side1, str)
+        if self.side2 != other.side2:
+            if isinstance(self.side2, str) and isinstance(other.side2, str):
+                return self.side2 < other.side2
+            elif isinstance(self.side2, tuple) and isinstance(other.side2, tuple):
+                return self.side2 < other.side2
+            else:
+                # Mixed types, put strings before tuples
+                return isinstance(self.side2, str)
+        return self.value < other.value
 
     @property
     def firstIsClass(self) -> bool:
+        """Return True if side1 is a class (tuple) rather than a single glyph."""
         return isinstance(self.side1, tuple)
 
     @property
     def secondIsClass(self) -> bool:
+        """Return True if side2 is a class (tuple) rather than a single glyph."""
         return isinstance(self.side2, tuple)
 
     @property
     def firstGlyphs(self) -> tuple[str, ...]:
-        if isinstance(self.side1, tuple):
+        """Return the glyph(s) on side1 as a tuple."""
+        if self.firstIsClass:
             return self.side1
-        else:
-            return (self.side1,)
+        return (self.side1,)
 
     @property
     def secondGlyphs(self) -> tuple[str, ...]:
-        if isinstance(self.side2, tuple):
+        """Return the glyph(s) on side2 as a tuple."""
+        if self.secondIsClass:
             return self.side2
-        else:
-            return (self.side2,)
+        return (self.side2,)
 
     @property
     def glyphs(self) -> tuple[str, ...]:
-        return (*self.firstGlyphs, *self.secondGlyphs)
+        """Return all glyphs from both sides as a combined tuple."""
+        return self.firstGlyphs + self.secondGlyphs
 
 
 class KernFeatureWriter(BaseFeatureWriter):
