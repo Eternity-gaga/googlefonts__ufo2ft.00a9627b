@@ -239,7 +239,6 @@ class DottedCircleFilter(BaseFilter):
     # So we have to go digging around for a GDEF table and modify it.
     def ensure_base(self, dotted_circle_glyph):
         dotted_circle = dotted_circle_glyph.name
-        font = self.context.font
         feaFile = parseLayoutFeatures(font)
         if ast.findTable(feaFile, "GDEF") is None:
             # We have no GDEF table. GDEFFeatureWriter will create one
