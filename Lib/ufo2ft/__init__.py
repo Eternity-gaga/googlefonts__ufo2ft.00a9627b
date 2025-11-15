@@ -710,8 +710,6 @@ def compileVariableCFF2s(designSpaceDoc, **kwargs):
     # Pop inplace because we'll make a copy at this level so deeper functions
     # don't need to worry
     inplace = kwargs.pop("inplace")
-    if not inplace:
-        designSpaceDoc = designSpaceDoc.deepcopyExceptFonts()
 
     vfNameToBaseUfo = _compileNeededSources(
         kwargs, designSpaceDoc, variableFontNames, compileInterpolatableOTFsFromDS
