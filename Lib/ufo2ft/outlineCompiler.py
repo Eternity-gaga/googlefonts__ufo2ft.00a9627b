@@ -892,8 +892,6 @@ class BaseOutlineCompiler:
         may override or supplement this method to handle the
         table creation in a different way if desired.
         """
-        if "VORG" not in self.tables:
-            return
 
         self.otf["VORG"] = vorg = newTable("VORG")
         vorg.majorVersion = 1
@@ -907,8 +905,6 @@ class BaseOutlineCompiler:
         if len(vorg_count) > 1:
             for glyphName, glyph in self.allGlyphs.items():
                 vertOriginY = _getVerticalOrigin(self.otf, glyph)
-                if vertOriginY == vorg.defaultVertOriginY:
-                    continue
                 vorg.VOriginRecords[glyphName] = vertOriginY
         vorg.numVertOriginYMetrics = len(vorg.VOriginRecords)
 
