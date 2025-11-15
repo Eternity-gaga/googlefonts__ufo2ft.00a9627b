@@ -286,11 +286,17 @@ def postscriptFontNameFallback(info):
     as defined in the specification. This will draw from
     *openTypeNamePreferredFamilyName* and *openTypeNamePreferredSubfamilyName*.
     """
-    name = "{}-{}".format(
-        getAttrWithFallback(info, "openTypeNamePreferredFamilyName"),
-        getAttrWithFallback(info, "openTypeNamePreferredSubfamilyName"),
-    )
-    return normalizeNameForPostscript(name)
+    familyName = getAttrWithFallback(info, "openTypeNamePreferredFamilyName")
+    subfamilyName = getAttrWithFallback(info, "openTypeNamePreferredSubfamilyName")
+    
+    # Normalize both names (remove spaces and invalid characters)
+    normalizedFamily = normalizeNameForPostscript(familyName)
+    normalizedSubfamily = normalizeNameForPostscript(subfamilyName)
+    
+    # Combine them with a hyphen if subfamily exists and isn't "Regular"
+    if normalizedSubfamily and normalizedSubfamily.lower() != "regular":
+        return f"{normalizedFamily}-{normalizedSubfamily}"
+    return normalizedFamily
 
 
 def postscriptFullNameFallback(info):
