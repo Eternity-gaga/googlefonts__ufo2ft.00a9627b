@@ -554,7 +554,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         self._logIfAmbiguous(attachments, groupedMarkClasses)
         lookups = []
         for markClasses in groupedMarkClasses:
-            lookup = []
             # Filter existing attachments
             for attachment in attachments:
                 # One attachment has one base glyph and many marks, each of
