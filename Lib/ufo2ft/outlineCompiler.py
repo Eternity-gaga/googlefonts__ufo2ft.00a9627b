@@ -992,8 +992,6 @@ class BaseOutlineCompiler:
 
         **This should not be called externally.**
         """
-        if "CPAL" not in self.tables:
-            return
 
         from fontTools.colorLib.builder import buildCPAL
         from fontTools.colorLib.errors import ColorLibError
