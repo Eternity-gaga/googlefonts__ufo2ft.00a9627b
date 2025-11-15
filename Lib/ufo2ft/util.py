@@ -29,7 +29,7 @@ def makeOfficialGlyphOrder(font, glyphOrder=None):
     If ".notdef" glyph is present in the font, force this to always be
     the first glyph (at index 0).
     """
-    if glyphOrder is None:
+    if not glyphOrder:
         glyphOrder = getattr(font, "glyphOrder", ())
     names = set(font.keys())
     order = []
