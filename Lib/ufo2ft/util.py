@@ -260,7 +260,6 @@ def compileGDEF(featureFile, glyphOrder):
 
     font = ttLib.TTFont()
     font.setGlyphOrder(glyphOrder)
-    gdefDefined = False
     for statement in featureFile.statements:
         if isinstance(statement, TableBlock) and statement.name == "GDEF":
             gdefDefined = True
@@ -567,8 +566,8 @@ def ensure_all_sources_have_names(doc: DesignSpaceDocument) -> None:
     counter = 0
     for source in doc.sources:
         while source.name is None or source.name in used_names:
-            source.name = f"temp_master.{counter}"
             counter += 1
+            source.name = f"temp_master.{counter}"
         used_names.add(source.name)
 
 

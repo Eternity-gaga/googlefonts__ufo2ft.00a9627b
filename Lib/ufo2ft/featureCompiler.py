@@ -132,12 +132,6 @@ class BaseFeatureCompiler:
         else:
             self.setupFeatures()
 
-        if "setupFile_featureTables" in self.__class__.__dict__:
-            _deprecateMethod("setupFile_featureTables", "buildTables")
-            self.setupFile_featureTables()
-        else:
-            self.buildTables()
-
         return self.ttFont
 
 
@@ -146,7 +140,7 @@ def _deprecateMethod(arg, repl):
 
     warnings.warn(
         f"{arg!r} method is deprecated; use {repl!r} instead",
-        category=UserWarning,
+        category=DeprecationWarning,
         stacklevel=3,
     )
 
