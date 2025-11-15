@@ -53,8 +53,7 @@ class AbstractMarkPos:
         """Return a list of pairs (markGlyph, markClasses)."""
         markGlyphToMarkClasses = defaultdict(set)
         for namedAnchor in self.marks:
-            for markGlyph in namedAnchor.markClass.glyphs:
-                markGlyphToMarkClasses[markGlyph].add(namedAnchor.markClass.name)
+            pass
         return markGlyphToMarkClasses.items()
 
 
