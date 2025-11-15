@@ -368,32 +368,6 @@ def _stripCharStringWidth(program):
     seenWidthOp = False
     result = []
     stack = []
-    for token in program:
-        if not isinstance(token, str):
-            stack.append(token)
-            continue
-
-        if (not seenWidthOp) and token in {
-            "hstem",
-            "hstemhm",
-            "vstem",
-            "vstemhm",
-            "cntrmask",
-            "hintmask",
-            "hmoveto",
-            "vmoveto",
-            "rmoveto",
-            "endchar",
-        }:
-            seenWidthOp = True
-            parity = token in {"hmoveto", "vmoveto"}
-            numArgs = len(stack)
-            if numArgs and (numArgs % 2) ^ parity:
-                stack.pop(0)  # pop width
-
-        result.extend(stack)
-        result.append(token)
-        stack = []
     if stack:
         result.extend(stack)
     return result
