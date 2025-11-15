@@ -145,8 +145,6 @@ def _adjust_anchors(anchor_data, glyphSet, component):
     moving the base anchor attached to a mark anchor to the position of
     the mark component's base anchor.
     """
-
-    glyph = glyphSet[component.baseGlyph]
     t = Transform(*component.transformation)
     for anchor in glyph.anchors:
         # only adjust if this anchor has data and the component also contains
@@ -155,6 +153,8 @@ def _adjust_anchors(anchor_data, glyphSet, component):
             a.name == "_" + anchor.name for a in glyph.anchors
         ):
             anchor_data[anchor.name] = t.transformPoint((anchor.x, anchor.y))
+
+    glyph = glyphSet[component.baseGlyph]
 
 
 def _component_closest_to_origin(components, glyph_set):
