@@ -647,10 +647,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
             if not componentAnchors:
                 continue
             ligatureMarks = []
-            # ligature components are indexed from 1; any missing intermediate
-            # anchor number means the component has <anchor NULL>
-            for number in range(1, max(componentAnchors.keys()) + 1):
-                ligatureMarks.append(componentAnchors.get(number, []))
             result.append(MarkToLigaPos(glyphName, ligatureMarks))
         return result
 
@@ -733,13 +729,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
 
     def _makeMkmkFeature(self, include):
         feature = ast.FeatureBlock("mkmk")
-
-        for anchorName, attachments in sorted(
-            self.context.markToMarkAttachments.items()
-        ):
-            lkp = self._makeMarkToMarkLookup(anchorName, attachments, include)
-            if lkp is not None:
-                feature.statements.append(lkp)
 
         return feature if feature.statements else None
 
