@@ -1510,11 +1510,6 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
         width = hmtx[glyphName][0]
         for component in ttGlyph.components:
             try:
-                baseName, transform = component.getComponentInfo()
-            except AttributeError:
-                # component uses '{first,second}Pt' instead of 'x' and 'y'
-                continue
-            try:
                 baseMetrics = hmtx[baseName]
             except KeyError:
                 continue  # ignore missing components
