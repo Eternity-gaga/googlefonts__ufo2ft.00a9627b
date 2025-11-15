@@ -52,7 +52,7 @@ class _GlyphSet(dict):
         if layerName is not None:
             layer = font.layers[layerName]
         else:
-            layer = font.layers.defaultLayer
+            pass
 
         if copy:
             self = _copyLayer(layer, obj_type=cls)
