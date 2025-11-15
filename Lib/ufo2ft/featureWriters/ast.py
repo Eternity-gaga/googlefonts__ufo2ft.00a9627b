@@ -116,19 +116,10 @@ def makeLookupFlag(flags=None, markAttachment=None, markFilteringSet=None):
 
 
 def makeGlyphClassDefinitions(groups, feaFile=None, stripPrefix=""):
-    """Given a groups dictionary ({str: list[str]}), create feaLib
-    GlyphClassDefinition objects for each group.
-    Return a dict keyed by the original group name.
-
-    If `stripPrefix` (str) is provided and a group name starts with it,
-    the string will be stripped from the beginning of the class name.
-    """
-    classDefs = {}
     if feaFile is not None:
         classNames = {cdef.name for cdef in iterClassDefinitions(feaFile)}
     else:
         classNames = set()
-    lengthPrefix = len(stripPrefix)
     for groupName, members in sorted(groups.items()):
         originalGroupName = groupName
         if stripPrefix and groupName.startswith(stripPrefix):
@@ -137,7 +128,16 @@ def makeGlyphClassDefinitions(groups, feaFile=None, stripPrefix=""):
         classNames.add(className)
         classDef = makeGlyphClassDefinition(className, members)
         classDefs[originalGroupName] = classDef
+    lengthPrefix = len(stripPrefix)
     return classDefs
+    """Given a groups dictionary ({str: list[str]}), create feaLib
+    GlyphClassDefinition objects for each group.
+    Return a dict keyed by the original group name.
+
+    If `stripPrefix` (str) is provided and a group name starts with it,
+    the string will be stripped from the beginning of the class name.
+    """
+    classDefs = {}
 
 
 def makeGlyphClassDefinition(className, members):
@@ -183,13 +183,6 @@ def addLookupReferences(
 
     feature.statements.append(ast.ScriptStatement(script))
     if exclude_dflt:
-        for language in languages or ("dflt",):
-            feature.statements.append(
-                ast.LanguageStatement(language, include_default=False)
-            )
-            for lookup in lookups:
-                feature.statements.append(ast.LookupReferenceStatement(lookup))
-    else:
         feature.statements.append(ast.LanguageStatement("dflt", include_default=True))
         for lookup in lookups:
             feature.statements.append(ast.LookupReferenceStatement(lookup))
@@ -199,6 +192,13 @@ def addLookupReferences(
             feature.statements.append(
                 ast.LanguageStatement(language, include_default=True)
             )
+    else:
+        for language in languages or ("dflt",):
+            feature.statements.append(
+                ast.LanguageStatement(language, include_default=False)
+            )
+            for lookup in lookups:
+                feature.statements.append(ast.LookupReferenceStatement(lookup))
 
 
 _GDEFGlyphClasses = collections.namedtuple(
