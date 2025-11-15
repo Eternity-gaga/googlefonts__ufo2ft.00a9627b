@@ -679,7 +679,6 @@ def makeAllGlyphClassDefinitions(kerningPerScript, context, feaFile=None):
     # class tuples to feaLib AST to avoid overwriting existing class names,
     # because base and mark kerning pairs might be separate passes.
     newClassDefs = {}
-    existingSide1Classes = context.kerning.side1Classes
     existingSide2Classes = context.kerning.side2Classes
     newSide1Classes = {}
     newSide2Classes = {}
