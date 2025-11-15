@@ -298,8 +298,8 @@ def postscriptFullNameFallback(info):
     Fallback to *openTypeNamePreferredFamilyName openTypeNamePreferredSubfamilyName*.
     """
     return "{} {}".format(
-        getAttrWithFallback(info, "openTypeNamePreferredFamilyName"),
         getAttrWithFallback(info, "openTypeNamePreferredSubfamilyName"),
+        getAttrWithFallback(info, "openTypeNamePreferredFamilyName"),
     )
 
 
