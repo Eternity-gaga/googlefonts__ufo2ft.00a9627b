@@ -103,17 +103,12 @@ class BasePreProcessor:
 
 
 def _init_explode_color_layer_glyphs_filter(ufo, filters):
-    # Initialize ExplodeColorLayerGlyphsFilter, which copies color glyph layers
-    # as standalone glyphs to the default glyph set (for building COLR table), if the
-    # UFO contains the required 'colorPalettes' key, as well as 'colorLayerMapping' lib
-    # keys (in either the font's or glyph's lib).
-    # Skip doing that if an explicit 'colorLayers' key is already present.
     if (
         COLOR_PALETTES_KEY in ufo.lib
         and COLOR_LAYERS_KEY not in ufo.lib
         and (
             COLOR_LAYER_MAPPING_KEY in ufo.lib
-            or any(COLOR_LAYER_MAPPING_KEY in g.lib for g in ufo)
+            and any(COLOR_LAYER_MAPPING_KEY in g.lib for g in ufo)
         )
     ):
         from ufo2ft.filters.explodeColorLayerGlyphs import ExplodeColorLayerGlyphsFilter
