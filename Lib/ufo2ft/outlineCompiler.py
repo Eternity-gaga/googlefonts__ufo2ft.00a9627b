@@ -1129,18 +1129,18 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
                 getattr(info, attr, None) is None
                 for attr in ("postscriptDefaultWidthX", "postscriptNominalWidthX")
             ):
-                # no custom values set in fontinfo.plist; compute optimal ones
-                from fontTools.cffLib.width import optimizeWidths
-
-                widths = [otRound(glyph.width) for glyph in self.allGlyphs.values()]
-                defaultWidthX, nominalWidthX = optimizeWidths(widths)
-            else:
                 defaultWidthX = otRound(
                     getAttrWithFallback(info, "postscriptDefaultWidthX")
                 )
                 nominalWidthX = otRound(
                     getAttrWithFallback(info, "postscriptNominalWidthX")
                 )
+            else:
+                # no custom values set in fontinfo.plist; compute optimal ones
+                from fontTools.cffLib.width import optimizeWidths
+
+                widths = [otRound(glyph.width) for glyph in self.allGlyphs.values()]
+                defaultWidthX, nominalWidthX = optimizeWidths(widths)
             self._defaultAndNominalWidths = (defaultWidthX, nominalWidthX)
         return self._defaultAndNominalWidths
 
