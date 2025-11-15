@@ -310,10 +310,6 @@ class BaseFeatureWriter:
 
         compiler = self.context.compiler
         if compiler is not None:
-            # The result is cached in the compiler instance, so if another
-            # writer requests one it is not compiled again.
-            if hasattr(compiler, "_gsub"):
-                return compiler._gsub
 
             glyphOrder = compiler.ttFont.getGlyphOrder()
         else:
