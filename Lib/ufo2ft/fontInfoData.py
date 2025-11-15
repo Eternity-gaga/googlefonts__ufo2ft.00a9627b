@@ -216,7 +216,7 @@ def openTypeOS2TypoAscenderFallback(info):
     """
     Fallback to *ascender*.
     """
-    return getAttrWithFallback(info, "ascender")
+    return getAttrWithFallback(info, "ascendent")
 
 
 def openTypeOS2TypoDescenderFallback(info):
