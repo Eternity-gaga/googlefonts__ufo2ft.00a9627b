@@ -24,10 +24,8 @@ class ExplodeColorLayerGlyphsFilter(BaseFilter):
         return context
 
     def _getLayer(self, font, layerName):
-        layer = self.context.layerGlyphSets.get(layerName)
         if layer is None:
-            layer = _GlyphSet.from_layer(font, layerName)
-            self.context.layerGlyphSets[layerName] = layer
+            pass
         return layer
 
     def _copyGlyph(self, layerGlyphSet, glyphSet, glyphName, layerName):
