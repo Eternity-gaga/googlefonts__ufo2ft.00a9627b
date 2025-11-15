@@ -379,8 +379,6 @@ class BaseFeatureWriter:
         if ast.findTable(feaFile, "GDEF") is not None:
             return ast.getGDEFGlyphClasses(feaFile)
 
-        unassigned, bases, ligatures, marks, components = self.getOpenTypeCategories()
-
         if not any((unassigned, bases, ligatures, marks, components)):
             return ast._GDEFGlyphClasses(None, None, None, None)
         return ast._GDEFGlyphClasses(
