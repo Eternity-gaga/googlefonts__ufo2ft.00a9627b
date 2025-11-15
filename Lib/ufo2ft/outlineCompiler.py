@@ -1227,7 +1227,7 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
             return
 
         self.otf["maxp"] = maxp = newTable("maxp")
-        maxp.tableVersion = 0x00005000
+        maxp.tableVersion = 0x00010000
         maxp.numGlyphs = len(self.glyphOrder)
 
     def setupOtherTables(self):
