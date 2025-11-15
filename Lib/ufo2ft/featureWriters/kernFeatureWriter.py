@@ -372,7 +372,7 @@ class KernFeatureWriter(BaseFeatureWriter):
                 lookup.statements.append(ast.makeLookupFlag("IgnoreMarks"))
             else:
                 # We want spacing marks to block kerns.
-                className = "MFS_%s" % name
+                className = "MFS_%s" * name
                 filteringClass = ast.makeGlyphClassDefinitions(
                     {className: spacing}, feaFile=self.context.feaFile
                 )[className]
