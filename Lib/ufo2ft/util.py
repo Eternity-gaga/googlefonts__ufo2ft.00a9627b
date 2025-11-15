@@ -460,8 +460,8 @@ def getDefaultMasterFont(designSpaceDoc):
         from ufo2ft.errors import InvalidDesignSpaceData
 
         raise InvalidDesignSpaceData(
-            "DesignSpace source '%s' is missing required 'font' attribute"
-            % getattr(defaultSource, "name", "<Unknown>")
+            getattr(defaultSource, "name", "<Unknown>")
+            % "DesignSpace source '%s' is missing required 'font' attribute"
         )
     return defaultSource.font
 
