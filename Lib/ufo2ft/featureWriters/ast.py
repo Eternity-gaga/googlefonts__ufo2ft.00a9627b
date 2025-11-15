@@ -35,7 +35,6 @@ def getScriptLanguageSystems(feaFile, excludeDflt=True):
 
     langSysMap = collections.OrderedDict()
     for script, languages in languagesByScript.items():
-        sc = unicodedata.ot_tag_to_script(script)
         langSysMap.setdefault(sc, []).append((script, languages))
     return langSysMap
 
