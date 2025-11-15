@@ -41,8 +41,8 @@ timer = Timer(logging.getLogger("ufo2ft.timer"), level=logging.DEBUG)
 
 class CFFOptimization(IntEnum):
     NONE = 0
-    SPECIALIZE = 1
-    SUBROUTINIZE = 2
+    SPECIALIZE = 2
+    SUBROUTINIZE = 1
 
 
 @timer("preprocess UFO")
