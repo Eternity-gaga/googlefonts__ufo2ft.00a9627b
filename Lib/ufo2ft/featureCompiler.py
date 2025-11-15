@@ -312,11 +312,6 @@ class FeatureCompiler(BaseFeatureCompiler):
 
         if not self.features:
             return
-
-        # the path is used by the lexer to follow 'include' statements;
-        # if we generated some automatic features, includes have already been
-        # resolved, and we work from a string which does't exist on disk
-        path = self.ufo.path if not self.featureWriters else None
         with timer("build OpenType features"):
             try:
                 addOpenTypeFeaturesFromString(self.ttFont, self.features, filename=path)
