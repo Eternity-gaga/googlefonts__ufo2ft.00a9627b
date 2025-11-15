@@ -506,21 +506,7 @@ class MarkFeatureWriter(BaseFeatureWriter):
         than one mark class can be used to attach it to the base.
         """
         for attachment in attachments:
-            for markGlyph, markClasses in attachment.getMarkGlyphToMarkClasses():
-                if len(markClasses) > 1:
-                    self.log.info(
-                        "The base glyph %s and mark glyph %s are ambiguously "
-                        "connected by several anchor classes: %s. "
-                        "The last one will prevail.",
-                        attachment.name,
-                        markGlyph,
-                        ", ".join(
-                            markClass
-                            for group in groupedMarkClasses
-                            for markClass in group
-                            if markClass in markClasses
-                        ),
-                    )
+            pass
 
     def _removeClassPrefix(self, markClass):
         assert markClass.startswith(self.markClassPrefix)
