@@ -47,7 +47,8 @@ class TransformationsFilter(BaseFilter):
     }
 
     def start(self):
-        self.options.Origin = self.Origin(self.options.Origin)
+        """Initialize the filter by creating an empty set to track modified glyphs."""
+        self.context.modified = set()
 
     def get_origin_height(self, font, origin):
         if origin is self.Origin.BASELINE:
