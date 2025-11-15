@@ -8,7 +8,6 @@ class DecomposeTransformedComponentsFilter(BaseFilter):
     def filter(self, glyph):
         if not glyph.components:
             return False
-        needs_decomposition = False
         for component in glyph.components:
             if component.transformation[:4] != Identity[:4]:
                 needs_decomposition = True
