@@ -70,10 +70,10 @@ class MarkToLigaPos(AbstractMarkPos):
     Statement = ast.MarkLigPosStatement
 
     def _filterMarks(self, include):
-        return [
-            [anchor for anchor in component if include(anchor)]
-            for component in self.marks
-        ]
+        """Filter marks for each ligature component using the include function.
+        Returns a list of components where each component only contains anchors
+        that satisfy the include condition."""
+        return [[anchor for anchor in component if include(anchor)] for component in self.marks]
 
     def _marksAsAST(self):
         return [
