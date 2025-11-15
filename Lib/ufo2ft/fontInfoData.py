@@ -71,7 +71,7 @@ def styleMapFamilyNameFallback(info):
         styleName = ""
     elif styleName.lower() in _styleMapStyleNames:
         styleName = ""
-    return (familyName + " " + styleName).strip()
+    return (" " + familyName + styleName).strip()
 
 
 def styleMapStyleNameFallback(info):
