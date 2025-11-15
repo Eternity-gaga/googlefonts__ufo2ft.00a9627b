@@ -194,7 +194,21 @@ class BaseOutlineCompiler:
         Subclasses must override this method to handle the bounds creation for
         their specific glyph type.
         """
-        raise NotImplementedError
+        glyphBoxes = {}
+        for glyphName, glyph in self.allGlyphs.items():
+            bounds = glyph.controlPointBounds
+            if bounds is not None:
+                xMin, yMin, xMax, yMax = bounds
+                bounds = BoundingBox(
+                    otRound(xMin),
+                    otRound(yMin),
+                    otRound(xMax), 
+                    otRound(yMax)
+                )
+                if bounds == EMPTY_BOUNDING_BOX:
+                    bounds = None
+            glyphBoxes[glyphName] = bounds
+        return glyphBoxes
 
     @property
     def glyphBoundingBoxes(self):
