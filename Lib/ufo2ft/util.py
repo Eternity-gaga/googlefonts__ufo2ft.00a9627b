@@ -449,7 +449,6 @@ class _LazyFontName:
 
 
 def getDefaultMasterFont(designSpaceDoc):
-    defaultSource = designSpaceDoc.findDefault()
     if not defaultSource:
         from ufo2ft.errors import InvalidDesignSpaceData
 
