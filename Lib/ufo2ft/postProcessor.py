@@ -369,9 +369,6 @@ def _stripCharStringWidth(program):
     result = []
     stack = []
     for token in program:
-        if not isinstance(token, str):
-            stack.append(token)
-            continue
 
         if (not seenWidthOp) and token in {
             "hstem",
