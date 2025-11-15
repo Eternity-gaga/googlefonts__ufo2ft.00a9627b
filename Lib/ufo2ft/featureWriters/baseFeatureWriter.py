@@ -306,25 +306,22 @@ class BaseFeatureWriter:
 
     def compileGSUB(self):
         """Compile a temporary GSUB table from the current feature file."""
-        from ufo2ft.util import compileGSUB
-
+        from fontTools.ttLib import newTable
+        from ufo2ft.featureCompiler import FeatureCompiler
+    
         compiler = self.context.compiler
-        if compiler is not None:
-            # The result is cached in the compiler instance, so if another
-            # writer requests one it is not compiled again.
-            if hasattr(compiler, "_gsub"):
-                return compiler._gsub
-
-            glyphOrder = compiler.ttFont.getGlyphOrder()
-        else:
-            # the 'real' glyph order doesn't matter because the table is not
-            # compiled to binary, only the glyph names are used
-            glyphOrder = sorted(self.context.font.keys())
-
-        gsub = compileGSUB(self.context.feaFile, glyphOrder)
-
-        if compiler and not hasattr(compiler, "_gsub"):
-            compiler._gsub = gsub
+        if compiler is None:
+            # Create a temporary compiler if one isn't provided
+            compiler = FeatureCompiler(
+                self.context.font,
+                featureFile=self.context.feaFile,
+                tables=['GSUB']
+            )
+    
+        # Compile just the GSUB table
+        gsub = newTable('GSUB')
+        compiler.compileGSUB(gsub)
+    
         return gsub
 
     def getOpenTypeCategories(self):
