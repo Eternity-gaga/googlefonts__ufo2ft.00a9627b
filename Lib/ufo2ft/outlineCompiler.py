@@ -1066,8 +1066,6 @@ class BaseOutlineCompiler:
         in a different way if desired.
         """
         import os
-
-        prefix = "com.github.fonttools.ttx"
         if not hasattr(self.ufo, "data"):
             return
         if not self.ufo.data.fileNames:
@@ -1076,7 +1074,6 @@ class BaseOutlineCompiler:
             foldername, filename = os.path.split(path)
             if foldername == prefix and filename.endswith(".ttx"):
                 ttx = self.ufo.data[path].decode("utf-8")
-                fp = BytesIO(ttx.encode("utf-8"))
                 # Preserve the original SFNT version when loading a TTX dump.
                 sfntVersion = self.otf.sfntVersion
                 try:
