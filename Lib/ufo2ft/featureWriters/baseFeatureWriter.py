@@ -43,29 +43,26 @@ class BaseFeatureWriter:
 
     _SUPPORTED_MODES = frozenset(["skip", "append"])
 
-    def __init__(self, features=None, mode=None, **kwargs):
-        if features is not None:
-            features = frozenset(features)
-            assert features, "features cannot be empty"
-            unsupported = features.difference(self.__class__.features)
-            if unsupported:
-                raise ValueError("unsupported: %s" % ", ".join(unsupported))
-            self.features = features
+    def makeUnicodeToGlyphNameMapping(self):
+        """Return the Unicode to glyph name mapping for the current font."""
+        # Try to get the "best" Unicode cmap subtable if this writer is running
+        # in the context of a FeatureCompiler, else create a new mapping from
+        # the UFO glyphs
+        compiler = self.context.compiler
+        cmap = None
+        if compiler is not None:
+            table = compiler.ttFont.get("cmap")
+            if table is not None:
+                cmap = table.getBestCmap()
+        if cmap is None:
+            from ufo2ft.util import makeUnicodeToGlyphNameMapping
 
-        if mode is not None:
-            self.mode = mode
-        if self.mode not in self._SUPPORTED_MODES:
-            raise ValueError(self.mode)
-
-        options = dict(self.__class__.options)
-        for k in kwargs:
-            if k not in options:
-                raise TypeError("unsupported keyword argument: %r" % k)
-            options[k] = kwargs[k]
-        self.options = SimpleNamespace(**options)
-
-        logger = ".".join([self.__class__.__module__, self.__class__.__name__])
-        self.log = logging.getLogger(logger)
+            if compiler is not None:
+                glyphSet = compiler.glyphSet
+            else:
+                glyphSet = self.context.font
+            cmap = makeUnicodeToGlyphNameMapping(glyphSet)
+        return cmap
 
     def setContext(self, font, feaFile, compiler=None):
         """Populate a temporary `self.context` namespace, which is reset
@@ -120,6 +117,23 @@ class BaseFeatureWriter:
             return False
         return True
 
+    def getOrderedGlyphSet(self):
+        """Return OrderedDict[glyphName, glyph] sorted by glyphOrder."""
+        compiler = self.context.compiler
+        if compiler is not None:
+            return compiler.glyphSet
+
+        from ufo2ft.util import _GlyphSet, makeOfficialGlyphOrder
+
+        font = self.context.font
+        # subset glyphSet by skipExportGlyphs if any
+        glyphSet = _GlyphSet.from_layer(
+            font,
+            skipExportGlyphs=set(font.lib.get("public.skipExportGlyphs", [])),
+        )
+        glyphOrder = makeOfficialGlyphOrder(glyphSet, font.glyphOrder)
+        return OrderedDict((gn, glyphSet[gn]) for gn in glyphOrder)
+
     def write(self, font, feaFile, compiler=None):
         """Write features and class definitions for this font to a feaLib
         FeatureFile object.
@@ -139,9 +153,21 @@ class BaseFeatureWriter:
         finally:
             del self.context
 
-    def _write(self):
-        """Subclasses must override this."""
-        raise NotImplementedError
+    @staticmethod
+    def collectInsertMarkers(feaFile, insertFeatureMarker, featureTags):
+        """
+        Returns a dictionary of tuples (block, comment) keyed by feature tag
+        with the block that contains the comment matching the insert feature
+        marker, for given feature tags.
+        """
+        insertComments = dict()
+        for match in ast.findCommentPattern(feaFile, insertFeatureMarker):
+            blocks, comment = match[:-1], match[-1]
+            if len(blocks) == 1 and isinstance(blocks[0], ast.FeatureBlock):
+                block = blocks[0]
+                if block.name in featureTags and block.name not in insertComments:
+                    insertComments[block.name] = (block, comment)
+        return insertComments
 
     def _insert(
         self,
@@ -250,82 +276,55 @@ class BaseFeatureWriter:
 
         feaFile.statements = statements = others + statements
 
-    @staticmethod
-    def collectInsertMarkers(feaFile, insertFeatureMarker, featureTags):
+    def getGDEFGlyphClasses(self):
+        """Return a tuple of GDEF GlyphClassDef base, ligature, mark, component
+        glyph names.
+        Sets are `None` if no 'public.openTypeCategories' values are defined or
+        if no GDEF table is defined in the feature file.
         """
-        Returns a dictionary of tuples (block, comment) keyed by feature tag
-        with the block that contains the comment matching the insert feature
-        marker, for given feature tags.
-        """
-        insertComments = dict()
-        for match in ast.findCommentPattern(feaFile, insertFeatureMarker):
-            blocks, comment = match[:-1], match[-1]
-            if len(blocks) == 1 and isinstance(blocks[0], ast.FeatureBlock):
-                block = blocks[0]
-                if block.name in featureTags and block.name not in insertComments:
-                    insertComments[block.name] = (block, comment)
-        return insertComments
+        feaFile = self.context.feaFile
 
-    def makeUnicodeToGlyphNameMapping(self):
-        """Return the Unicode to glyph name mapping for the current font."""
-        # Try to get the "best" Unicode cmap subtable if this writer is running
-        # in the context of a FeatureCompiler, else create a new mapping from
-        # the UFO glyphs
-        compiler = self.context.compiler
-        cmap = None
-        if compiler is not None:
-            table = compiler.ttFont.get("cmap")
-            if table is not None:
-                cmap = table.getBestCmap()
-        if cmap is None:
-            from ufo2ft.util import makeUnicodeToGlyphNameMapping
+        if ast.findTable(feaFile, "GDEF") is not None:
+            return ast.getGDEFGlyphClasses(feaFile)
 
-            if compiler is not None:
-                glyphSet = compiler.glyphSet
-            else:
-                glyphSet = self.context.font
-            cmap = makeUnicodeToGlyphNameMapping(glyphSet)
-        return cmap
+        unassigned, bases, ligatures, marks, components = self.getOpenTypeCategories()
 
-    def getOrderedGlyphSet(self):
-        """Return OrderedDict[glyphName, glyph] sorted by glyphOrder."""
-        compiler = self.context.compiler
-        if compiler is not None:
-            return compiler.glyphSet
-
-        from ufo2ft.util import _GlyphSet, makeOfficialGlyphOrder
-
-        font = self.context.font
-        # subset glyphSet by skipExportGlyphs if any
-        glyphSet = _GlyphSet.from_layer(
-            font,
-            skipExportGlyphs=set(font.lib.get("public.skipExportGlyphs", [])),
+        if not any((unassigned, bases, ligatures, marks, components)):
+            return ast._GDEFGlyphClasses(None, None, None, None)
+        return ast._GDEFGlyphClasses(
+            frozenset(bases),
+            frozenset(ligatures),
+            frozenset(marks),
+            frozenset(components),
         )
-        glyphOrder = makeOfficialGlyphOrder(glyphSet, font.glyphOrder)
-        return OrderedDict((gn, glyphSet[gn]) for gn in glyphOrder)
 
-    def compileGSUB(self):
-        """Compile a temporary GSUB table from the current feature file."""
-        from ufo2ft.util import compileGSUB
+    def _write(self):
+        """Subclasses must override this."""
+        raise NotImplementedError
 
-        compiler = self.context.compiler
-        if compiler is not None:
-            # The result is cached in the compiler instance, so if another
-            # writer requests one it is not compiled again.
-            if hasattr(compiler, "_gsub"):
-                return compiler._gsub
+    def __init__(self, features=None, mode=None, **kwargs):
+        if features is not None:
+            features = frozenset(features)
+            assert features, "features cannot be empty"
+            unsupported = features.difference(self.__class__.features)
+            if unsupported:
+                raise ValueError("unsupported: %s" % ", ".join(unsupported))
+            self.features = features
 
-            glyphOrder = compiler.ttFont.getGlyphOrder()
-        else:
-            # the 'real' glyph order doesn't matter because the table is not
-            # compiled to binary, only the glyph names are used
-            glyphOrder = sorted(self.context.font.keys())
+        if mode is not None:
+            self.mode = mode
+        if self.mode not in self._SUPPORTED_MODES:
+            raise ValueError(self.mode)
 
-        gsub = compileGSUB(self.context.feaFile, glyphOrder)
+        options = dict(self.__class__.options)
+        for k in kwargs:
+            if k not in options:
+                raise TypeError("unsupported keyword argument: %r" % k)
+            options[k] = kwargs[k]
+        self.options = SimpleNamespace(**options)
 
-        if compiler and not hasattr(compiler, "_gsub"):
-            compiler._gsub = gsub
-        return gsub
+        logger = ".".join([self.__class__.__module__, self.__class__.__name__])
+        self.log = logging.getLogger(logger)
 
     def getOpenTypeCategories(self):
         """Return 'public.openTypeCategories' values as a tuple of sets of
@@ -368,27 +367,28 @@ class BaseFeatureWriter:
             frozenset(components),
         )
 
-    def getGDEFGlyphClasses(self):
-        """Return a tuple of GDEF GlyphClassDef base, ligature, mark, component
-        glyph names.
-        Sets are `None` if no 'public.openTypeCategories' values are defined or
-        if no GDEF table is defined in the feature file.
-        """
-        feaFile = self.context.feaFile
+    def compileGSUB(self):
+        """Compile a temporary GSUB table from the current feature file."""
+        from ufo2ft.util import compileGSUB
 
-        if ast.findTable(feaFile, "GDEF") is not None:
-            return ast.getGDEFGlyphClasses(feaFile)
+        compiler = self.context.compiler
+        if compiler is not None:
+            # The result is cached in the compiler instance, so if another
+            # writer requests one it is not compiled again.
+            if hasattr(compiler, "_gsub"):
+                return compiler._gsub
 
-        unassigned, bases, ligatures, marks, components = self.getOpenTypeCategories()
+            glyphOrder = compiler.ttFont.getGlyphOrder()
+        else:
+            # the 'real' glyph order doesn't matter because the table is not
+            # compiled to binary, only the glyph names are used
+            glyphOrder = sorted(self.context.font.keys())
 
-        if not any((unassigned, bases, ligatures, marks, components)):
-            return ast._GDEFGlyphClasses(None, None, None, None)
-        return ast._GDEFGlyphClasses(
-            frozenset(bases),
-            frozenset(ligatures),
-            frozenset(marks),
-            frozenset(components),
-        )
+        gsub = compileGSUB(self.context.feaFile, glyphOrder)
+
+        if compiler and not hasattr(compiler, "_gsub"):
+            compiler._gsub = gsub
+        return gsub
 
     def guessFontScripts(self):
         """Returns a set of scripts the font probably supports.
