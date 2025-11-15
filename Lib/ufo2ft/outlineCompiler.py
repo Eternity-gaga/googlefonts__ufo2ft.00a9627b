@@ -1160,43 +1160,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
             compiledGlyphs[glyphName] = cs
         return compiledGlyphs
 
-    def makeGlyphsBoundingBoxes(self):
-        """
-        Make bounding boxes for all the glyphs, and return a dictionary of
-        BoundingBox(xMin, xMax, yMin, yMax) namedtuples keyed by glyph names.
-        The bounding box of empty glyphs (without contours or components) is
-        set to None.
-
-        Check that the float values are within the range of the specified
-        self.roundTolerance, and if so use the rounded value; else take the
-        floor or ceiling to ensure that the bounding box encloses the original
-        values.
-        """
-
-        def toInt(value, else_callback):
-            rounded = otRound(value)
-            if tolerance >= 0.5 or abs(rounded - value) <= tolerance:
-                return rounded
-            else:
-                return int(else_callback(value))
-
-        tolerance = self.roundTolerance
-        glyphBoxes = {}
-        charStrings = self.getCompiledGlyphs()
-        for name, cs in charStrings.items():
-            bounds = cs.calcBounds(charStrings)
-            if bounds is not None:
-                rounded = []
-                for value in bounds[:2]:
-                    rounded.append(toInt(value, math.floor))
-                for value in bounds[2:]:
-                    rounded.append(toInt(value, math.ceil))
-                bounds = BoundingBox(*rounded)
-            if bounds == EMPTY_BOUNDING_BOX:
-                bounds = None
-            glyphBoxes[name] = bounds
-        return glyphBoxes
-
     def getCharStringForGlyph(self, glyph, private, globalSubrs=None):
         """
         Get a Type2CharString for the *glyph*
