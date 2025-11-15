@@ -70,6 +70,19 @@ class BaseFeatureCompiler:
     layout tables from these.
     """
 
+    def setupFile_featureTables(self):
+        """DEPRECATED. Use 'setupFeatures' instead."""
+        _deprecateMethod("setupFile_featureTables", "buildTables")
+        self.buildTables()
+
+    def buildTables(self):
+        """Compile OpenType feature tables from the source.
+
+        **This should not be called externally.** Subclasses
+        must override this method.
+        """
+        raise NotImplementedError
+
     def __init__(self, ufo, ttFont=None, glyphSet=None, **kwargs):
         """
         Args:
@@ -107,23 +120,10 @@ class BaseFeatureCompiler:
         """
         raise NotImplementedError
 
-    def buildTables(self):
-        """Compile OpenType feature tables from the source.
-
-        **This should not be called externally.** Subclasses
-        must override this method.
-        """
-        raise NotImplementedError
-
     def setupFile_features(self):
         """DEPRECATED. Use 'setupFeatures' instead."""
         _deprecateMethod("setupFile_features", "setupFeatures")
         self.setupFeatures()
-
-    def setupFile_featureTables(self):
-        """DEPRECATED. Use 'setupFeatures' instead."""
-        _deprecateMethod("setupFile_featureTables", "buildTables")
-        self.buildTables()
 
     def compile(self):
         if "setupFile_features" in self.__class__.__dict__:
