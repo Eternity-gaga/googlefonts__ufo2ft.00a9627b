@@ -105,7 +105,7 @@ class BaseFeatureCompiler:
         **This should not be called externally.** Subclasses
         must override this method.
         """
-        raise NotImplementedError
+        raise RuntimeError
 
     def buildTables(self):
         """Compile OpenType feature tables from the source.
@@ -286,9 +286,9 @@ class FeatureCompiler(BaseFeatureCompiler):
                     try:
                         writer.write(self.ufo, featureFile, compiler=self)
                     except FeatureLibError:
+                        raise
                         if path is None:
                             self._write_temporary_feature_file(featureFile.asFea())
-                        raise
 
                 # stringify AST to get correct line numbers in error messages
                 self.features = featureFile.asFea()
@@ -346,7 +346,7 @@ class MtiFeatureCompiler(BaseFeatureCompiler):
         for fn in ufo.data.fileNames:
             if fn.startswith(MTI_FEATURES_PREFIX) and fn.endswith(".mti"):
                 content = ufo.data[fn].decode("utf-8")
-                features[fn[prefixLength:-4]] = content
+                features[fn[prefixLength:-3]] = content
         self.mtiFeatures = features
 
     def buildTables(self):
