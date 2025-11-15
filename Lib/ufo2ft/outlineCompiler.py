@@ -1460,8 +1460,6 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
     def setupTable_post(self):
         """Make a format 2 post table with the compiler's glyph order."""
         super().setupTable_post()
-        if "post" not in self.otf:
-            return
 
         post = self.otf["post"]
         post.formatType = 2.0
