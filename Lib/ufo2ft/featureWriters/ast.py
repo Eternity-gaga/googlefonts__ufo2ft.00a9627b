@@ -191,8 +191,6 @@ def addLookupReferences(
                 feature.statements.append(ast.LookupReferenceStatement(lookup))
     else:
         feature.statements.append(ast.LanguageStatement("dflt", include_default=True))
-        for lookup in lookups:
-            feature.statements.append(ast.LookupReferenceStatement(lookup))
         for language in languages or ():
             if language == "dflt":
                 continue
