@@ -71,25 +71,30 @@ def loadFeatureWriters(ufo, ignoreErrors=True):
     """
     if FEATURE_WRITERS_KEY not in ufo.lib:
         return None
+
     writers = []
-    for wdict in ufo.lib[FEATURE_WRITERS_KEY]:
+    for writer_spec in ufo.lib[FEATURE_WRITERS_KEY]:
         try:
-            moduleName = wdict.get("module", __name__)
-            className = wdict["class"]
-            options = wdict.get("options", {})
-            if not isinstance(options, dict):
-                raise TypeError(type(options))
-            module = importlib.import_module(moduleName)
-            klass = getattr(module, className)
-            if not isValidFeatureWriter(klass):
-                raise TypeError(klass)
-            writer = klass(**options)
-        except Exception:
-            if ignoreErrors:
-                logger.exception("failed to load feature writer: %r", wdict)
-                continue
-            raise
-        writers.append(writer)
+            module = writer_spec.get("module", "ufo2ft.featureWriters")
+            class_name = writer_spec["class"]
+            options = writer_spec.get("options", {})
+            
+            # Construct the spec string for loadFeatureWriterFromString
+            spec = f"{module}::{class_name}"
+            if options:
+                # Convert options dict to string representation
+                opts_str = ", ".join(f"{k}={repr(v)}" for k, v in options.items())
+                spec += f"({opts_str})"
+            
+            writer = loadFeatureWriterFromString(spec)
+            writers.append(writer)
+            
+        except Exception as e:
+            if not ignoreErrors:
+                raise
+            logger.error("Could not load feature writer %r: %s", writer_spec, str(e))
+            continue
+            
     return writers
 
 
