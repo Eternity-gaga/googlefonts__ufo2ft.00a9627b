@@ -38,6 +38,34 @@ class PostProcessor:
         2: SubroutinizerBackend.CFFSUBR,
     }
 
+    def _build_production_names(self):
+        seen = {}
+        rename_map = {}
+        for name in self.otf.getGlyphOrder():
+            # Ignore glyphs that aren't in the source, as they are usually generated
+            # and we lack information about them.
+            if name not in self.glyphSet:
+                continue
+            prod_name = self._build_production_name(self.glyphSet[name])
+
+            # strip invalid characters not allowed in postscript glyph names
+            if name != prod_name:
+                valid_name = self.GLYPH_NAME_INVALID_CHARS.sub("", prod_name)
+                if len(valid_name) > self.MAX_GLYPH_NAME_LENGTH:
+                    # if the length of the generated production name is too
+                    # long, try to fall back to the original name
+                    valid_name = self.GLYPH_NAME_INVALID_CHARS.sub("", name)
+            else:
+                valid_name = self.GLYPH_NAME_INVALID_CHARS.sub("", name)
+
+            if len(valid_name) > self.MAX_GLYPH_NAME_LENGTH:
+                logger.warning(
+                    "glyph name length exceeds 63 characters: '%s'", valid_name
+                )
+            # add a suffix to make the production names unique
+            rename_map[name] = self._unique_name(valid_name, seen)
+        return rename_map
+
     def __init__(self, otf, ufo, glyphSet=None):
         self.ufo = ufo
         self.glyphSet = glyphSet if glyphSet is not None else ufo
@@ -45,6 +73,20 @@ class PostProcessor:
         self.otf = otf
 
         self._postscriptNames = ufo.lib.get("public.postscriptNames")
+
+    @classmethod
+    def _subroutinize_with_cffsubr(cls, otf, cffVersion):
+        import cffsubr
+
+        cffInputVersion = cls._get_cff_version(otf)
+        assert cffInputVersion is not None, "Missing required 'CFF ' or 'CFF2' table"
+
+        msg = f"Subroutinizing {cffInputVersion.name} table with cffsubr"
+        if cffInputVersion != cffVersion:
+            msg += f" (output format: {cffVersion.name})"
+        logger.info(msg)
+
+        return cffsubr.subroutinize(otf, cff_version=cffVersion, keep_glyph_names=False)
 
     def process(
         self,
@@ -105,138 +147,33 @@ class PostProcessor:
 
         return self.otf
 
-    def process_cff(self, *, optimizeCFF=True, cffVersion=None, subroutinizer=None):
-        cffInputVersion = self._get_cff_version(self.otf)
-        if not cffInputVersion:
-            raise ValueError("Missing required 'CFF ' or 'CFF2' table")
+    @staticmethod
+    def set_post_table_format(otf, formatType):
+        if formatType not in (2.0, 3.0):
+            raise NotImplementedError(formatType)
 
-        if cffVersion is None:
-            cffOutputVersion = cffInputVersion
-        else:
-            cffOutputVersion = CFFVersion(cffVersion)
-
-        if optimizeCFF:
-            if subroutinizer is None:
-                backend = self.DEFAULT_SUBROUTINIZER_FOR_CFF_VERSION[cffOutputVersion]
+        post = otf.get("post")
+        if post:
+            if post.formatType != formatType:
+                logger.info("Setting post.formatType = %s", formatType)
+                post.formatType = formatType
+            # we want to update extraNames list even if formatType is the same
+            # so we don't have to reload the font
+            if formatType == 2.0:
+                post.extraNames = [
+                    g for g in otf.getGlyphOrder() if g not in standardGlyphOrder
+                ]
+                post.mapping = {}
             else:
-                backend = self.SubroutinizerBackend(subroutinizer)
-            self._subroutinize(backend, self.otf, cffOutputVersion)
-
-        elif cffInputVersion != cffOutputVersion:
-            if (
-                cffInputVersion == CFFVersion.CFF
-                and cffOutputVersion == CFFVersion.CFF2
-            ):
-                self._convert_cff_to_cff2(self.otf)
-            else:
-                raise NotImplementedError(
-                    "Unsupported CFF conversion {cffInputVersion} => {cffOutputVersion}"
-                )
-
-    def process_glyph_names(self, useProductionNames=None):
-        if useProductionNames is None:
-            keepGlyphNames = self.ufo.lib.get(KEEP_GLYPH_NAMES, True)
-            useProductionNames = self.ufo.lib.get(
-                USE_PRODUCTION_NAMES,
-                not self.ufo.lib.get(GLYPHS_DONT_USE_PRODUCTION_NAMES)
-                and self._postscriptNames is not None,
-            )
-        else:
-            keepGlyphNames = True
-
-        if keepGlyphNames:
-            if "CFF " not in self.otf:
-                self.set_post_table_format(self.otf, 2.0)
-
-            if useProductionNames:
-                logger.info("Renaming glyphs to final production names")
-                # We need to reload the font *before* renaming glyphs, since various
-                # tables may have been build/loaded using the original glyph names.
-                # After reloading, we can immediately set a new glyph order and update
-                # the tables (post or CFF) that stores the new postcript names; any
-                # other tables that get loaded subsequently will use the new glyph names.
-                self.otf = _reloadFont(self.otf)
-                self._rename_glyphs_from_ufo()
-
-        else:
-            if "CFF " in self.otf:
-                logger.warning(
-                    "Dropping glyph names from CFF 1.0 is currently unsupported"
-                )
-            else:
-                # To drop glyph names from TTF or CFF2, we must reload the font *after*
-                # setting the post format to 3.0, since other tables may still use
-                # the old glyph names.
-                self.set_post_table_format(self.otf, 3.0)
-                self.otf = _reloadFont(self.otf)
+                for attr in ("extraNames", "mapping"):
+                    if hasattr(post, attr):
+                        delattr(post, attr)
+                post.glyphOrder = None
 
     def _rename_glyphs_from_ufo(self):
         """Rename glyphs using ufo.lib.public.postscriptNames in UFO."""
         rename_map = self._build_production_names()
         self.rename_glyphs(self.otf, rename_map)
-
-    @staticmethod
-    def rename_glyphs(otf, rename_map):
-        newGlyphOrder = [rename_map.get(n, n) for n in otf.getGlyphOrder()]
-        otf.setGlyphOrder(newGlyphOrder)
-
-        if "post" in otf and otf["post"].formatType == 2.0:
-            # annoyingly we need to update extraNames to match the new glyph order,
-            # otherwise, if dumping the font to TTX directly before compiling first,
-            # the post table will not contain the extraNames...
-            otf["post"].extraNames = [
-                g for g in newGlyphOrder if g not in standardGlyphOrder
-            ]
-            otf["post"].mapping = {}
-
-        cff_tag = "CFF " if "CFF " in otf else "CFF2" if "CFF2" in otf else None
-        if cff_tag == "CFF " or (cff_tag == "CFF2" and otf.isLoaded(cff_tag)):
-            cff = otf[cff_tag].cff.topDictIndex[0]
-            char_strings = cff.CharStrings.charStrings
-            cff.CharStrings.charStrings = {
-                rename_map.get(n, n): v for n, v in char_strings.items()
-            }
-            cff.charset = [rename_map.get(n, n) for n in cff.charset]
-
-    def _build_production_names(self):
-        seen = {}
-        rename_map = {}
-        for name in self.otf.getGlyphOrder():
-            # Ignore glyphs that aren't in the source, as they are usually generated
-            # and we lack information about them.
-            if name not in self.glyphSet:
-                continue
-            prod_name = self._build_production_name(self.glyphSet[name])
-
-            # strip invalid characters not allowed in postscript glyph names
-            if name != prod_name:
-                valid_name = self.GLYPH_NAME_INVALID_CHARS.sub("", prod_name)
-                if len(valid_name) > self.MAX_GLYPH_NAME_LENGTH:
-                    # if the length of the generated production name is too
-                    # long, try to fall back to the original name
-                    valid_name = self.GLYPH_NAME_INVALID_CHARS.sub("", name)
-            else:
-                valid_name = self.GLYPH_NAME_INVALID_CHARS.sub("", name)
-
-            if len(valid_name) > self.MAX_GLYPH_NAME_LENGTH:
-                logger.warning(
-                    "glyph name length exceeds 63 characters: '%s'", valid_name
-                )
-            # add a suffix to make the production names unique
-            rename_map[name] = self._unique_name(valid_name, seen)
-        return rename_map
-
-    @staticmethod
-    def _unique_name(name, seen):
-        """Append incremental '.N' suffix if glyph is a duplicate."""
-        if name in seen:
-            n = seen[name]
-            while (name + ".%d" % n) in seen:
-                n += 1
-            seen[name] = n + 1
-            name += ".%d" % n
-        seen[name] = 1
-        return name
 
     def _build_production_name(self, glyph):
         """Build a production name for a single glyph."""
@@ -278,38 +215,6 @@ class PostProcessor:
         return glyph.name
 
     @staticmethod
-    def set_post_table_format(otf, formatType):
-        if formatType not in (2.0, 3.0):
-            raise NotImplementedError(formatType)
-
-        post = otf.get("post")
-        if post:
-            if post.formatType != formatType:
-                logger.info("Setting post.formatType = %s", formatType)
-                post.formatType = formatType
-            # we want to update extraNames list even if formatType is the same
-            # so we don't have to reload the font
-            if formatType == 2.0:
-                post.extraNames = [
-                    g for g in otf.getGlyphOrder() if g not in standardGlyphOrder
-                ]
-                post.mapping = {}
-            else:
-                for attr in ("extraNames", "mapping"):
-                    if hasattr(post, attr):
-                        delattr(post, attr)
-                post.glyphOrder = None
-
-    @staticmethod
-    def _get_cff_version(otf):
-        if "CFF " in otf:
-            return CFFVersion.CFF
-        elif "CFF2" in otf:
-            return CFFVersion.CFF2
-        else:
-            return None
-
-    @staticmethod
     def _convert_cff_to_cff2(otf):
         from fontTools.varLib.cff import convertCFFtoCFF2
 
@@ -325,10 +230,77 @@ class PostProcessor:
 
         convertCFFtoCFF2(otf)
 
-    @classmethod
-    def _subroutinize(cls, backend, otf, cffVersion):
-        subroutinize = getattr(cls, f"_subroutinize_with_{backend.value}")
-        subroutinize(otf, cffVersion)
+    def process_glyph_names(self, useProductionNames=None):
+        if useProductionNames is None:
+            keepGlyphNames = self.ufo.lib.get(KEEP_GLYPH_NAMES, True)
+            useProductionNames = self.ufo.lib.get(
+                USE_PRODUCTION_NAMES,
+                not self.ufo.lib.get(GLYPHS_DONT_USE_PRODUCTION_NAMES)
+                and self._postscriptNames is not None,
+            )
+        else:
+            keepGlyphNames = True
+
+        if keepGlyphNames:
+            if "CFF " not in self.otf:
+                self.set_post_table_format(self.otf, 2.0)
+
+            if useProductionNames:
+                logger.info("Renaming glyphs to final production names")
+                # We need to reload the font *before* renaming glyphs, since various
+                # tables may have been build/loaded using the original glyph names.
+                # After reloading, we can immediately set a new glyph order and update
+                # the tables (post or CFF) that stores the new postcript names; any
+                # other tables that get loaded subsequently will use the new glyph names.
+                self.otf = _reloadFont(self.otf)
+                self._rename_glyphs_from_ufo()
+
+        else:
+            if "CFF " in self.otf:
+                logger.warning(
+                    "Dropping glyph names from CFF 1.0 is currently unsupported"
+                )
+            else:
+                # To drop glyph names from TTF or CFF2, we must reload the font *after*
+                # setting the post format to 3.0, since other tables may still use
+                # the old glyph names.
+                self.set_post_table_format(self.otf, 3.0)
+                self.otf = _reloadFont(self.otf)
+
+    @staticmethod
+    def _unique_name(name, seen):
+        """Append incremental '.N' suffix if glyph is a duplicate."""
+        if name in seen:
+            n = seen[name]
+            while (name + ".%d" % n) in seen:
+                n += 1
+            seen[name] = n + 1
+            name += ".%d" % n
+        seen[name] = 1
+        return name
+
+    @staticmethod
+    def rename_glyphs(otf, rename_map):
+        newGlyphOrder = [rename_map.get(n, n) for n in otf.getGlyphOrder()]
+        otf.setGlyphOrder(newGlyphOrder)
+
+        if "post" in otf and otf["post"].formatType == 2.0:
+            # annoyingly we need to update extraNames to match the new glyph order,
+            # otherwise, if dumping the font to TTX directly before compiling first,
+            # the post table will not contain the extraNames...
+            otf["post"].extraNames = [
+                g for g in newGlyphOrder if g not in standardGlyphOrder
+            ]
+            otf["post"].mapping = {}
+
+        cff_tag = "CFF " if "CFF " in otf else "CFF2" if "CFF2" in otf else None
+        if cff_tag == "CFF " or (cff_tag == "CFF2" and otf.isLoaded(cff_tag)):
+            cff = otf[cff_tag].cff.topDictIndex[0]
+            char_strings = cff.CharStrings.charStrings
+            cff.CharStrings.charStrings = {
+                rename_map.get(n, n): v for n, v in char_strings.items()
+            }
+            cff.charset = [rename_map.get(n, n) for n in cff.charset]
 
     @classmethod
     def _subroutinize_with_compreffor(cls, otf, cffVersion):
@@ -343,19 +315,47 @@ class PostProcessor:
 
         compress(otf)
 
+    @staticmethod
+    def _get_cff_version(otf):
+        if "CFF " in otf:
+            return CFFVersion.CFF
+        elif "CFF2" in otf:
+            return CFFVersion.CFF2
+        else:
+            return None
+
+    def process_cff(self, *, optimizeCFF=True, cffVersion=None, subroutinizer=None):
+        cffInputVersion = self._get_cff_version(self.otf)
+        if not cffInputVersion:
+            raise ValueError("Missing required 'CFF ' or 'CFF2' table")
+
+        if cffVersion is None:
+            cffOutputVersion = cffInputVersion
+        else:
+            cffOutputVersion = CFFVersion(cffVersion)
+
+        if optimizeCFF:
+            if subroutinizer is None:
+                backend = self.DEFAULT_SUBROUTINIZER_FOR_CFF_VERSION[cffOutputVersion]
+            else:
+                backend = self.SubroutinizerBackend(subroutinizer)
+            self._subroutinize(backend, self.otf, cffOutputVersion)
+
+        elif cffInputVersion != cffOutputVersion:
+            if (
+                cffInputVersion == CFFVersion.CFF
+                and cffOutputVersion == CFFVersion.CFF2
+            ):
+                self._convert_cff_to_cff2(self.otf)
+            else:
+                raise NotImplementedError(
+                    "Unsupported CFF conversion {cffInputVersion} => {cffOutputVersion}"
+                )
+
     @classmethod
-    def _subroutinize_with_cffsubr(cls, otf, cffVersion):
-        import cffsubr
-
-        cffInputVersion = cls._get_cff_version(otf)
-        assert cffInputVersion is not None, "Missing required 'CFF ' or 'CFF2' table"
-
-        msg = f"Subroutinizing {cffInputVersion.name} table with cffsubr"
-        if cffInputVersion != cffVersion:
-            msg += f" (output format: {cffVersion.name})"
-        logger.info(msg)
-
-        return cffsubr.subroutinize(otf, cff_version=cffVersion, keep_glyph_names=False)
+    def _subroutinize(cls, backend, otf, cffVersion):
+        subroutinize = getattr(cls, f"_subroutinize_with_{backend.value}")
+        subroutinize(otf, cffVersion)
 
 
 # Adapted from fontTools.cff.specializer.programToCommands
