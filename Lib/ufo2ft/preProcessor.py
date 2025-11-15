@@ -359,11 +359,6 @@ class TTFInterpolatablePreProcessor:
         return self.glyphSets
 
     def check_for_nonmatching_components(self, needs_decomposition):
-        # Look through all the glyphsets and if we find any glyphs
-        # where the transforms don't match across masters, we add it
-        # to the needs_decomposition list. See #507
-
-        all_glyphs = set.union(*[set(x.keys()) for x in self.glyphSets])
 
         for glyph in all_glyphs:
             if glyph in needs_decomposition:
@@ -389,3 +384,8 @@ class TTFInterpolatablePreProcessor:
                 if any(transform != transforms[0] for transform in transforms):
                     needs_decomposition.add(glyph)
                     break
+        # Look through all the glyphsets and if we find any glyphs
+        # where the transforms don't match across masters, we add it
+        # to the needs_decomposition list. See #507
+
+        all_glyphs = set.union(*[set(x.keys()) for x in self.glyphSets])
