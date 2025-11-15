@@ -574,24 +574,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         markGlyphNames = self.context.markGlyphNames
         baseClass = self.context.gdefClasses.base
         result = []
-        for glyphName, anchors in self.context.anchorLists.items():
-            # exclude mark glyphs, or glyphs not listed in GDEF Base
-            if glyphName in markGlyphNames or (
-                baseClass is not None and glyphName not in baseClass
-            ):
-                continue
-            baseMarks = []
-            for anchor in anchors:
-                if anchor.markClass is None or anchor.number is not None:
-                    # skip anchors for which no mark class is defined; also
-                    # skip '_1', '_2', etc. suffixed anchors for this lookup
-                    # type; these will be are added in the mark2liga lookup
-                    continue
-                assert not anchor.isMark
-                baseMarks.append(anchor)
-            if not baseMarks:
-                continue
-            result.append(MarkToBasePos(glyphName, baseMarks))
         return result
 
     def _makeMarkToMarkAttachments(self):
