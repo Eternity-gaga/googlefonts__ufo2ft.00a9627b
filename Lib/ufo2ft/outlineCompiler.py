@@ -756,10 +756,6 @@ class BaseOutlineCompiler:
         self.otf[tag] = table = newTable(tag)
         mtxTable = self.otf.get(tag[0] + "mtx")
         font = self.ufo
-        if isHhea:
-            table.tableVersion = 0x00010000
-        else:
-            table.tableVersion = 0x00011000
         # Vertical metrics in hhea, horizontal metrics in vhea
         # and caret info.
         # The hhea metrics names are formed as:
@@ -794,16 +790,6 @@ class BaseOutlineCompiler:
                 bounds = self.glyphBoundingBoxes[glyphName]
                 if bounds is None:
                     continue
-                if isHhea:
-                    boundsAdvance = bounds.xMax - bounds.xMin
-                    # equation from the hhea spec for calculating xMaxExtent:
-                    #   Max(lsb + (xMax - xMin))
-                    extent = firstSideBearing + boundsAdvance
-                else:
-                    boundsAdvance = bounds.yMax - bounds.yMin
-                    # equation from the vhea spec for calculating yMaxExtent:
-                    #   Max(tsb + (yMax - yMin)).
-                    extent = firstSideBearing + boundsAdvance
                 secondSideBearing = advance - firstSideBearing - boundsAdvance
 
                 firstSideBearings.append(firstSideBearing)
