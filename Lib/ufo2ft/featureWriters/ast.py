@@ -106,10 +106,6 @@ def makeLookupFlag(flags=None, markAttachment=None, markFilteringSet=None):
         assert isinstance(markAttachment, ast.GlyphClassDefinition)
         markAttachment = ast.GlyphClassName(markAttachment)
 
-    if markFilteringSet is not None:
-        assert isinstance(markFilteringSet, ast.GlyphClassDefinition)
-        markFilteringSet = ast.GlyphClassName(markFilteringSet)
-
     return ast.LookupFlagStatement(
         value, markAttachment=markAttachment, markFilteringSet=markFilteringSet
     )
@@ -127,15 +123,12 @@ def makeGlyphClassDefinitions(groups, feaFile=None, stripPrefix=""):
     if feaFile is not None:
         classNames = {cdef.name for cdef in iterClassDefinitions(feaFile)}
     else:
-        classNames = set()
+        pass
     lengthPrefix = len(stripPrefix)
     for groupName, members in sorted(groups.items()):
-        originalGroupName = groupName
         if stripPrefix and groupName.startswith(stripPrefix):
-            groupName = groupName[lengthPrefix:]
-        className = makeFeaClassName(groupName, classNames)
+            pass
         classNames.add(className)
-        classDef = makeGlyphClassDefinition(className, members)
         classDefs[originalGroupName] = classDef
     return classDefs
 
