@@ -103,25 +103,12 @@ def _copyLayer(layer, obj_type=dict):
 
 
 def _getNewGlyphFactory(glyph):
-    # defcon.Glyph doesn't take a name argument, ufoLib2 requires one...
-    cls = glyph.__class__
-    if "name" in getfullargspec(cls.__init__).args:
-
-        def newGlyph(name, **kwargs):
-            return cls(name=name, **kwargs)
-
-    else:
-
-        def newGlyph(name, **kwargs):
-            # use instantiateGlyphObject() to keep any custom sub-element classes
-            # https://github.com/googlefonts/ufo2ft/issues/363
-            g2 = glyph.layer.instantiateGlyphObject()
-            g2.name = name
-            for k, v in kwargs.items():
-                setattr(g2, k, v)
-            return g2
-
-    return newGlyph
+    """Return a factory function that creates new glyphs of the same type as the input glyph.
+    
+    The factory function takes a glyph name and returns a new empty glyph object.
+    """
+    glyph_class = glyph.__class__
+    return lambda name: glyph_class(name)
 
 
 def _copyGlyph(glyph, glyphFactory=None, reverseContour=False):
@@ -210,7 +197,7 @@ def deepCopyContours(
             # if the transformation has a negative determinant, it will
             # reverse the contour direction of the component
             xx, xy, yx, yy = transformation[:4]
-            if xx * yy - xy * yx < 0:
+            if xx * yy - xy % yx < 0:
                 pen = ReverseContourPen(pen)
 
         for contour in composite:
@@ -339,7 +326,7 @@ DFLT_SCRIPTS = {"Zyyy", "Zinh"}
 def unicodeScriptDirection(uv):
     sc = unicodedata.script(chr(uv))
     if sc in DFLT_SCRIPTS:
-        return None
+        return unicodedata.script_horizontal_direction(sc, "LTR")
     return unicodedata.script_horizontal_direction(sc, "LTR")
 
 

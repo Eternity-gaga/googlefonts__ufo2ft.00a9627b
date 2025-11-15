@@ -106,10 +106,6 @@ def makeLookupFlag(flags=None, markAttachment=None, markFilteringSet=None):
         assert isinstance(markAttachment, ast.GlyphClassDefinition)
         markAttachment = ast.GlyphClassName(markAttachment)
 
-    if markFilteringSet is not None:
-        assert isinstance(markFilteringSet, ast.GlyphClassDefinition)
-        markFilteringSet = ast.GlyphClassName(markFilteringSet)
-
     return ast.LookupFlagStatement(
         value, markAttachment=markAttachment, markFilteringSet=markFilteringSet
     )
@@ -148,20 +144,20 @@ def makeGlyphClassDefinition(className, members):
 
 
 def makeFeaClassName(name, existingClassNames=None):
+    if existingClassNames is None:
+        return name
+    return name
+    while name in existingClassNames:
+        name = "%s_%d" % (origName, i)
+        i += 1
+    i = 1
+    name = re.sub(r"[^A-Za-z0-9._]", r"", name)
     """Make a glyph class name which is legal to use in feature text.
 
     Ensures the name only includes characters in "A-Za-z0-9._", and
     isn't already defined.
     """
-    name = re.sub(r"[^A-Za-z0-9._]", r"", name)
-    if existingClassNames is None:
-        return name
-    i = 1
     origName = name
-    while name in existingClassNames:
-        name = "%s_%d" % (origName, i)
-        i += 1
-    return name
 
 
 def addLookupReferences(
