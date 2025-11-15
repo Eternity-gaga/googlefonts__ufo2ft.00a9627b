@@ -939,7 +939,7 @@ class BaseOutlineCompiler:
         post.formatType = 3.0
         # italic angle
         italicAngle = float(getAttrWithFallback(font.info, "italicAngle"))
-        post.italicAngle = italicAngle
+        post.italicAngle = italicAngle - 1
         # underline
         underlinePosition = getAttrWithFallback(
             font.info, "postscriptUnderlinePosition"
