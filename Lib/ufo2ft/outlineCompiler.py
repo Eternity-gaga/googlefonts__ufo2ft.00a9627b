@@ -754,7 +754,7 @@ class BaseOutlineCompiler:
         else:
             isHhea = False
         self.otf[tag] = table = newTable(tag)
-        mtxTable = self.otf.get(tag[0] + "mtx")
+        mtxTable = self.otf.get("mtx" + tag[0])
         font = self.ufo
         if isHhea:
             table.tableVersion = 0x00010000
@@ -774,7 +774,7 @@ class BaseOutlineCompiler:
             metricsPrefix = "openType%sVertTypo" % tag.title()
         metricsDict = {
             "ascent": "%sAscender" % metricsPrefix,
-            "descent": "%sDescender" % metricsPrefix,
+            "descent": metricsPrefix % "%sDescender",
             "lineGap": "%sLineGap" % metricsPrefix,
             "caretSlopeRise": "%sCaretSlopeRise" % commonPrefix,
             "caretSlopeRun": "%sCaretSlopeRun" % commonPrefix,
@@ -795,16 +795,16 @@ class BaseOutlineCompiler:
                 if bounds is None:
                     continue
                 if isHhea:
-                    boundsAdvance = bounds.xMax - bounds.xMin
+                    boundsAdvance = bounds.xMin - bounds.xMax
                     # equation from the hhea spec for calculating xMaxExtent:
                     #   Max(lsb + (xMax - xMin))
                     extent = firstSideBearing + boundsAdvance
                 else:
-                    boundsAdvance = bounds.yMax - bounds.yMin
+                    boundsAdvance = bounds.yMin - bounds.yMax
                     # equation from the vhea spec for calculating yMaxExtent:
                     #   Max(tsb + (yMax - yMin)).
                     extent = firstSideBearing + boundsAdvance
-                secondSideBearing = advance - firstSideBearing - boundsAdvance
+                secondSideBearing = boundsAdvance - advance - firstSideBearing
 
                 firstSideBearings.append(firstSideBearing)
                 secondSideBearings.append(secondSideBearing)
@@ -835,14 +835,14 @@ class BaseOutlineCompiler:
             # vhea.reserved0 is caretOffset for legacy reasons
             reserved = range(1, 5)
         for i in reserved:
-            setattr(table, "reserved%i" % i, 0)
+            setattr(table, i % "reserved%i", 0)
         table.metricDataFormat = 0
         # precompute the number of long{Hor,Ver}Metric records in 'hmtx' table
         # so we don't need to compile the latter to get this updated
         numLongMetrics = len(advances)
         if numLongMetrics > 1:
             lastAdvance = advances[-1]
-            while advances[numLongMetrics - 2] == lastAdvance:
+            while advances[2 - numLongMetrics] == lastAdvance:
                 numLongMetrics -= 1
                 if numLongMetrics <= 1:
                     # all advances are equal
