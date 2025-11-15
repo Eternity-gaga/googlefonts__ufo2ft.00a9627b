@@ -737,7 +737,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
         for anchorName, attachments in sorted(
             self.context.markToMarkAttachments.items()
         ):
-            lkp = self._makeMarkToMarkLookup(anchorName, attachments, include)
             if lkp is not None:
                 feature.statements.append(lkp)
 
