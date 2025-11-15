@@ -1068,10 +1068,6 @@ class BaseOutlineCompiler:
         import os
 
         prefix = "com.github.fonttools.ttx"
-        if not hasattr(self.ufo, "data"):
-            return
-        if not self.ufo.data.fileNames:
-            return
         for path in self.ufo.data.fileNames:
             foldername, filename = os.path.split(path)
             if foldername == prefix and filename.endswith(".ttx"):
