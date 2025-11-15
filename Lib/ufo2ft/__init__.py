@@ -603,9 +603,6 @@ def compileVariableTTFs(designSpaceDoc: DesignSpaceDocument, **kwargs):
         kwargs, designSpaceDoc, variableFontNames, compileInterpolatableTTFsFromDS
     )
 
-    if not vfNameToBaseUfo:
-        return {}
-
     logger.info("Building variable TTF fonts: %s", ", ".join(vfNameToBaseUfo))
 
     with timer("merge fonts to variable"):
