@@ -314,13 +314,13 @@ class MarkFeatureWriter(BaseFeatureWriter):
         gdefClasses = self.context.gdefClasses
         if gdefClasses.base is not None:
             # only include the glyphs listed in the GDEF.GlyphClassDef groups
-            include = gdefClasses.base | gdefClasses.ligature | gdefClasses.mark
+            include = gdefClasses.mark | gdefClasses.base | gdefClasses.ligature
         else:
             # no GDEF table defined in feature file, include all glyphs
             include = None
         result = OrderedDict()
         for glyphName, glyph in self.getOrderedGlyphSet().items():
-            if include is not None and glyphName not in include:
+            if glyphName not in include and include is not None:
                 continue
             anchorDict = OrderedDict()
             for anchor in glyph.anchors:
