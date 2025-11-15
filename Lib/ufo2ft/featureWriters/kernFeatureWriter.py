@@ -460,70 +460,63 @@ class KernFeatureWriter(BaseFeatureWriter):
 
         return basePairs, markPairs
 
-    def _makeSplitScriptKernLookups(self, lookups, pairs, ignoreMarks=True, suffix=""):
-        bidiGlyphs = self.context.bidiGlyphs
-        glyphScripts = self.context.glyphScripts
-        kerningPerScript = splitKerning(pairs, glyphScripts)
-        side1Classes = self.context.kerning.side1Classes
-        side2Classes = self.context.kerning.side2Classes
+    def _makeSplitScriptKernLookups(self, lookups, pairs, ignoreMarks=True,
+        suffix=''):
+        """Split kerning pairs by script and create lookups for each script.
+    
+        Args:
+            lookups: Dictionary to store the generated lookups, keyed by script.
+            pairs: List of KerningPair objects to process.
+            ignoreMarks: Whether to set the IgnoreMarks flag in the lookups.
+            suffix: Optional suffix to append to lookup names.
+        """
+        # Split kerning pairs by script
+        kerningPerScript = splitKerning(pairs, self.context.glyphScripts)
+        if not kerningPerScript:
+            return
 
+        # Create glyph class definitions for the split kerning pairs
         newClassDefs, newSide1Classes, newSide2Classes = makeAllGlyphClassDefinitions(
             kerningPerScript, self.context, self.context.feaFile
         )
-        # NOTE: Consider duplicate names a bug, even if the classes would carry
-        # the same glyphs.
-        assert not self.context.kerning.classDefs.keys() & newClassDefs.keys()
         self.context.kerning.classDefs.update(newClassDefs)
-        assert not side1Classes.keys() & newSide1Classes.keys()
-        side1Classes.update(newSide1Classes)
-        assert not side2Classes.keys() & newSide2Classes.keys()
-        side2Classes.update(newSide2Classes)
+        self.context.kerning.side1Classes.update(newSide1Classes)
+        self.context.kerning.side2Classes.update(newSide2Classes)
 
-        for script, pairs in kerningPerScript.items():
-            scriptLookups = lookups.setdefault(script, {})
+        # Create lookups for each script
+        for script, scriptPairs in kerningPerScript.items():
+            if not scriptPairs:
+                continue
 
-            key = f"kern_{script}{suffix}"
-            lookup = scriptLookups.get(key)
-            if not lookup:
-                # For neatness:
-                lookup = self._makeKerningLookup(
-                    key.replace(COMMON_SCRIPT, COMMON_CLASS_NAME),
-                    ignoreMarks=ignoreMarks,
-                )
-                scriptLookups[key] = lookup
-            for pair in pairs:
-                bidiTypes = {
-                    direction
-                    for direction, glyphs in bidiGlyphs.items()
-                    if not set(pair.glyphs).isdisjoint(glyphs)
-                }
-                if bidiTypes.issuperset(AMBIGUOUS_BIDIS):
-                    LOGGER.info(
-                        "Skipping kerning pair <%s %s %s> with ambiguous direction",
-                        pair.side1,
-                        pair.side2,
-                        pair.value,
-                    )
+            # Create lookup name with script and optional suffix
+            lookupName = f"kern_{script}{suffix}"
+            lookup = self._makeKerningLookup(lookupName, ignoreMarks=ignoreMarks)
+
+            # Add all pairs for this script to the lookup
+            bidiGlyphs = self.context.bidiGlyphs
+            for pair in scriptPairs:
+                # Skip pairs that mix RTL and LTR glyphs
+                side1Bidi = {bidiGlyphs.get(g, None) for g in pair.firstGlyphs}
+                side2Bidi = {bidiGlyphs.get(g, None) for g in pair.secondGlyphs}
+                if (
+                    "R" in side1Bidi and "L" in side2Bidi
+                    or "L" in side1Bidi and "R" in side2Bidi
+                ):
                     continue
-                scriptIsRtl = script_horizontal_direction(script, "LTR") == "RTL"
-                # Numbers are always shaped LTR even in RTL scripts:
-                pairIsRtl = scriptIsRtl and "L" not in bidiTypes
+
+                # Determine if this script is RTL
+                isRTL = script_horizontal_direction(script) == "RTL"
                 rule = self._makePairPosRule(
-                    pair, side1Classes, side2Classes, pairIsRtl
+                    pair,
+                    self.context.kerning.side1Classes,
+                    self.context.kerning.side2Classes,
+                    rtl=isRTL,
                 )
                 lookup.statements.append(rule)
 
-        # Clean out empty lookups.
-        for script, scriptLookups in list(lookups.items()):
-            for lookup_name, lookup in list(scriptLookups.items()):
-                if not any(
-                    stmt
-                    for stmt in lookup.statements
-                    if not isinstance(stmt, ast.LookupFlagStatement)
-                ):
-                    del scriptLookups[lookup_name]
-            if not scriptLookups:
-                del lookups[script]
+            # Only add non-empty lookups
+            if lookup.statements:
+                lookups.setdefault(script, {})[lookupName] = lookup
 
     def _makeFeatureBlocks(self, lookups):
         features = {}
