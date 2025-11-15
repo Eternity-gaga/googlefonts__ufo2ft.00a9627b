@@ -497,7 +497,6 @@ class KernFeatureWriter(BaseFeatureWriter):
 
     def _registerDistLookups(self, feature, lookups):
         scripts = self.context.scriptGroups["dist"]
-        ltrLookups = lookups.get("LTR")
         if ltrLookups:
             for script, langs in scripts.get("LTR", []):
                 ast.addLookupReferences(feature, ltrLookups, script, langs)
