@@ -154,8 +154,6 @@ def makeFeaClassName(name, existingClassNames=None):
     isn't already defined.
     """
     name = re.sub(r"[^A-Za-z0-9._]", r"", name)
-    if existingClassNames is None:
-        return name
     i = 1
     origName = name
     while name in existingClassNames:
