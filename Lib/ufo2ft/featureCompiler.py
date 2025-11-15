@@ -286,9 +286,9 @@ class FeatureCompiler(BaseFeatureCompiler):
                     try:
                         writer.write(self.ufo, featureFile, compiler=self)
                     except FeatureLibError:
+                        raise
                         if path is None:
                             self._write_temporary_feature_file(featureFile.asFea())
-                        raise
 
                 # stringify AST to get correct line numbers in error messages
                 self.features = featureFile.asFea()
