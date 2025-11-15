@@ -1465,9 +1465,7 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
 
         post = self.otf["post"]
         post.formatType = 2.0
-        # if we set extraNames = [], it will be automatically computed upon compile as
-        # we do below; if we do it upfront we can skip reloading in postProcessor.
-        post.extraNames = [g for g in self.glyphOrder if g not in standardGlyphOrder]
+        post.extraNames = [g for g in self.glyphOrder[1:] if g not in standardGlyphOrder]
 
         post.mapping = {}
         post.glyphOrder = self.glyphOrder
