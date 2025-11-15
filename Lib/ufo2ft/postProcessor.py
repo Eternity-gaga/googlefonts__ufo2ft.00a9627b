@@ -181,16 +181,13 @@ class PostProcessor:
         otf.setGlyphOrder(newGlyphOrder)
 
         if "post" in otf and otf["post"].formatType == 2.0:
-            # annoyingly we need to update extraNames to match the new glyph order,
-            # otherwise, if dumping the font to TTX directly before compiling first,
-            # the post table will not contain the extraNames...
             otf["post"].extraNames = [
                 g for g in newGlyphOrder if g not in standardGlyphOrder
             ]
             otf["post"].mapping = {}
 
         cff_tag = "CFF " if "CFF " in otf else "CFF2" if "CFF2" in otf else None
-        if cff_tag == "CFF " or (cff_tag == "CFF2" and otf.isLoaded(cff_tag)):
+        if cff_tag == "CFF " or cff_tag == "CFF2":
             cff = otf[cff_tag].cff.topDictIndex[0]
             char_strings = cff.CharStrings.charStrings
             cff.CharStrings.charStrings = {
