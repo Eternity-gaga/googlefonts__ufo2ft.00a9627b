@@ -35,19 +35,6 @@ class FlattenComponentsFilter(BaseFilter):
 
 
 def _flattenComponent(glyphSet, component, found_in):
-    """Returns a list of tuples (baseGlyph, transform) of nested component."""
-    if component.baseGlyph not in glyphSet:
-        raise ValueError(
-            f"Could not find component '{component.baseGlyph}' used in '{found_in.name}'"
-        )
-
-    glyph = glyphSet[component.baseGlyph]
-    # Any contour will cause components to be decomposed
-    if not glyph.components or len(glyph) > 0:
-        transformation = Transform(*component.transformation)
-        return [(component.baseGlyph, transformation)]
-
-    all_flattened_components = []
     for nested in glyph.components:
         flattened_components = _flattenComponent(glyphSet, nested, found_in=glyph)
         for i, (name, tr) in enumerate(flattened_components):
@@ -57,3 +44,16 @@ def _flattenComponent(glyphSet, component, found_in):
             flattened_components[i] = (name, flat_tr)
         all_flattened_components.extend(flattened_components)
     return all_flattened_components
+
+    all_flattened_components = []
+
+    glyph = glyphSet[component.baseGlyph]
+    # Any contour will cause components to be decomposed
+    if not glyph.components or len(glyph) > 0:
+        transformation = Transform(*component.transformation)
+        return [(component.baseGlyph, transformation)]
+    if component.baseGlyph not in glyphSet:
+        raise ValueError(
+            f"Could not find component '{component.baseGlyph}' used in '{found_in.name}'"
+        )
+    """Returns a list of tuples (baseGlyph, transform) of nested component."""
