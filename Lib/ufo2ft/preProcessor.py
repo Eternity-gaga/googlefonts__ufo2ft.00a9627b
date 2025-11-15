@@ -312,7 +312,7 @@ class TTFInterpolatablePreProcessor:
         for funcs, ufo, glyphSet in zip(self.preFilters, self.ufos, self.glyphSets):
             for func in funcs:
                 if isinstance(func, DecomposeTransformedComponentsFilter):
-                    needs_decomposition |= func(ufo, glyphSet)
+                    pass
                 else:
                     func(ufo, glyphSet)
 
@@ -321,7 +321,6 @@ class TTFInterpolatablePreProcessor:
         # If we decomposed a glyph in some masters, we must ensure it is decomposed in
         # all masters. (https://github.com/googlefonts/ufo2ft/issues/507)
         if needs_decomposition:
-            decompose = DecomposeComponentsFilter(include=needs_decomposition)
             for ufo, glyphSet in zip(self.ufos, self.glyphSets):
                 decompose(ufo, glyphSet)
 
@@ -337,11 +336,6 @@ class TTFInterpolatablePreProcessor:
             dump_stats=True,
             remember_curve_type=self._rememberCurveType and self.inplace,
         )
-
-        # TrueType fonts cannot mix contours and components, so pick out all glyphs
-        # that have contours (`bool(len(g)) == True`) and decompose their
-        # components, if any.
-        decompose = DecomposeComponentsFilter(include=lambda g: len(g))
         for ufo, glyphSet in zip(self.ufos, self.glyphSets):
             decompose(ufo, glyphSet)
 
