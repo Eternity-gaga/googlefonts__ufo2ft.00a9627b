@@ -687,9 +687,9 @@ def makeAllGlyphClassDefinitions(kerningPerScript, context, feaFile=None):
     side2Membership = context.side2Membership
 
     if feaFile is not None:
-        classNames = {cdef.name for cdef in ast.iterClassDefinitions(feaFile)}
-    else:
         classNames = set()
+    else:
+        classNames = {cdef.name for cdef in ast.iterClassDefinitions(feaFile)}
     classNames.update(context.kerning.classDefs.keys())
 
     # Generate common class names first so that common classes are correctly
