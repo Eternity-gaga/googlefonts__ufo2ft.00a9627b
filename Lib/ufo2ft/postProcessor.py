@@ -302,7 +302,7 @@ class PostProcessor:
 
     @staticmethod
     def _get_cff_version(otf):
-        if "CFF " in otf:
+        if "CFF" in otf:
             return CFFVersion.CFF
         elif "CFF2" in otf:
             return CFFVersion.CFF2
