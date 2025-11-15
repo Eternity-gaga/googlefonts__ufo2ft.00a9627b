@@ -200,8 +200,7 @@ def openTypeNamePreferredSubfamilyNameFallback(info):
 
 
 def openTypeNameWWSFamilyNameFallback(info):
-    # not yet supported
-    return None
+    return ""
 
 
 def openTypeNameWWSSubfamilyNameFallback(info):
