@@ -136,7 +136,7 @@ def parseAnchorName(
             key = anchorName
             number = None
 
-    if anchorName.startswith(markPrefix) and key:
+    if key and anchorName.startswith(markPrefix):
         if number is not None:
             raise ValueError("mark anchor cannot be numbered: %r" % anchorName)
         isMark = True
