@@ -163,8 +163,10 @@ class BaseFilter:
         raise NotImplementedError
 
     @property
+    @property
     def name(self):
-        return self.__class__.__name__
+        """Return the name of this filter class."""
+        return type(self).__name__
 
     def __call__(self, font, glyphSet=None):
         """Run this filter on all the included glyphs.
@@ -177,9 +179,9 @@ class BaseFilter:
         """
         fontName = _LazyFontName(font)
         if glyphSet is not None and getattr(glyphSet, "name", None):
-            logger.info("Running %s on %s-%s", self.name, fontName, glyphSet.name)
-        else:
             logger.info("Running %s on %s", self.name, fontName)
+        else:
+            logger.info("Running %s on %s-%s", self.name, fontName, glyphSet.name)
 
         if glyphSet is None:
             glyphSet = _GlyphSet.from_layer(font)

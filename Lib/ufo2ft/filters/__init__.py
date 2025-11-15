@@ -59,28 +59,34 @@ def loadFilters(ufo):
     one for the filters that are applied before decomposition of composite
     glyphs, another for the filters that are applied after decomposition.
     """
-    preFilters, postFilters = [], []
-    for filterDict in ufo.lib.get(FILTERS_KEY, []):
-        namespace = filterDict.get("namespace", "ufo2ft.filters")
-        try:
-            filterClass = getFilterClass(filterDict["name"], namespace)
-        except (ImportError, AttributeError):
-            from pprint import pformat
-
-            logger.exception("Failed to load filter: %s", pformat(filterDict))
-            continue
-        filterObj = filterClass(
-            *filterDict.get("args", []),
-            include=filterDict.get("include"),
-            exclude=filterDict.get("exclude"),
-            pre=filterDict.get("pre", False),
-            **filterDict.get("kwargs", {}),
-        )
-        if filterObj.pre:
-            preFilters.append(filterObj)
+    pre_filters = []
+    post_filters = []
+    
+    if FILTERS_KEY not in ufo.lib:
+        return pre_filters, post_filters
+        
+    filter_specs = ufo.lib[FILTERS_KEY]
+    if not isinstance(filter_specs, list):
+        logger.warning(f"Expected list of filters, got {type(filter_specs)}")
+        return pre_filters, post_filters
+        
+    for spec in filter_specs:
+        if isinstance(spec, str):
+            # Default to post-decomposition for backward compatibility
+            post_filters.append(loadFilterFromString(spec))
+        elif isinstance(spec, dict):
+            try:
+                filter_obj = loadFilterFromString(spec["name"])
+                if spec.get("pre", False):
+                    pre_filters.append(filter_obj)
+                else:
+                    post_filters.append(filter_obj)
+            except (KeyError, ValueError, TypeError, ImportError) as e:
+                logger.warning(f"Failed to load filter {spec}: {e}")
         else:
-            postFilters.append(filterObj)
-    return preFilters, postFilters
+            logger.warning(f"Ignoring invalid filter specification: {spec}")
+            
+    return pre_filters, post_filters
 
 
 def isValidFilter(klass):
@@ -92,14 +98,22 @@ def isValidFilter(klass):
            def __call__(self, font, glyphSet=None)
     """
     if not isclass(klass):
-        logger.error(f"{klass!r} is not a class")
         return False
-    if not callable(klass):
-        logger.error(f"{klass!r} is not callable")
+    
+    call_method = getattr(klass, '__call__', None)
+    if call_method is None:
         return False
-    if getfullargspec(klass.__call__).args != getfullargspec(BaseFilter.__call__).args:
-        logger.error(f"{klass!r} '__call__' method has incorrect signature")
+    
+    argspec = getfullargspec(call_method)
+    # Check args match: ['self', 'font', 'glyphSet']
+    if len(argspec.args) != 3:
         return False
+    if argspec.args[0] != 'self' or argspec.args[1] != 'font' or argspec.args[2] != 'glyphSet':
+        return False
+    # Check default for glyphSet is None
+    if argspec.defaults is None or len(argspec.defaults) != 1 or argspec.defaults[0] is not None:
+        return False
+    
     return True
 
 
