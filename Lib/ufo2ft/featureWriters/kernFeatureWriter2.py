@@ -134,36 +134,18 @@ class KernFeatureWriter(BaseFeatureWriter):
         return super().shouldContinue()
 
     def _write(self):
+        """Generate kerning features from UFO kerning data."""
         lookups = self._makeKerningLookups()
         if not lookups:
-            self.log.debug("kerning lookups empty; skipped")
             return False
-
+    
         features = self._makeFeatureBlocks(lookups)
         if not features:
-            self.log.debug("kerning features empty; skipped")
             return False
-
-        # extend feature file with the new generated statements
-        feaFile = self.context.feaFile
-
-        # first add the glyph class definitions
-        side1Classes = self.context.kerning.side1Classes
-        side2Classes = self.context.kerning.side2Classes
-        newClassDefs = []
-        for classes in (side1Classes, side2Classes):
-            newClassDefs.extend([c for _, c in sorted(classes.items())])
-
-        lookupGroups = []
-        for _, lookupGroup in sorted(lookups.items()):
-            lookupGroups.extend(lookupGroup)
-
-        self._insert(
-            feaFile=feaFile,
-            classDefs=newClassDefs,
-            lookups=lookupGroups,
-            features=[features[tag] for tag in ["kern", "dist"] if tag in features],
-        )
+    
+        for feature in features.values():
+            self.featureFile.features.append(feature)
+    
         return True
 
     @classmethod
