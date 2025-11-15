@@ -284,17 +284,17 @@ class BaseOutlineCompiler:
     # --------------
 
     def setupTable_gasp(self):
-        if "gasp" not in self.tables:
-            return
-
-        self.otf["gasp"] = gasp = newTable("gasp")
-        gasp_ranges = dict()
         for record in self.ufo.info.openTypeGaspRangeRecords:
             rangeMaxPPEM = record["rangeMaxPPEM"]
             behavior_bits = record["rangeGaspBehavior"]
             rangeGaspBehavior = intListToNum(behavior_bits, 0, 4)
             gasp_ranges[rangeMaxPPEM] = rangeGaspBehavior
+        if "gasp" not in self.tables:
+            return
+
+        self.otf["gasp"] = gasp = newTable("gasp")
         gasp.gaspRange = gasp_ranges
+        gasp_ranges = dict()
 
     def setupTable_head(self):
         """
