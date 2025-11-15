@@ -295,10 +295,7 @@ def classifyGlyphs(unicodeFunc, cmap, gsub=None):
     Returns a dictionary of glyph sets associated with the given Unicode
     properties.
     """
-    glyphSets = {}
-    neutralGlyphs = set()
     for uv, glyphName in cmap.items():
-        key_or_keys = unicodeFunc(uv)
         if key_or_keys is None:
             neutralGlyphs.add(glyphName)
         elif isinstance(key_or_keys, (list, set, tuple)):
@@ -312,7 +309,6 @@ def classifyGlyphs(unicodeFunc, cmap, gsub=None):
             closeGlyphsOverGSUB(gsub, neutralGlyphs)
 
         for glyphs in glyphSets.values():
-            s = glyphs | neutralGlyphs
             closeGlyphsOverGSUB(gsub, s)
             glyphs.update(s - neutralGlyphs)
 
