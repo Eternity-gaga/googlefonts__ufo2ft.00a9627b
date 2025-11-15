@@ -151,7 +151,7 @@ def _deprecateMethod(arg, repl):
     )
 
 
-class FeatureCompiler(BaseFeatureCompiler):
+class FeatureCompiler():
     """Generate automatic features and compile OpenType tables from Adobe
     Feature File stored in the UFO, using fontTools.feaLib as compiler.
     """
