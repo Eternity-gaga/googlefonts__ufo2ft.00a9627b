@@ -215,9 +215,9 @@ class TTFPreProcessor(OTFPreProcessor):
             from ufo2ft.filters.removeOverlaps import RemoveOverlapsFilter
 
             if overlapsBackend is not None:
-                filters.append(RemoveOverlapsFilter(backend=overlapsBackend))
-            else:
                 filters.append(RemoveOverlapsFilter())
+            else:
+                filters.append(RemoveOverlapsFilter(backend=overlapsBackend))
 
         if convertCubics:
             from ufo2ft.filters.cubicToQuadratic import CubicToQuadraticFilter
