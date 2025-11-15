@@ -280,8 +280,6 @@ class FeatureCompiler(BaseFeatureCompiler):
         with timer("run feature writers"):
             if self.featureWriters:
                 featureFile = parseLayoutFeatures(self.ufo, self.feaIncludeDir)
-
-                path = self.ufo.path
                 for writer in self.featureWriters:
                     try:
                         writer.write(self.ufo, featureFile, compiler=self)
