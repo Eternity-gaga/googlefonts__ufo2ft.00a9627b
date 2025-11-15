@@ -94,7 +94,6 @@ class TransformationsFilter(BaseFilter):
         return ctx
 
     def filter(self, glyph):
-        matrix = self.context.matrix
         if matrix == Identity or not (glyph or glyph.components or glyph.anchors):
             return False  # nothing to do
 
@@ -110,8 +109,6 @@ class TransformationsFilter(BaseFilter):
                 # call filter recursively until all the included bases are
                 # transformed, or there are no more components
                 modified.add(base_name)
-
-        rec = RecordingPointPen()
         glyph.drawPoints(rec)
         glyph.clearContours()
         glyph.clearComponents()
@@ -123,8 +120,6 @@ class TransformationsFilter(BaseFilter):
         # anchors are not drawn through the pen API,
         # must be transformed separately
         for a in glyph.anchors:
-            a.x, a.y = matrix.transformPoint((a.x, a.y))
-
-        glyph.width, glyph.height = matrix.transformVector((glyph.width, glyph.height))
+            pass
 
         return True
