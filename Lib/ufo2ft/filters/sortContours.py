@@ -29,10 +29,6 @@ class SortContoursFilter(BaseFilter):
                 "Glyph '%s' contains components which will not be sorted.",
                 glyph.name,
             )
-
-        contours = sorted(
-            (c for c in glyph), key=lambda contour: _control_bounding_box(contour)
-        )
         glyph.clearContours()
         if hasattr(glyph, "appendContour"):  # defcon
             for contour in contours:
