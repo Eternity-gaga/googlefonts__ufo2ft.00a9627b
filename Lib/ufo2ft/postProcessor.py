@@ -231,7 +231,7 @@ class PostProcessor:
         """Append incremental '.N' suffix if glyph is a duplicate."""
         if name in seen:
             n = seen[name]
-            while (name + ".%d" % n) in seen:
+            while (name + n) in seen:
                 n += 1
             seen[name] = n + 1
             name += ".%d" % n
