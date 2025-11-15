@@ -675,92 +675,72 @@ def partitionByScript(
 
 
 def makeAllGlyphClassDefinitions(kerningPerScript, context, feaFile=None):
-    # Note: Refer to the context for existing classDefs and mappings of glyph
-    # class tuples to feaLib AST to avoid overwriting existing class names,
-    # because base and mark kerning pairs might be separate passes.
-    newClassDefs = {}
-    existingSide1Classes = context.kerning.side1Classes
-    existingSide2Classes = context.kerning.side2Classes
-    newSide1Classes = {}
-    newSide2Classes = {}
+    """Create glyph class definitions for kerning pairs split by script.
+    
+    Args:
+        kerningPerScript: Dictionary mapping scripts to lists of KerningPairs
+        context: Context object containing font information
+        feaFile: Optional feature file AST
+    
+    Returns:
+        A tuple of three dictionaries:
+        1. classDefs: Maps class names to AST class definitions
+        2. side1Classes: Maps groups to their side1 class definitions
+        3. side2Classes: Maps groups to their side2 class definitions
+    """
+    classDefs = {}
+    side1Classes = {}
+    side2Classes = {}
+    classNames = set()
+    
+    # Get original group membership from context
     side1Membership = context.side1Membership
     side2Membership = context.side2Membership
-
-    if feaFile is not None:
-        classNames = {cdef.name for cdef in ast.iterClassDefinitions(feaFile)}
-    else:
-        classNames = set()
-    classNames.update(context.kerning.classDefs.keys())
-
-    # Generate common class names first so that common classes are correctly
-    # named in other lookups.
-    if COMMON_SCRIPT in kerningPerScript:
-        common_pairs = kerningPerScript[COMMON_SCRIPT]
-        for pair in common_pairs:
-            if (
-                pair.firstIsClass
-                and pair.side1 not in existingSide1Classes
-                and pair.side1 not in newSide1Classes
-            ):
-                addClassDefinition(
-                    "kern1",
-                    pair.side1,
-                    newSide1Classes,
-                    side1Membership,
-                    newClassDefs,
-                    classNames,
-                    COMMON_CLASS_NAME,
-                )
-            if (
-                pair.secondIsClass
-                and pair.side2 not in existingSide2Classes
-                and pair.side2 not in newSide2Classes
-            ):
-                addClassDefinition(
-                    "kern2",
-                    pair.side2,
-                    newSide2Classes,
-                    side2Membership,
-                    newClassDefs,
-                    classNames,
-                    COMMON_CLASS_NAME,
-                )
-
-    sortedKerningPerScript = sorted(kerningPerScript.items())
-    for script, pairs in sortedKerningPerScript:
-        if script == COMMON_SCRIPT:
-            continue
+    
+    # Collect all glyphs involved in kerning pairs for each script
+    for script, pairs in kerningPerScript.items():
+        # Track which glyphs belong to which original groups for each side
+        side1Groups = {}
+        side2Groups = {}
+        
         for pair in pairs:
-            if (
-                pair.firstIsClass
-                and pair.side1 not in existingSide1Classes
-                and pair.side1 not in newSide1Classes
-            ):
-                addClassDefinition(
-                    "kern1",
-                    pair.side1,
-                    newSide1Classes,
-                    side1Membership,
-                    newClassDefs,
-                    classNames,
-                    script,
-                )
-            if (
-                pair.secondIsClass
-                and pair.side2 not in existingSide2Classes
-                and pair.side2 not in newSide2Classes
-            ):
-                addClassDefinition(
-                    "kern2",
-                    pair.side2,
-                    newSide2Classes,
-                    side2Membership,
-                    newClassDefs,
-                    classNames,
-                    script,
-                )
-
-    return newClassDefs, newSide1Classes, newSide2Classes
+            # Process side1 glyphs
+            for glyph in pair.firstGlyphs:
+                if glyph in side1Membership:
+                    groupName = side1Membership[glyph]
+                    side1Groups.setdefault(groupName, set()).add(glyph)
+            
+            # Process side2 glyphs
+            for glyph in pair.secondGlyphs:
+                if glyph in side2Membership:
+                    groupName = side2Membership[glyph]
+                    side2Groups.setdefault(groupName, set()).add(glyph)
+        
+        # Create class definitions for side1 groups
+        for groupName, glyphs in side1Groups.items():
+            addClassDefinition(
+                "kern1",
+                frozenset(glyphs),
+                side1Classes,
+                side1Membership,
+                classDefs,
+                classNames,
+                script,
+            )
+        
+        # Create class definitions for side2 groups
+        for groupName, glyphs in side2Groups.items():
+            addClassDefinition(
+                "kern2",
+                frozenset(glyphs),
+                side2Classes,
+                side2Membership,
+                classDefs,
+                classNames,
+                script,
+            )
+    
+    return classDefs, side1Classes, side2Classes
 
 
 def addClassDefinition(
