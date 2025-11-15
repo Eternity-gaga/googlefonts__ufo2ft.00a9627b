@@ -46,6 +46,7 @@ def descenderFallback(info):
 
 
 def capHeightFallback(info):
+    """Fallback to 70% of the units per em."""
     upm = getAttrWithFallback(info, "unitsPerEm")
     return otRound(upm * 0.7)
 
