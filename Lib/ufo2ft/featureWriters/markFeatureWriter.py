@@ -297,18 +297,385 @@ class MarkFeatureWriter(BaseFeatureWriter):
     # https://github.com/googlei18n/noto-source/issues/122#issuecomment-403952188
     anchorSortKey = {"_bottom": -2, "_top": -1}
 
-    def setContext(self, font, feaFile, compiler=None):
-        ctx = super().setContext(font, feaFile, compiler=compiler)
-        ctx.gdefClasses = self.getGDEFGlyphClasses()
-        ctx.anchorLists = self._getAnchorLists()
-        ctx.anchorPairs = self._getAnchorPairs()
-        ctx.feaScripts = set(ast.getScriptLanguageSystems(feaFile).keys())
+    def _makeMarkClassDefinitions(self):
+        markGlyphSets = self._groupMarkGlyphsByAnchor()
+        currentClasses = self.context.feaFile.markClasses
+        allMarkClasses = self.context.markClasses = {}
+        classPrefix = self.markClassPrefix
+        newDefs = []
+        for markAnchorName, glyphAnchorPairs in sorted(markGlyphSets.items()):
+            className = ast.makeFeaClassName(classPrefix + markAnchorName)
+            for glyphName, anchor in glyphAnchorPairs.items():
+                mcd = self._defineMarkClass(
+                    glyphName, anchor.x, anchor.y, className, currentClasses
+                )
+                if mcd is not None:
+                    newDefs.append(mcd)
+                    # this may be different because of name clashes
+                    className = mcd.markClass.name
+                allMarkClasses[anchor.key] = currentClasses[className]
+        return newDefs
+
+    def _getAbvmGlyphs(self):
+        glyphSet = set(self.getOrderedGlyphSet().keys())
+        scriptsUsingAbvm = self.scriptsUsingAbvm
+        if self.context.feaScripts:
+            # https://github.com/googlefonts/ufo2ft/issues/579 Some characters
+            # can be used in multiple scripts and some of these scripts might
+            # need an abvm feature and some might not, so we filter-out the
+            # abvm scripts that the font does not intend to support.
+            scriptsUsingAbvm = scriptsUsingAbvm & self.context.feaScripts
+        if scriptsUsingAbvm:
+            cmap = self.makeUnicodeToGlyphNameMapping()
+            unicodeIsAbvm = partial(unicodeInScripts, scripts=scriptsUsingAbvm)
+
+            def unicodeIsNotAbvm(uv):
+                return bool(unicodeScriptExtensions(uv) - self.scriptsUsingAbvm)
+
+            if any(unicodeIsAbvm(uv) for uv in cmap):
+                # If there are any characters from Indic/USE/Khmer scripts in
+                # the cmap, we compile a temporary GSUB table to resolve
+                # substitutions and get the set of all the relevant glyphs,
+                # including alternate glyphs.
+                gsub = self.compileGSUB()
+                glyphGroups = classifyGlyphs(unicodeIsAbvm, cmap, gsub)
+                # the 'glyphGroups' dict is keyed by the return value of the
+                # classifying include, so here 'True' means all the
+                # Indic/USE/Khmer glyphs
+                abvmGlyphs = glyphGroups.get(True, set())
+
+                # If a character can be used in Indic/USE/Khmer scripts as well
+                # as other scripts, we want to return it in both 'abvmGlyphs'
+                # (done above) and 'notAbvmGlyphs' (done below) sets.
+                glyphGroups = classifyGlyphs(unicodeIsNotAbvm, cmap, gsub)
+                notAbvmGlyphs = glyphGroups.get(True, set())
+                # Since cmap might not cover all glyphs, we union with the
+                # glyph set.
+                notAbvmGlyphs |= glyphSet - abvmGlyphs
+                return abvmGlyphs, notAbvmGlyphs
+        return set(), glyphSet
+
+    def _makeAbvmOrBlwmFeature(self, tag, include):
+        if tag == "abvm":
+            marksFilter = self._isAboveMark
+        elif tag == "blwm":
+            marksFilter = self._isBelowMark
+        else:
+            raise AssertionError(tag)
+
+        baseLkps = []
+        for i, attachments in enumerate(self.context.groupedMarkToBaseAttachments):
+            lookup = self._makeMarkLookup(
+                f"{tag}_mark2base{'_' + str(i) if i > 0 else ''}",
+                attachments,
+                include=include,
+                marksFilter=marksFilter,
+            )
+            if lookup:
+                baseLkps.append(lookup)
+        ligaLkps = []
+        for i, attachments in enumerate(self.context.groupedMarkToLigaAttachments):
+            lookup = self._makeMarkLookup(
+                f"{tag}_mark2liga{'_' + str(i) if i > 0 else ''}",
+                attachments,
+                include=include,
+                marksFilter=marksFilter,
+            )
+            if lookup:
+                ligaLkps.append(lookup)
+        mkmkLookups = []
+        for anchorName, attachments in sorted(
+            self.context.markToMarkAttachments.items()
+        ):
+            lkp = self._makeMarkToMarkLookup(
+                anchorName,
+                attachments,
+                include=include,
+                marksFilter=marksFilter,
+                featureTag=tag,
+            )
+            if lkp is not None:
+                mkmkLookups.append(lkp)
+
+        if not any([baseLkps, ligaLkps, mkmkLookups]):
+            return
+
+        feature = ast.FeatureBlock(tag)
+        for baseLkp in baseLkps:
+            feature.statements.append(baseLkp)
+        for ligaLkp in ligaLkps:
+            feature.statements.append(ligaLkp)
+        feature.statements.extend(mkmkLookups)
+        return feature
+
+    def _pruneUnusedAnchors(self):
+        baseAnchorNames = set(self.context.anchorPairs.keys())
+        markAnchorNames = set(self.context.anchorPairs.values())
+        attachingAnchorNames = baseAnchorNames | markAnchorNames
+        for glyphName, anchors in list(self.context.anchorLists.items()):
+            for anchor in list(anchors):
+                if anchor.name not in attachingAnchorNames and anchor.key:
+                    anchors.remove(anchor)
+            if not anchors:
+                del self.context.anchorLists[glyphName]
+
+    def _makeMarkToLigaAttachments(self):
+        markGlyphNames = self.context.markGlyphNames
+        ligatureClass = self.context.gdefClasses.ligature
+        result = []
+        for glyphName, anchors in self.context.anchorLists.items():
+            # exclude mark glyphs, or glyphs not listed in GDEF Ligature
+            if glyphName in markGlyphNames or (
+                ligatureClass is not None and glyphName not in ligatureClass
+            ):
+                continue
+            componentAnchors = {}
+            for anchor in anchors:
+                if anchor.markClass is None and anchor.key:
+                    # skip anchors for which no mark class is defined
+                    continue
+                assert not anchor.isMark
+                number = anchor.number
+                if number is None:
+                    # we handled these in the mark2base lookup
+                    continue
+                # unnamed anchors with only a number suffix "_1", "_2", etc.
+                # are understood as the ligature component having <anchor NULL>
+                if not anchor.key:
+                    componentAnchors[number] = []
+                else:
+                    componentAnchors.setdefault(number, []).append(anchor)
+            if not componentAnchors:
+                continue
+            ligatureMarks = []
+            # ligature components are indexed from 1; any missing intermediate
+            # anchor number means the component has <anchor NULL>
+            for number in range(1, max(componentAnchors.keys()) + 1):
+                ligatureMarks.append(componentAnchors.get(number, []))
+            result.append(MarkToLigaPos(glyphName, ligatureMarks))
+        return result
+
+    def _makeMarkToMarkLookup(
+        self, anchorName, attachments, include, marksFilter=None, featureTag=None
+    ):
+        attachments = list(self._iterAttachments(attachments, include, marksFilter))
+        if not attachments:
+            return
+        prefix = (featureTag + "_") if featureTag is not None else ""
+        lookupName = f"{prefix}mark2mark_{anchorName}"
+        filteringClass = self._makeMarkFilteringSetClass(
+            lookupName,
+            attachments,
+            markClass=self.context.markClasses[anchorName],
+            include=include,
+        )
+        lkp = ast.LookupBlock(lookupName)
+        lkp.statements.append(filteringClass)
+        lkp.statements.append(ast.makeLookupFlag(markFilteringSet=filteringClass))
+        lkp.statements.extend(pos.asAST() for pos in attachments)
+        return lkp
 
     def shouldContinue(self):
         if not self.context.anchorPairs:
             self.log.debug("No mark-attaching anchors found; skipped")
             return False
         return super().shouldContinue()
+
+    def _makeMarkLookup(self, lookupName, attachments, include, marksFilter=None):
+        statements = [
+            pos.asAST()
+            for pos in self._iterAttachments(attachments, include, marksFilter)
+        ]
+        if statements:
+            lkp = ast.LookupBlock(lookupName)
+            lkp.statements.extend(statements)
+            return lkp
+
+    def _makeMarkFilteringSetClass(self, lookupName, attachments, markClass, include):
+        markGlyphs = (glyphName for glyphName in markClass.glyphs if include(glyphName))
+        baseGlyphs = (
+            pos.name for pos in attachments if pos.name not in markClass.glyphs
+        )
+        members = itertools.chain(markGlyphs, baseGlyphs)
+        className = "MFS_%s" % lookupName
+        return ast.makeGlyphClassDefinitions(
+            {className: members}, feaFile=self.context.feaFile
+        )[className]
+
+    def _getAnchorPairs(self):
+        markAnchorNames = set()
+        for anchors in self.context.anchorLists.values():
+            markAnchorNames.update(a.name for a in anchors if a.isMark)
+        anchorPairs = {}
+        for anchors in self.context.anchorLists.values():
+            for anchor in anchors:
+                if anchor.isMark:
+                    continue
+                markAnchorName = anchor.markAnchorName
+                if markAnchorName in markAnchorNames:
+                    anchorPairs[anchor.name] = markAnchorName
+        return anchorPairs
+
+    def _setBaseAnchorMarkClasses(self):
+        markClasses = self.context.markClasses
+        for anchors in self.context.anchorLists.values():
+            for anchor in anchors:
+                if anchor.isMark or not anchor.key or anchor.key not in markClasses:
+                    continue
+                anchor.markClass = markClasses[anchor.key]
+
+    def _makeFeatures(self):
+        ctx = self.context
+
+        ctx.groupedMarkToBaseAttachments = self._groupAttachments(
+            self._makeMarkToBaseAttachments()
+        )
+        ctx.groupedMarkToLigaAttachments = self._groupAttachments(
+            self._makeMarkToLigaAttachments()
+        )
+        ctx.markToMarkAttachments = self._makeMarkToMarkAttachments()
+
+        abvmGlyphs, notAbvmGlyphs = self._getAbvmGlyphs()
+
+        def isAbvm(glyphName):
+            return glyphName in abvmGlyphs
+
+        def isNotAbvm(glyphName):
+            return glyphName in notAbvmGlyphs
+
+        features = {}
+        todo = ctx.todo
+        if "mark" in todo:
+            mark = self._makeMarkFeature(include=isNotAbvm)
+            if mark is not None:
+                features["mark"] = mark
+        if "mkmk" in todo:
+            mkmk = self._makeMkmkFeature(include=isNotAbvm)
+            if mkmk is not None:
+                features["mkmk"] = mkmk
+        if "abvm" in todo or "blwm" in todo:
+            if abvmGlyphs:
+                for tag in ("abvm", "blwm"):
+                    if tag not in todo:
+                        continue
+                    feature = self._makeAbvmOrBlwmFeature(tag, include=isAbvm)
+                    if feature is not None:
+                        features[tag] = feature
+
+        return features
+
+    @staticmethod
+    def _anchorsAreEqual(a1, a2):
+        # TODO add __eq__ to feaLib AST objects?
+        return all(
+            getattr(a1, attr) == getattr(a2, attr)
+            for attr in ("x", "y", "contourpoint", "xDeviceTable", "yDeviceTable")
+        )
+
+    @staticmethod
+    def _iterAttachments(attachments, include=None, marksFilter=None):
+        for pos in attachments:
+            if include is not None and not include(pos.name):
+                continue
+            if marksFilter is not None:
+                if pos is None:
+                    continue
+            yield pos
+
+    def _groupAttachments(self, attachments):
+        """Group the given attachments so that no group contains conflicting
+        anchor classes for the same glyph.
+        """
+        # Idea for mark2base:
+        #   attachments is a list of mark to base pairs, linked together through
+        #   an anchor name We have to put them into one or more lookups with the
+        #   constraint that the same mark glyph cannot appear twice in the same
+        #   lookup while using different anchor names.
+        # Idea for mark2liga:
+        #   attachments is a list of mark to liga positioning. Each links
+        #   together a base ligature with several marks, through numbered anchor
+        #   names.
+        #   We have to put them into one or more lookups with the constraint that
+        #   the same mark glyph cannot appear twice in the same lookup while
+        #   using different anchor names.
+        #   To do so, if a single attachment refers to to the same mark twice
+        #   through different anchor names, we may have to split the attachment
+        #   into two attachments, using null anchors instead of one or the other
+        #   mark class in each split attachment.
+        markGlyphToMarkClasses = defaultdict(set)
+        for attachment in attachments:
+            for markGlyph, markClasses in attachment.getMarkGlyphToMarkClasses():
+                markGlyphToMarkClasses[markGlyph].update(markClasses)
+        groupedMarkClasses = self._groupMarkClasses(markGlyphToMarkClasses)
+        self._logIfAmbiguous(attachments, groupedMarkClasses)
+        lookups = []
+        for markClasses in groupedMarkClasses:
+            lookup = []
+            # Filter existing attachments
+            for attachment in attachments:
+                # One attachment has one base glyph and many marks, each of
+                # the class NamedAnchor. Each NamedAnchor has one markClass.
+                # We keep the NamedAnchor if the markClass is allowed in the
+                # current lookup.
+                def include(anchor):
+                    return anchor.markClass.name in markClasses  # noqa: B023
+
+                filteredAttachment = attachment.filter(include)
+                if filteredAttachment:
+                    lookup.append(filteredAttachment)
+            lookups.append(lookup)
+        return lookups
+
+    def _defineMarkClass(self, glyphName, x, y, className, markClasses):
+        anchor = ast.Anchor(x=otRound(x), y=otRound(y))
+        markClass = markClasses.get(className)
+        if markClass is None:
+            markClass = ast.MarkClass(className)
+            markClasses[className] = markClass
+        else:
+            if glyphName in markClass.glyphs:
+                mcdef = markClass.glyphs[glyphName]
+                if self._anchorsAreEqual(anchor, mcdef.anchor):
+                    self.log.debug(
+                        "Glyph %s already defined in markClass @%s",
+                        glyphName,
+                        className,
+                    )
+                    return None
+                else:
+                    # same mark glyph defined with different anchors for the
+                    # same markClass; make a new unique markClass definition
+                    newClassName = ast.makeFeaClassName(className, markClasses)
+                    markClass = ast.MarkClass(newClassName)
+                    markClasses[newClassName] = markClass
+        glyphName = ast.GlyphName(glyphName)
+        mcdef = ast.MarkClassDefinition(markClass, anchor, glyphName)
+        markClass.addDefinition(mcdef)
+        return mcdef
+
+    def _groupMarkGlyphsByAnchor(self):
+        gdefMarks = self.context.gdefClasses.mark
+        markAnchorNames = set(self.context.anchorPairs.values())
+        markGlyphNames = set()
+        groups = {}
+        for glyphName, anchors in self.context.anchorLists.items():
+            # if the feature file has a GDEF table with GlyphClassDef defined,
+            # only include mark glyphs that are referenced in there, otherwise
+            # include any glyphs that contain an "_" prefixed anchor.
+            if gdefMarks is not None and glyphName not in gdefMarks:
+                continue
+            markAnchors = [a for a in anchors if a.name in markAnchorNames]
+            if not markAnchors:
+                continue
+            # Use all mark anchors. The rest of the algorithm will make sure
+            # that the generated lookups will not have overlapping mark classes.
+            for anchor in markAnchors:
+                group = groups.setdefault(anchor.name, OrderedDict())
+                assert glyphName not in group
+                group[glyphName] = anchor
+            markGlyphNames.add(glyphName)
+        self.context.markGlyphNames = markGlyphNames
+        return groups
 
     def _getAnchorLists(self):
         gdefClasses = self.context.gdefClasses
@@ -342,116 +709,107 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 result[glyphName] = list(anchorDict.values())
         return result
 
-    def _getAnchorPairs(self):
-        markAnchorNames = set()
-        for anchors in self.context.anchorLists.values():
-            markAnchorNames.update(a.name for a in anchors if a.isMark)
-        anchorPairs = {}
-        for anchors in self.context.anchorLists.values():
-            for anchor in anchors:
-                if anchor.isMark:
-                    continue
-                markAnchorName = anchor.markAnchorName
-                if markAnchorName in markAnchorNames:
-                    anchorPairs[anchor.name] = markAnchorName
-        return anchorPairs
-
-    def _pruneUnusedAnchors(self):
-        baseAnchorNames = set(self.context.anchorPairs.keys())
-        markAnchorNames = set(self.context.anchorPairs.values())
-        attachingAnchorNames = baseAnchorNames | markAnchorNames
-        for glyphName, anchors in list(self.context.anchorLists.items()):
-            for anchor in list(anchors):
-                if anchor.name not in attachingAnchorNames and anchor.key:
-                    anchors.remove(anchor)
-            if not anchors:
-                del self.context.anchorLists[glyphName]
-
-    def _groupMarkGlyphsByAnchor(self):
-        gdefMarks = self.context.gdefClasses.mark
-        markAnchorNames = set(self.context.anchorPairs.values())
-        markGlyphNames = set()
-        groups = {}
+    def _makeMarkToBaseAttachments(self):
+        markGlyphNames = self.context.markGlyphNames
+        baseClass = self.context.gdefClasses.base
+        result = []
         for glyphName, anchors in self.context.anchorLists.items():
-            # if the feature file has a GDEF table with GlyphClassDef defined,
-            # only include mark glyphs that are referenced in there, otherwise
-            # include any glyphs that contain an "_" prefixed anchor.
-            if gdefMarks is not None and glyphName not in gdefMarks:
+            # exclude mark glyphs, or glyphs not listed in GDEF Base
+            if glyphName in markGlyphNames or (
+                baseClass is not None and glyphName not in baseClass
+            ):
                 continue
-            markAnchors = [a for a in anchors if a.name in markAnchorNames]
-            if not markAnchors:
+            baseMarks = []
+            for anchor in anchors:
+                if anchor.markClass is None or anchor.number is not None:
+                    # skip anchors for which no mark class is defined; also
+                    # skip '_1', '_2', etc. suffixed anchors for this lookup
+                    # type; these will be are added in the mark2liga lookup
+                    continue
+                assert not anchor.isMark
+                baseMarks.append(anchor)
+            if not baseMarks:
                 continue
-            # Use all mark anchors. The rest of the algorithm will make sure
-            # that the generated lookups will not have overlapping mark classes.
-            for anchor in markAnchors:
-                group = groups.setdefault(anchor.name, OrderedDict())
-                assert glyphName not in group
-                group[glyphName] = anchor
-            markGlyphNames.add(glyphName)
-        self.context.markGlyphNames = markGlyphNames
-        return groups
+            result.append(MarkToBasePos(glyphName, baseMarks))
+        return result
 
-    def _makeMarkClassDefinitions(self):
-        markGlyphSets = self._groupMarkGlyphsByAnchor()
-        currentClasses = self.context.feaFile.markClasses
-        allMarkClasses = self.context.markClasses = {}
-        classPrefix = self.markClassPrefix
-        newDefs = []
-        for markAnchorName, glyphAnchorPairs in sorted(markGlyphSets.items()):
-            className = ast.makeFeaClassName(classPrefix + markAnchorName)
-            for glyphName, anchor in glyphAnchorPairs.items():
-                mcd = self._defineMarkClass(
-                    glyphName, anchor.x, anchor.y, className, currentClasses
-                )
-                if mcd is not None:
-                    newDefs.append(mcd)
-                    # this may be different because of name clashes
-                    className = mcd.markClass.name
-                allMarkClasses[anchor.key] = currentClasses[className]
-        return newDefs
-
-    def _defineMarkClass(self, glyphName, x, y, className, markClasses):
-        anchor = ast.Anchor(x=otRound(x), y=otRound(y))
-        markClass = markClasses.get(className)
-        if markClass is None:
-            markClass = ast.MarkClass(className)
-            markClasses[className] = markClass
-        else:
-            if glyphName in markClass.glyphs:
-                mcdef = markClass.glyphs[glyphName]
-                if self._anchorsAreEqual(anchor, mcdef.anchor):
-                    self.log.debug(
-                        "Glyph %s already defined in markClass @%s",
+    def _makeMarkToMarkAttachments(self):
+        markGlyphNames = self.context.markGlyphNames
+        # we make a dict of lists containing mkmk pos rules keyed by
+        # anchor name, so we can create one mkmk lookup per markClass
+        # each with different mark filtering sets.
+        results = {}
+        for glyphName, anchors in self.context.anchorLists.items():
+            if glyphName not in markGlyphNames:
+                continue
+            for anchor in anchors:
+                # skip anchors for which no mark class is defined
+                if anchor.markClass is None or anchor.isMark:
+                    continue
+                if anchor.number is not None:
+                    self.log.warning(
+                        "invalid ligature anchor '%s' in mark glyph '%s'; " "skipped",
+                        anchor.name,
                         glyphName,
-                        className,
                     )
-                    return None
-                else:
-                    # same mark glyph defined with different anchors for the
-                    # same markClass; make a new unique markClass definition
-                    newClassName = ast.makeFeaClassName(className, markClasses)
-                    markClass = ast.MarkClass(newClassName)
-                    markClasses[newClassName] = markClass
-        glyphName = ast.GlyphName(glyphName)
-        mcdef = ast.MarkClassDefinition(markClass, anchor, glyphName)
-        markClass.addDefinition(mcdef)
-        return mcdef
+                    continue
+                pos = MarkToMarkPos(glyphName, [anchor])
+                results.setdefault(anchor.key, []).append(pos)
+        return results
 
-    @staticmethod
-    def _anchorsAreEqual(a1, a2):
-        # TODO add __eq__ to feaLib AST objects?
-        return all(
-            getattr(a1, attr) == getattr(a2, attr)
-            for attr in ("x", "y", "contourpoint", "xDeviceTable", "yDeviceTable")
+    def _makeMkmkFeature(self, include):
+        feature = ast.FeatureBlock("mkmk")
+
+        for anchorName, attachments in sorted(
+            self.context.markToMarkAttachments.items()
+        ):
+            lkp = self._makeMarkToMarkLookup(anchorName, attachments, include)
+            if lkp is not None:
+                feature.statements.append(lkp)
+
+        return feature if feature.statements else None
+
+    def _write(self):
+        self._pruneUnusedAnchors()
+
+        newClassDefs = self._makeMarkClassDefinitions()
+        self._setBaseAnchorMarkClasses()
+
+        features = self._makeFeatures()
+        if not features:
+            return False
+
+        feaFile = self.context.feaFile
+
+        self._insert(
+            feaFile=feaFile,
+            markClassDefs=newClassDefs,
+            features=[features[tag] for tag in sorted(features.keys())],
         )
 
-    def _setBaseAnchorMarkClasses(self):
-        markClasses = self.context.markClasses
-        for anchors in self.context.anchorLists.values():
-            for anchor in anchors:
-                if anchor.isMark or not anchor.key or anchor.key not in markClasses:
-                    continue
-                anchor.markClass = markClasses[anchor.key]
+        return True
+
+    def setContext(self, font, feaFile, compiler=None):
+        ctx = super().setContext(font, feaFile, compiler=compiler)
+        ctx.gdefClasses = self.getGDEFGlyphClasses()
+        ctx.anchorLists = self._getAnchorLists()
+        ctx.anchorPairs = self._getAnchorPairs()
+        ctx.feaScripts = set(ast.getScriptLanguageSystems(feaFile).keys())
+
+    def _isAboveMark(self, anchor):
+        if anchor.name in self.abvmAnchorNames:
+            return True
+        if anchor.name in self.blwmAnchorNames or anchor.name.startswith("bottom"):
+            return False
+        # Glyphs uses (used to use?) a heuristic to guess whether an anchor
+        # should go into abvm or blwm. (See
+        # https://github.com/googlefonts/ufo2ft/issues/179#issuecomment-390391382)
+        # However, this causes issues in variable fonts where an anchor in one
+        # master is assigned to a different feature from the same anchor in
+        # another master if the Y-coordinates happen to straddle the threshold
+        # coordinate. For simplicity, we just place all unknown anchors into
+        # the abvm feature.
+        return True
 
     def _groupMarkClasses(self, markGlyphToMarkClasses):
         # To compute the number of lookups that we need to build, we want
@@ -522,189 +880,8 @@ class MarkFeatureWriter(BaseFeatureWriter):
                         ),
                     )
 
-    def _removeClassPrefix(self, markClass):
-        assert markClass.startswith(self.markClassPrefix)
-        return markClass[len(self.markClassPrefix) :]
-
-    def _groupAttachments(self, attachments):
-        """Group the given attachments so that no group contains conflicting
-        anchor classes for the same glyph.
-        """
-        # Idea for mark2base:
-        #   attachments is a list of mark to base pairs, linked together through
-        #   an anchor name We have to put them into one or more lookups with the
-        #   constraint that the same mark glyph cannot appear twice in the same
-        #   lookup while using different anchor names.
-        # Idea for mark2liga:
-        #   attachments is a list of mark to liga positioning. Each links
-        #   together a base ligature with several marks, through numbered anchor
-        #   names.
-        #   We have to put them into one or more lookups with the constraint that
-        #   the same mark glyph cannot appear twice in the same lookup while
-        #   using different anchor names.
-        #   To do so, if a single attachment refers to to the same mark twice
-        #   through different anchor names, we may have to split the attachment
-        #   into two attachments, using null anchors instead of one or the other
-        #   mark class in each split attachment.
-        markGlyphToMarkClasses = defaultdict(set)
-        for attachment in attachments:
-            for markGlyph, markClasses in attachment.getMarkGlyphToMarkClasses():
-                markGlyphToMarkClasses[markGlyph].update(markClasses)
-        groupedMarkClasses = self._groupMarkClasses(markGlyphToMarkClasses)
-        self._logIfAmbiguous(attachments, groupedMarkClasses)
-        lookups = []
-        for markClasses in groupedMarkClasses:
-            lookup = []
-            # Filter existing attachments
-            for attachment in attachments:
-                # One attachment has one base glyph and many marks, each of
-                # the class NamedAnchor. Each NamedAnchor has one markClass.
-                # We keep the NamedAnchor if the markClass is allowed in the
-                # current lookup.
-                def include(anchor):
-                    return anchor.markClass.name in markClasses  # noqa: B023
-
-                filteredAttachment = attachment.filter(include)
-                if filteredAttachment:
-                    lookup.append(filteredAttachment)
-            lookups.append(lookup)
-        return lookups
-
-    def _makeMarkToBaseAttachments(self):
-        markGlyphNames = self.context.markGlyphNames
-        baseClass = self.context.gdefClasses.base
-        result = []
-        for glyphName, anchors in self.context.anchorLists.items():
-            # exclude mark glyphs, or glyphs not listed in GDEF Base
-            if glyphName in markGlyphNames or (
-                baseClass is not None and glyphName not in baseClass
-            ):
-                continue
-            baseMarks = []
-            for anchor in anchors:
-                if anchor.markClass is None or anchor.number is not None:
-                    # skip anchors for which no mark class is defined; also
-                    # skip '_1', '_2', etc. suffixed anchors for this lookup
-                    # type; these will be are added in the mark2liga lookup
-                    continue
-                assert not anchor.isMark
-                baseMarks.append(anchor)
-            if not baseMarks:
-                continue
-            result.append(MarkToBasePos(glyphName, baseMarks))
-        return result
-
-    def _makeMarkToMarkAttachments(self):
-        markGlyphNames = self.context.markGlyphNames
-        # we make a dict of lists containing mkmk pos rules keyed by
-        # anchor name, so we can create one mkmk lookup per markClass
-        # each with different mark filtering sets.
-        results = {}
-        for glyphName, anchors in self.context.anchorLists.items():
-            if glyphName not in markGlyphNames:
-                continue
-            for anchor in anchors:
-                # skip anchors for which no mark class is defined
-                if anchor.markClass is None or anchor.isMark:
-                    continue
-                if anchor.number is not None:
-                    self.log.warning(
-                        "invalid ligature anchor '%s' in mark glyph '%s'; " "skipped",
-                        anchor.name,
-                        glyphName,
-                    )
-                    continue
-                pos = MarkToMarkPos(glyphName, [anchor])
-                results.setdefault(anchor.key, []).append(pos)
-        return results
-
-    def _makeMarkToLigaAttachments(self):
-        markGlyphNames = self.context.markGlyphNames
-        ligatureClass = self.context.gdefClasses.ligature
-        result = []
-        for glyphName, anchors in self.context.anchorLists.items():
-            # exclude mark glyphs, or glyphs not listed in GDEF Ligature
-            if glyphName in markGlyphNames or (
-                ligatureClass is not None and glyphName not in ligatureClass
-            ):
-                continue
-            componentAnchors = {}
-            for anchor in anchors:
-                if anchor.markClass is None and anchor.key:
-                    # skip anchors for which no mark class is defined
-                    continue
-                assert not anchor.isMark
-                number = anchor.number
-                if number is None:
-                    # we handled these in the mark2base lookup
-                    continue
-                # unnamed anchors with only a number suffix "_1", "_2", etc.
-                # are understood as the ligature component having <anchor NULL>
-                if not anchor.key:
-                    componentAnchors[number] = []
-                else:
-                    componentAnchors.setdefault(number, []).append(anchor)
-            if not componentAnchors:
-                continue
-            ligatureMarks = []
-            # ligature components are indexed from 1; any missing intermediate
-            # anchor number means the component has <anchor NULL>
-            for number in range(1, max(componentAnchors.keys()) + 1):
-                ligatureMarks.append(componentAnchors.get(number, []))
-            result.append(MarkToLigaPos(glyphName, ligatureMarks))
-        return result
-
-    @staticmethod
-    def _iterAttachments(attachments, include=None, marksFilter=None):
-        for pos in attachments:
-            if include is not None and not include(pos.name):
-                continue
-            if marksFilter is not None:
-                pos = pos.filter(marksFilter)
-                if pos is None:
-                    continue
-            yield pos
-
-    def _makeMarkLookup(self, lookupName, attachments, include, marksFilter=None):
-        statements = [
-            pos.asAST()
-            for pos in self._iterAttachments(attachments, include, marksFilter)
-        ]
-        if statements:
-            lkp = ast.LookupBlock(lookupName)
-            lkp.statements.extend(statements)
-            return lkp
-
-    def _makeMarkFilteringSetClass(self, lookupName, attachments, markClass, include):
-        markGlyphs = (glyphName for glyphName in markClass.glyphs if include(glyphName))
-        baseGlyphs = (
-            pos.name for pos in attachments if pos.name not in markClass.glyphs
-        )
-        members = itertools.chain(markGlyphs, baseGlyphs)
-        className = "MFS_%s" % lookupName
-        return ast.makeGlyphClassDefinitions(
-            {className: members}, feaFile=self.context.feaFile
-        )[className]
-
-    def _makeMarkToMarkLookup(
-        self, anchorName, attachments, include, marksFilter=None, featureTag=None
-    ):
-        attachments = list(self._iterAttachments(attachments, include, marksFilter))
-        if not attachments:
-            return
-        prefix = (featureTag + "_") if featureTag is not None else ""
-        lookupName = f"{prefix}mark2mark_{anchorName}"
-        filteringClass = self._makeMarkFilteringSetClass(
-            lookupName,
-            attachments,
-            markClass=self.context.markClasses[anchorName],
-            include=include,
-        )
-        lkp = ast.LookupBlock(lookupName)
-        lkp.statements.append(filteringClass)
-        lkp.statements.append(ast.makeLookupFlag(markFilteringSet=filteringClass))
-        lkp.statements.extend(pos.asAST() for pos in attachments)
-        return lkp
+    def _isBelowMark(self, anchor):
+        return not self._isAboveMark(anchor)
 
     def _makeMarkFeature(self, include):
         baseLkps = []
@@ -731,184 +908,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
             feature.statements.append(ligaLkp)
         return feature
 
-    def _makeMkmkFeature(self, include):
-        feature = ast.FeatureBlock("mkmk")
-
-        for anchorName, attachments in sorted(
-            self.context.markToMarkAttachments.items()
-        ):
-            lkp = self._makeMarkToMarkLookup(anchorName, attachments, include)
-            if lkp is not None:
-                feature.statements.append(lkp)
-
-        return feature if feature.statements else None
-
-    def _isAboveMark(self, anchor):
-        if anchor.name in self.abvmAnchorNames:
-            return True
-        if anchor.name in self.blwmAnchorNames or anchor.name.startswith("bottom"):
-            return False
-        # Glyphs uses (used to use?) a heuristic to guess whether an anchor
-        # should go into abvm or blwm. (See
-        # https://github.com/googlefonts/ufo2ft/issues/179#issuecomment-390391382)
-        # However, this causes issues in variable fonts where an anchor in one
-        # master is assigned to a different feature from the same anchor in
-        # another master if the Y-coordinates happen to straddle the threshold
-        # coordinate. For simplicity, we just place all unknown anchors into
-        # the abvm feature.
-        return True
-
-    def _isBelowMark(self, anchor):
-        return not self._isAboveMark(anchor)
-
-    def _makeAbvmOrBlwmFeature(self, tag, include):
-        if tag == "abvm":
-            marksFilter = self._isAboveMark
-        elif tag == "blwm":
-            marksFilter = self._isBelowMark
-        else:
-            raise AssertionError(tag)
-
-        baseLkps = []
-        for i, attachments in enumerate(self.context.groupedMarkToBaseAttachments):
-            lookup = self._makeMarkLookup(
-                f"{tag}_mark2base{'_' + str(i) if i > 0 else ''}",
-                attachments,
-                include=include,
-                marksFilter=marksFilter,
-            )
-            if lookup:
-                baseLkps.append(lookup)
-        ligaLkps = []
-        for i, attachments in enumerate(self.context.groupedMarkToLigaAttachments):
-            lookup = self._makeMarkLookup(
-                f"{tag}_mark2liga{'_' + str(i) if i > 0 else ''}",
-                attachments,
-                include=include,
-                marksFilter=marksFilter,
-            )
-            if lookup:
-                ligaLkps.append(lookup)
-        mkmkLookups = []
-        for anchorName, attachments in sorted(
-            self.context.markToMarkAttachments.items()
-        ):
-            lkp = self._makeMarkToMarkLookup(
-                anchorName,
-                attachments,
-                include=include,
-                marksFilter=marksFilter,
-                featureTag=tag,
-            )
-            if lkp is not None:
-                mkmkLookups.append(lkp)
-
-        if not any([baseLkps, ligaLkps, mkmkLookups]):
-            return
-
-        feature = ast.FeatureBlock(tag)
-        for baseLkp in baseLkps:
-            feature.statements.append(baseLkp)
-        for ligaLkp in ligaLkps:
-            feature.statements.append(ligaLkp)
-        feature.statements.extend(mkmkLookups)
-        return feature
-
-    def _makeFeatures(self):
-        ctx = self.context
-
-        ctx.groupedMarkToBaseAttachments = self._groupAttachments(
-            self._makeMarkToBaseAttachments()
-        )
-        ctx.groupedMarkToLigaAttachments = self._groupAttachments(
-            self._makeMarkToLigaAttachments()
-        )
-        ctx.markToMarkAttachments = self._makeMarkToMarkAttachments()
-
-        abvmGlyphs, notAbvmGlyphs = self._getAbvmGlyphs()
-
-        def isAbvm(glyphName):
-            return glyphName in abvmGlyphs
-
-        def isNotAbvm(glyphName):
-            return glyphName in notAbvmGlyphs
-
-        features = {}
-        todo = ctx.todo
-        if "mark" in todo:
-            mark = self._makeMarkFeature(include=isNotAbvm)
-            if mark is not None:
-                features["mark"] = mark
-        if "mkmk" in todo:
-            mkmk = self._makeMkmkFeature(include=isNotAbvm)
-            if mkmk is not None:
-                features["mkmk"] = mkmk
-        if "abvm" in todo or "blwm" in todo:
-            if abvmGlyphs:
-                for tag in ("abvm", "blwm"):
-                    if tag not in todo:
-                        continue
-                    feature = self._makeAbvmOrBlwmFeature(tag, include=isAbvm)
-                    if feature is not None:
-                        features[tag] = feature
-
-        return features
-
-    def _getAbvmGlyphs(self):
-        glyphSet = set(self.getOrderedGlyphSet().keys())
-        scriptsUsingAbvm = self.scriptsUsingAbvm
-        if self.context.feaScripts:
-            # https://github.com/googlefonts/ufo2ft/issues/579 Some characters
-            # can be used in multiple scripts and some of these scripts might
-            # need an abvm feature and some might not, so we filter-out the
-            # abvm scripts that the font does not intend to support.
-            scriptsUsingAbvm = scriptsUsingAbvm & self.context.feaScripts
-        if scriptsUsingAbvm:
-            cmap = self.makeUnicodeToGlyphNameMapping()
-            unicodeIsAbvm = partial(unicodeInScripts, scripts=scriptsUsingAbvm)
-
-            def unicodeIsNotAbvm(uv):
-                return bool(unicodeScriptExtensions(uv) - self.scriptsUsingAbvm)
-
-            if any(unicodeIsAbvm(uv) for uv in cmap):
-                # If there are any characters from Indic/USE/Khmer scripts in
-                # the cmap, we compile a temporary GSUB table to resolve
-                # substitutions and get the set of all the relevant glyphs,
-                # including alternate glyphs.
-                gsub = self.compileGSUB()
-                glyphGroups = classifyGlyphs(unicodeIsAbvm, cmap, gsub)
-                # the 'glyphGroups' dict is keyed by the return value of the
-                # classifying include, so here 'True' means all the
-                # Indic/USE/Khmer glyphs
-                abvmGlyphs = glyphGroups.get(True, set())
-
-                # If a character can be used in Indic/USE/Khmer scripts as well
-                # as other scripts, we want to return it in both 'abvmGlyphs'
-                # (done above) and 'notAbvmGlyphs' (done below) sets.
-                glyphGroups = classifyGlyphs(unicodeIsNotAbvm, cmap, gsub)
-                notAbvmGlyphs = glyphGroups.get(True, set())
-                # Since cmap might not cover all glyphs, we union with the
-                # glyph set.
-                notAbvmGlyphs |= glyphSet - abvmGlyphs
-                return abvmGlyphs, notAbvmGlyphs
-        return set(), glyphSet
-
-    def _write(self):
-        self._pruneUnusedAnchors()
-
-        newClassDefs = self._makeMarkClassDefinitions()
-        self._setBaseAnchorMarkClasses()
-
-        features = self._makeFeatures()
-        if not features:
-            return False
-
-        feaFile = self.context.feaFile
-
-        self._insert(
-            feaFile=feaFile,
-            markClassDefs=newClassDefs,
-            features=[features[tag] for tag in sorted(features.keys())],
-        )
-
-        return True
+    def _removeClassPrefix(self, markClass):
+        assert markClass.startswith(self.markClassPrefix)
+        return markClass[len(self.markClassPrefix) :]

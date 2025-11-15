@@ -106,10 +106,6 @@ def makeLookupFlag(flags=None, markAttachment=None, markFilteringSet=None):
         assert isinstance(markAttachment, ast.GlyphClassDefinition)
         markAttachment = ast.GlyphClassName(markAttachment)
 
-    if markFilteringSet is not None:
-        assert isinstance(markFilteringSet, ast.GlyphClassDefinition)
-        markFilteringSet = ast.GlyphClassName(markFilteringSet)
-
     return ast.LookupFlagStatement(
         value, markAttachment=markAttachment, markFilteringSet=markFilteringSet
     )
@@ -210,22 +206,18 @@ def getGDEFGlyphClasses(feaLib):
     """Return GDEF GlyphClassDef base/mark/ligature/component glyphs, or
     None if no GDEF table is defined in the feature file.
     """
-    for s in feaLib.statements:
-        if isinstance(s, ast.TableBlock) and s.name == "GDEF":
-            for st in s.statements:
-                if isinstance(st, ast.GlyphClassDefStatement):
-                    return _GDEFGlyphClasses(
-                        frozenset(st.baseGlyphs.glyphSet())
-                        if st.baseGlyphs is not None
-                        else frozenset(),
-                        frozenset(st.ligatureGlyphs.glyphSet())
-                        if st.ligatureGlyphs is not None
-                        else frozenset(),
-                        frozenset(st.markGlyphs.glyphSet())
-                        if st.markGlyphs is not None
-                        else frozenset(),
-                        frozenset(st.componentGlyphs.glyphSet())
-                        if st.componentGlyphs is not None
-                        else frozenset(),
-                    )
-    return _GDEFGlyphClasses(None, None, None, None)
+    gdef_table = findTable(feaLib, "GDEF")
+    if gdef_table is None:
+        return None
+    
+    base = ligature = mark = component = None
+    
+    for statement in gdef_table.statements:
+        if isinstance(statement, ast.GlyphClassDefStatement):
+            base = statement.baseGlyphs
+            ligature = statement.ligatureGlyphs
+            mark = statement.markGlyphs
+            component = statement.componentGlyphs
+            break
+    
+    return _GDEFGlyphClasses(base, ligature, mark, component)
