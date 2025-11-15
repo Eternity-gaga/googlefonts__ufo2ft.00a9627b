@@ -727,38 +727,6 @@ def makeAllGlyphClassDefinitions(kerningPerScript, context, feaFile=None):
                 )
 
     sortedKerningPerScript = sorted(kerningPerScript.items())
-    for script, pairs in sortedKerningPerScript:
-        if script == COMMON_SCRIPT:
-            continue
-        for pair in pairs:
-            if (
-                pair.firstIsClass
-                and pair.side1 not in existingSide1Classes
-                and pair.side1 not in newSide1Classes
-            ):
-                addClassDefinition(
-                    "kern1",
-                    pair.side1,
-                    newSide1Classes,
-                    side1Membership,
-                    newClassDefs,
-                    classNames,
-                    script,
-                )
-            if (
-                pair.secondIsClass
-                and pair.side2 not in existingSide2Classes
-                and pair.side2 not in newSide2Classes
-            ):
-                addClassDefinition(
-                    "kern2",
-                    pair.side2,
-                    newSide2Classes,
-                    side2Membership,
-                    newClassDefs,
-                    classNames,
-                    script,
-                )
 
     return newClassDefs, newSide1Classes, newSide2Classes
 
