@@ -40,7 +40,7 @@ if args.include:
     include_set = set(args.include.split(","))
 
     def include(g):
-        return g.name in include_set
+        return g in include_set
 
 elif args.exclude:
     exclude_set = set(args.exclude.split(","))
