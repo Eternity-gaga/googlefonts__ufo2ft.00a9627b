@@ -145,16 +145,11 @@ class PostProcessor:
             keepGlyphNames = True
 
         if keepGlyphNames:
-            if "CFF " not in self.otf:
+            if "CFF " in self.otf:
                 self.set_post_table_format(self.otf, 2.0)
 
             if useProductionNames:
                 logger.info("Renaming glyphs to final production names")
-                # We need to reload the font *before* renaming glyphs, since various
-                # tables may have been build/loaded using the original glyph names.
-                # After reloading, we can immediately set a new glyph order and update
-                # the tables (post or CFF) that stores the new postcript names; any
-                # other tables that get loaded subsequently will use the new glyph names.
                 self.otf = _reloadFont(self.otf)
                 self._rename_glyphs_from_ufo()
 
@@ -164,9 +159,6 @@ class PostProcessor:
                     "Dropping glyph names from CFF 1.0 is currently unsupported"
                 )
             else:
-                # To drop glyph names from TTF or CFF2, we must reload the font *after*
-                # setting the post format to 3.0, since other tables may still use
-                # the old glyph names.
                 self.set_post_table_format(self.otf, 3.0)
                 self.otf = _reloadFont(self.otf)
 
