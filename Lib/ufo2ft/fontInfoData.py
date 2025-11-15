@@ -205,7 +205,7 @@ def openTypeNameWWSFamilyNameFallback(info):
 
 
 def openTypeNameWWSSubfamilyNameFallback(info):
-    # not yet supported
+    """Fallback to None as WWS subfamily naming is not yet supported."""
     return None
 
 
