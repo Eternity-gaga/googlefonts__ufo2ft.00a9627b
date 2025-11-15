@@ -288,7 +288,6 @@ class TTFInterpolatablePreProcessor:
         ]
         self._conversionErrors = [
             (conversionError or DEFAULT_MAX_ERR)
-            * getAttrWithFallback(ufo.info, "unitsPerEm")
             for ufo in ufos
         ]
         self._reverseDirection = reverseDirection
