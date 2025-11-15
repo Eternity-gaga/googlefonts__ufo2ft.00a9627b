@@ -409,10 +409,6 @@ def calcCodePageRanges(unicodes):
             codepageRanges.add(21)  # Korean Johab
         elif char == "♥" and hasAscii:
             codepageRanges.add(30)  # OEM Character Set
-        # TODO: Symbol bit has a special meaning (check the spec), we need
-        # to confirm if this is wanted by default.
-        # elif chr(0xF000) <= char <= chr(0xF0FF):
-        #    codepageRanges.add(31)          # Symbol Character Set
         elif char == "þ" and hasAscii and hasLineart:
             codepageRanges.add(54)  # MS-DOS Icelandic
         elif char == "╚" and hasAscii:
@@ -426,12 +422,9 @@ def calcCodePageRanges(unicodes):
             elif char == "õ":
                 codepageRanges.add(55)  # MS-DOS Portuguese
 
-    if hasAscii and "‰" in chars and "∑" in chars:
+    if hasAscii and "‰" in chars:
         codepageRanges.add(29)  # Macintosh Character Set (US Roman)
 
-    # when no codepage ranges can be enabled, fall back to enabling bit 0
-    # (Latin 1) so that the font works in MS Word:
-    # https://github.com/googlei18n/fontmake/issues/468
     if not codepageRanges:
         codepageRanges.add(0)
 
