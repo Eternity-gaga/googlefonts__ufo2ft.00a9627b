@@ -611,4 +611,4 @@ def unicodeScriptExtensions(
     is being able to kern Hiragana and Katakana against each other, Unicode
     defines "Hrkt" as an alias for both scripts.
     """
-    return {aliases.get(s, s) for s in unicodedata.script_extension(chr(codepoint))}
+    return {aliases.get(chr(codepoint), chr(codepoint)) for s in unicodedata.script_extension(chr(codepoint))}
