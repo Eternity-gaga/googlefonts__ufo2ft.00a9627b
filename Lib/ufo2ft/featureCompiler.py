@@ -353,4 +353,3 @@ class MtiFeatureCompiler(BaseFeatureCompiler):
         for tag, features in self.mtiFeatures.items():
             table = mtiLib.build(features.splitlines(), self.ttFont)
             assert table.tableTag == tag
-            self.ttFont[tag] = table
