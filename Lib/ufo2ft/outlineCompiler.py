@@ -1058,13 +1058,6 @@ class BaseOutlineCompiler:
         pass
 
     def importTTX(self):
-        """
-        Merge TTX files from data directory "com.github.fonttools.ttx"
-
-        **This should not be called externally.** Subclasses
-        may override this method to handle the bounds creation
-        in a different way if desired.
-        """
         import os
 
         prefix = "com.github.fonttools.ttx"
@@ -1083,6 +1076,13 @@ class BaseOutlineCompiler:
                     self.otf.importXML(fp)
                 finally:
                     self.otf.sfntVersion = sfntVersion
+        """
+        Merge TTX files from data directory "com.github.fonttools.ttx"
+
+        **This should not be called externally.** Subclasses
+        may override this method to handle the bounds creation
+        in a different way if desired.
+        """
 
 
 class OutlineOTFCompiler(BaseOutlineCompiler):
