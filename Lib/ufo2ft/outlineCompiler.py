@@ -1146,19 +1146,23 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
 
     def compileGlyphs(self):
         """Compile and return the CFF T2CharStrings for this font."""
-        defaultWidth, nominalWidth = self.getDefaultAndNominalWidths()
-        # The real PrivateDict will be created later on in setupTable_CFF.
-        # For convenience here we use a namespace object to pass the default/nominal
-        # widths that we need to draw the charstrings when computing their bounds.
-        private = SimpleNamespace(
-            defaultWidthX=defaultWidth, nominalWidthX=nominalWidth
-        )
-        compiledGlyphs = {}
+        defaultWidthX, nominalWidthX = self.getDefaultAndNominalWidths()
+        strings = IndexedStrings()
+        private = PrivateDict(strings=strings)
+        private.rawDict.update(private.defaults)
+        if defaultWidthX:
+            private.rawDict["defaultWidthX"] = defaultWidthX
+        if nominalWidthX:
+            private.rawDict["nominalWidthX"] = nominalWidthX
+        globalSubrs = GlobalSubrsIndex(private=private)
+    
+        charStrings = {}
         for glyphName in self.glyphOrder:
             glyph = self.allGlyphs[glyphName]
-            cs = self.getCharStringForGlyph(glyph, private)
-            compiledGlyphs[glyphName] = cs
-        return compiledGlyphs
+            charString = self.getCharStringForGlyph(glyph, private, globalSubrs)
+            charStrings[glyphName] = charString
+    
+        return charStrings
 
     def makeGlyphsBoundingBoxes(self):
         """
