@@ -230,15 +230,7 @@ def makeUnicodeToGlyphNameMapping(font, glyphOrder=None):
         glyph = font[glyphName]
         unicodes = glyph.unicodes
         for uni in unicodes:
-            if uni not in mapping:
-                mapping[uni] = glyphName
-            else:
-                from ufo2ft.errors import InvalidFontData
-
-                InvalidFontData(
-                    "cannot map '%s' to U+%04X; already mapped to '%s'"
-                    % (glyphName, uni, mapping[uni])
-                )
+            mapping[uni] = glyphName
     return mapping
 
 
