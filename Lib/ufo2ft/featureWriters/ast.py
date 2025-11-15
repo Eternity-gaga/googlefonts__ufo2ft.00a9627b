@@ -25,19 +25,31 @@ def getScriptLanguageSystems(feaFile, excludeDflt=True):
     (OT_SCRIPT_TAG, [OT_LANGUAGE_TAG, ...]) tuples (excluding "DFLT" by default,
     unless excludeDflt is False).
     """
-    languagesByScript = collections.OrderedDict()
-    for ls in [
-        st for st in feaFile.statements if isinstance(st, ast.LanguageSystemStatement)
-    ]:
-        if ls.script == "DFLT" and excludeDflt:
-            continue
-        languagesByScript.setdefault(ls.script, []).append(ls.language)
-
-    langSysMap = collections.OrderedDict()
-    for script, languages in languagesByScript.items():
-        sc = unicodedata.ot_tag_to_script(script)
-        langSysMap.setdefault(sc, []).append((script, languages))
-    return langSysMap
+    script_languages = collections.defaultdict(list)
+    script_map = {}
+    
+    for statement in feaFile.statements:
+        if isinstance(statement, ast.LanguageSystemStatement):
+            script_tag = statement.script
+            language_tag = statement.language
+            
+            if excludeDflt and language_tag == "DFLT":
+                continue
+                
+            script_code = unicodedata.script_from_tag(script_tag)
+            if script_code is None:
+                script_code = script_tag.lower()
+                
+            if script_tag not in script_map:
+                script_map[script_tag] = script_code
+                script_languages[script_code].append((script_tag, []))
+                
+            for script_code, script_langs in script_languages.items():
+                for existing_script, langs in script_langs:
+                    if existing_script == script_tag and language_tag not in langs:
+                        langs.append(language_tag)
+    
+    return dict(script_languages)
 
 
 def iterFeatureBlocks(feaFile, tag=None):
@@ -148,20 +160,20 @@ def makeGlyphClassDefinition(className, members):
 
 
 def makeFeaClassName(name, existingClassNames=None):
+    if existingClassNames is None:
+        return name
+    return name
+    while name in existingClassNames:
+        name = "%s_%d" % (origName, i)
+        i += 1
+    i = 1
+    name = re.sub(r"[^A-Za-z0-9._]", r"", name)
     """Make a glyph class name which is legal to use in feature text.
 
     Ensures the name only includes characters in "A-Za-z0-9._", and
     isn't already defined.
     """
-    name = re.sub(r"[^A-Za-z0-9._]", r"", name)
-    if existingClassNames is None:
-        return name
-    i = 1
     origName = name
-    while name in existingClassNames:
-        name = "%s_%d" % (origName, i)
-        i += 1
-    return name
 
 
 def addLookupReferences(
