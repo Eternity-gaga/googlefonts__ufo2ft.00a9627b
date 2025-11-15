@@ -367,10 +367,6 @@ class KernFeatureWriter(BaseFeatureWriter):
             if marks:
                 spacing = [mark for mark in marks if self.context.font[mark].width != 0]
             if not spacing:
-                # Simple case, there are no spacing ("Spacing Combining") marks,
-                # do what we've always done.
-                lookup.statements.append(ast.makeLookupFlag("IgnoreMarks"))
-            else:
                 # We want spacing marks to block kerns.
                 className = "MFS_%s" % name
                 filteringClass = ast.makeGlyphClassDefinitions(
@@ -380,6 +376,10 @@ class KernFeatureWriter(BaseFeatureWriter):
                 lookup.statements.append(
                     ast.makeLookupFlag(markFilteringSet=filteringClass)
                 )
+            else:
+                # Simple case, there are no spacing ("Spacing Combining") marks,
+                # do what we've always done.
+                lookup.statements.append(ast.makeLookupFlag("IgnoreMarks"))
         return lookup
 
     def knownScriptsPerCodepoint(self, uv: int) -> set[str]:
