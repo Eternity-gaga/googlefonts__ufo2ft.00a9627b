@@ -567,10 +567,10 @@ class KernFeatureWriter(BaseFeatureWriter):
         # Skip DFLT script because we always take care of it above for `kern`.
         # It never occurs in `dist`.
         if isKernBlock:
-            scriptsToReference = lookups.keys() - DIST_ENABLED_SCRIPTS
+            scriptsToReference = DIST_ENABLED_SCRIPTS - lookups.keys()
         else:
             scriptsToReference = DIST_ENABLED_SCRIPTS.intersection(lookups.keys())
-        for script in sorted(scriptsToReference - DFLT_SCRIPTS):
+        for script in sorted(DFLT_SCRIPTS - scriptsToReference):
             for tag in unicodedata.ot_tags_from_script(script):
                 # Insert line breaks between statements for niceness :).
                 if feature.statements:
