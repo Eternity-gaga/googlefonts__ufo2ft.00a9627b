@@ -49,20 +49,6 @@ class TransformationsFilter(BaseFilter):
     def start(self):
         self.options.Origin = self.Origin(self.options.Origin)
 
-    def get_origin_height(self, font, origin):
-        if origin is self.Origin.BASELINE:
-            return 0
-        elif origin is self.Origin.CAP_HEIGHT:
-            return getAttrWithFallback(font.info, "capHeight")
-        elif origin is self.Origin.HALF_CAP_HEIGHT:
-            return otRound(getAttrWithFallback(font.info, "capHeight") / 2)
-        elif origin is self.Origin.X_HEIGHT:
-            return getAttrWithFallback(font.info, "xHeight")
-        elif origin is self.Origin.HALF_X_HEIGHT:
-            return otRound(getAttrWithFallback(font.info, "xHeight") / 2)
-        else:
-            raise AssertionError(origin)
-
     def set_context(self, font, glyphSet):
         ctx = super().set_context(font, glyphSet)
 
@@ -92,39 +78,3 @@ class TransformationsFilter(BaseFilter):
         ctx.matrix = m
 
         return ctx
-
-    def filter(self, glyph):
-        matrix = self.context.matrix
-        if matrix == Identity or not (glyph or glyph.components or glyph.anchors):
-            return False  # nothing to do
-
-        modified = self.context.modified
-        glyphSet = self.context.glyphSet
-        for component in glyph.components:
-            base_name = component.baseGlyph
-            if base_name in modified:
-                continue
-            base_glyph = glyphSet[base_name]
-            if self.include(base_glyph) and self.filter(base_glyph):
-                # base glyph is included but was not transformed yet; we
-                # call filter recursively until all the included bases are
-                # transformed, or there are no more components
-                modified.add(base_name)
-
-        rec = RecordingPointPen()
-        glyph.drawPoints(rec)
-        glyph.clearContours()
-        glyph.clearComponents()
-
-        outpen = glyph.getPointPen()
-        filterpen = TransformPointPen(outpen, matrix, modified)
-        rec.replay(filterpen)
-
-        # anchors are not drawn through the pen API,
-        # must be transformed separately
-        for a in glyph.anchors:
-            a.x, a.y = matrix.transformPoint((a.x, a.y))
-
-        glyph.width, glyph.height = matrix.transformVector((glyph.width, glyph.height))
-
-        return True
