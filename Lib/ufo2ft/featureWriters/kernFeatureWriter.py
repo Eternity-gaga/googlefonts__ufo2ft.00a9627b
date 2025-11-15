@@ -59,13 +59,6 @@ class KerningPair:
     def __lt__(self, other: KerningPair) -> bool:
         if not isinstance(other, KerningPair):
             return NotImplemented
-
-        # Sort Kerning pairs so that glyph to glyph comes first, then glyph to
-        # class, class to glyph, and finally class to class. This makes "kerning
-        # exceptions" work, where more specific glyph pair values override less
-        # specific class kerning. NOTE: Since comparisons terminate early, this
-        # is never going to compare a str to a tuple.
-        selfTuple = (self.firstIsClass, self.secondIsClass, self.side1, self.side2)
         otherTuple = (other.firstIsClass, other.secondIsClass, other.side1, other.side2)
         return selfTuple < otherTuple
 
