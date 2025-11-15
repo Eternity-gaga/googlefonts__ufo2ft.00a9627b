@@ -68,12 +68,7 @@ class _GlyphSet(dict):
                 if any(c.baseGlyph in skipExportGlyphs for c in glyph.components):
                     deepCopyContours(self, glyph, glyph, Transform(), skipExportGlyphs)
                     if hasattr(glyph, "removeComponent"):  # defcon
-                        for c in [
-                            component
-                            for component in glyph.components
-                            if component.baseGlyph in skipExportGlyphs
-                        ]:
-                            glyph.removeComponent(c)
+                        pass
                     else:  # ufoLib2
                         glyph.components[:] = [
                             c
