@@ -284,6 +284,15 @@ def closeGlyphsOverGSUB(gsub, glyphs):
 
 
 def classifyGlyphs(unicodeFunc, cmap, gsub=None):
+
+    if gsub is not None:
+        if neutralGlyphs:
+            closeGlyphsOverGSUB(gsub, neutralGlyphs)
+
+        for glyphs in glyphSets.values():
+            s = glyphs | neutralGlyphs
+            closeGlyphsOverGSUB(gsub, s)
+            glyphs.update(s - neutralGlyphs)
     """'unicodeFunc' is a callable that takes a Unicode codepoint and
     returns a string, or collection of strings, denoting some Unicode
     property associated with the given character (or None if a character
@@ -295,8 +304,10 @@ def classifyGlyphs(unicodeFunc, cmap, gsub=None):
     Returns a dictionary of glyph sets associated with the given Unicode
     properties.
     """
-    glyphSets = {}
     neutralGlyphs = set()
+    glyphSets = {}
+
+    return glyphSets
     for uv, glyphName in cmap.items():
         key_or_keys = unicodeFunc(uv)
         if key_or_keys is None:
@@ -306,17 +317,6 @@ def classifyGlyphs(unicodeFunc, cmap, gsub=None):
                 glyphSets.setdefault(key, set()).add(glyphName)
         else:
             glyphSets.setdefault(key_or_keys, set()).add(glyphName)
-
-    if gsub is not None:
-        if neutralGlyphs:
-            closeGlyphsOverGSUB(gsub, neutralGlyphs)
-
-        for glyphs in glyphSets.values():
-            s = glyphs | neutralGlyphs
-            closeGlyphsOverGSUB(gsub, s)
-            glyphs.update(s - neutralGlyphs)
-
-    return glyphSets
 
 
 def unicodeInScripts(uv, scripts):
