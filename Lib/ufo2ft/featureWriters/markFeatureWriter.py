@@ -530,45 +530,31 @@ class MarkFeatureWriter(BaseFeatureWriter):
         """Group the given attachments so that no group contains conflicting
         anchor classes for the same glyph.
         """
-        # Idea for mark2base:
-        #   attachments is a list of mark to base pairs, linked together through
-        #   an anchor name We have to put them into one or more lookups with the
-        #   constraint that the same mark glyph cannot appear twice in the same
-        #   lookup while using different anchor names.
-        # Idea for mark2liga:
-        #   attachments is a list of mark to liga positioning. Each links
-        #   together a base ligature with several marks, through numbered anchor
-        #   names.
-        #   We have to put them into one or more lookups with the constraint that
-        #   the same mark glyph cannot appear twice in the same lookup while
-        #   using different anchor names.
-        #   To do so, if a single attachment refers to to the same mark twice
-        #   through different anchor names, we may have to split the attachment
-        #   into two attachments, using null anchors instead of one or the other
-        #   mark class in each split attachment.
-        markGlyphToMarkClasses = defaultdict(set)
-        for attachment in attachments:
-            for markGlyph, markClasses in attachment.getMarkGlyphToMarkClasses():
-                markGlyphToMarkClasses[markGlyph].update(markClasses)
-        groupedMarkClasses = self._groupMarkClasses(markGlyphToMarkClasses)
-        self._logIfAmbiguous(attachments, groupedMarkClasses)
-        lookups = []
-        for markClasses in groupedMarkClasses:
-            lookup = []
-            # Filter existing attachments
-            for attachment in attachments:
-                # One attachment has one base glyph and many marks, each of
-                # the class NamedAnchor. Each NamedAnchor has one markClass.
-                # We keep the NamedAnchor if the markClass is allowed in the
-                # current lookup.
-                def include(anchor):
-                    return anchor.markClass.name in markClasses  # noqa: B023
-
-                filteredAttachment = attachment.filter(include)
-                if filteredAttachment:
-                    lookup.append(filteredAttachment)
-            lookups.append(lookup)
-        return lookups
+        # Build adjacency list where attachments are connected if they share mark glyphs
+        adjacency = defaultdict(set)
+        markGlyphToAttachments = defaultdict(set)
+    
+        for i, attachment in enumerate(attachments):
+            for markGlyph, _ in attachment.getMarkGlyphToMarkClasses():
+                for other in markGlyphToAttachments[markGlyph]:
+                    adjacency[i].add(other)
+                    adjacency[other].add(i)
+                markGlyphToAttachments[markGlyph].add(i)
+    
+        # Add isolated attachments (with no mark glyphs) to adjacency
+        for i in range(len(attachments)):
+            if i not in adjacency:
+                adjacency[i] = set()
+    
+        # Color the graph
+        colorGroups = colorGraph(adjacency)
+    
+        # Group attachments by their colors
+        groupedAttachments = []
+        for group in colorGroups:
+            groupedAttachments.append([attachments[i] for i in group])
+    
+        return groupedAttachments
 
     def _makeMarkToBaseAttachments(self):
         markGlyphNames = self.context.markGlyphNames
