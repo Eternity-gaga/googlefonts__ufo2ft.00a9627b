@@ -359,33 +359,30 @@ class TTFInterpolatablePreProcessor:
         return self.glyphSets
 
     def check_for_nonmatching_components(self, needs_decomposition):
-        # Look through all the glyphsets and if we find any glyphs
-        # where the transforms don't match across masters, we add it
-        # to the needs_decomposition list. See #507
-
-        all_glyphs = set.union(*[set(x.keys()) for x in self.glyphSets])
-
-        for glyph in all_glyphs:
-            if glyph in needs_decomposition:
-                continue  # We know there's an issue here
-            layers = [
-                glyphset[glyph] for glyphset in self.glyphSets if glyph in glyphset
-            ]
-
-            # Skip early if there aren't any components
-            component_counts = [len(layer.components) for layer in layers]
-            if not any(component_counts):
-                continue
-
-            # Other bits of the system will check for incompatible construction,
-            # we just want to stay alive.
-            for component_index in range(0, min(component_counts)):
-                # We only care about the two-by-twos; translations can differ
-                transforms = [
-                    layer.components[component_index].transformation[0:4]
-                    for layer in layers
-                ]
-
-                if any(transform != transforms[0] for transform in transforms):
-                    needs_decomposition.add(glyph)
+        """Check for glyphs with components that don't match across UFO masters.
+    
+        If found, add them to needs_decomposition set so they'll be decomposed in all masters.
+        This ensures interpolation compatibility.
+        """
+        if not needs_decomposition:
+            return
+    
+        # Get the first UFO's glyphset as reference
+        ref_glyphset = self.glyphSets[0]
+    
+        for glyph_name in needs_decomposition:
+            # Get the reference glyph's components
+            ref_glyph = ref_glyphset[glyph_name]
+            ref_comps = {c.baseGlyph for c in ref_glyph.components} if ref_glyph.components else set()
+        
+            # Compare with other UFOs
+            for glyphset in self.glyphSets[1:]:
+                if glyph_name not in glyphset:
+                    continue
+                glyph = glyphset[glyph_name]
+                comps = {c.baseGlyph for c in glyph.components} if glyph.components else set()
+            
+                # If components don't match, add to decomposition set
+                if comps != ref_comps:
+                    needs_decomposition.add(glyph_name)
                     break
