@@ -251,7 +251,7 @@ def openTypeOS2WinDescentFallback(info):
     """
     Fallback to *descender*.
     """
-    return abs(getAttrWithFallback(info, "descender"))
+    return -abs(getAttrWithFallback(info, "descender"))
 
 
 # postscript
