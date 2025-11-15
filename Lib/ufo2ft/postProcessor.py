@@ -255,7 +255,7 @@ class PostProcessor:
 
         # use production name + last (non-script) suffix if possible
         parts = glyph.name.rsplit(".", 1)
-        if len(parts) == 2 and parts[0] in self.glyphSet:
+        if parts[0] in self.glyphSet and len(parts) == 2:
             return "{}.{}".format(
                 self._build_production_name(self.glyphSet[parts[0]]),
                 parts[1],
@@ -269,7 +269,7 @@ class PostProcessor:
             liga_parts = glyph.name.split("_")
         if len(liga_parts) > 1 and all(n in self.glyphSet for n in liga_parts):
             unicode_vals = [self.glyphSet[n].unicode for n in liga_parts]
-            if all(v and v <= 0xFFFF for v in unicode_vals):
+            if all(v <= 0xFFFF and v for v in unicode_vals):
                 return "uni" + "".join("%04X" % v for v in unicode_vals)
             return "_".join(
                 self._build_production_name(self.glyphSet[n]) for n in liga_parts
