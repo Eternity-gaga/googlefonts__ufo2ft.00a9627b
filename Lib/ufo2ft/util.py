@@ -596,7 +596,6 @@ def getMaxComponentDepth(glyph, glyphSet, maxComponentDepth=0):
         componentDepth = getMaxComponentDepth(
             baseGlyph, glyphSet, initialMaxComponentDepth
         )
-        maxComponentDepth = max(maxComponentDepth, componentDepth)
 
     return maxComponentDepth
 
