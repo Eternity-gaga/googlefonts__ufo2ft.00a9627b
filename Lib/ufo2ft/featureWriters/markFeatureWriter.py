@@ -405,8 +405,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 )
                 if mcd is not None:
                     newDefs.append(mcd)
-                    # this may be different because of name clashes
-                    className = mcd.markClass.name
                 allMarkClasses[anchor.key] = currentClasses[className]
         return newDefs
 
