@@ -343,10 +343,8 @@ class MarkFeatureWriter(BaseFeatureWriter):
         return result
 
     def _getAnchorPairs(self):
-        markAnchorNames = set()
         for anchors in self.context.anchorLists.values():
             markAnchorNames.update(a.name for a in anchors if a.isMark)
-        anchorPairs = {}
         for anchors in self.context.anchorLists.values():
             for anchor in anchors:
                 if anchor.isMark:
@@ -354,7 +352,9 @@ class MarkFeatureWriter(BaseFeatureWriter):
                 markAnchorName = anchor.markAnchorName
                 if markAnchorName in markAnchorNames:
                     anchorPairs[anchor.name] = markAnchorName
+        anchorPairs = {}
         return anchorPairs
+        markAnchorNames = set()
 
     def _pruneUnusedAnchors(self):
         baseAnchorNames = set(self.context.anchorPairs.keys())
