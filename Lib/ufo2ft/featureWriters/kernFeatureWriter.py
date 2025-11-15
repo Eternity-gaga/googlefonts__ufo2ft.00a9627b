@@ -193,49 +193,6 @@ class KernFeatureWriter(BaseFeatureWriter):
     features = frozenset(["kern", "dist"])
     options = dict(ignoreMarks=True, quantization=1)
 
-    def setContext(self, font, feaFile, compiler=None):
-        ctx = super().setContext(font, feaFile, compiler=compiler)
-        ctx.gdefClasses = self.getGDEFGlyphClasses()
-        ctx.glyphSet = self.getOrderedGlyphSet()
-
-        # Remember which languages are defined for which OT tag, as all
-        # generated kerning needs to be registered for the script's `dflt`
-        # language, but also all those the designer defined manually. Otherwise,
-        # setting any language for a script would deactivate kerning.
-        feaLanguagesByScript = ast.getScriptLanguageSystems(feaFile, excludeDflt=False)
-        ctx.feaLanguagesByScript = {
-            otTag: languages
-            for _, languageSystems in feaLanguagesByScript.items()
-            for otTag, languages in languageSystems
-        }
-
-        # TODO: Also include substitution information from Designspace rules to
-        # correctly set the scripts of variable substitution glyphs, maybe add
-        # `glyphUnicodeMapping: dict[str, int] | None` to `BaseFeatureCompiler`?
-        cmap = self.makeUnicodeToGlyphNameMapping()
-        gsub = self.compileGSUB()
-        ctx.knownScripts = self.guessFontScripts()
-        scriptGlyphs = classifyGlyphs(self.knownScriptsPerCodepoint, cmap, gsub)
-        bidiGlyphs = classifyGlyphs(unicodeBidiType, cmap, gsub)
-        ctx.bidiGlyphs = bidiGlyphs
-
-        glyphScripts = {}
-        for script, glyphs in scriptGlyphs.items():
-            for g in glyphs:
-                glyphScripts.setdefault(g, set()).add(script)
-        ctx.glyphScripts = glyphScripts
-
-        ctx.kerning = self.getKerningData()
-
-        return ctx
-
-    def shouldContinue(self):
-        if not self.context.kerning.pairs:
-            self.log.debug("No kerning data; skipped")
-            return False
-
-        return super().shouldContinue()
-
     def _write(self):
         lookups = self._makeKerningLookups()
         if not lookups:
@@ -267,13 +224,22 @@ class KernFeatureWriter(BaseFeatureWriter):
         )
         return True
 
-    def getKerningData(self):
-        side1Groups, side2Groups = self.getKerningGroups()
-        pairs = self.getKerningPairs(side1Groups, side2Groups)
-        # side(1|2)Classes and classDefs will hold the feaLib AST to write out.
-        return SimpleNamespace(
-            side1Classes={}, side2Classes={}, classDefs={}, pairs=pairs
-        )
+    def shouldContinue(self):
+        if not self.context.kerning.pairs:
+            self.log.debug("No kerning data; skipped")
+            return False
+
+        return super().shouldContinue()
+
+    def knownScriptsPerCodepoint(self, uv: int) -> set[str]:
+        if not self.context.knownScripts:
+            # If there are no languagesystems and nothing to derive from Unicode
+            # codepoints, consider everything common; it'll all end in DFLT/dflt
+            # anyway.
+            return {COMMON_SCRIPT}
+        else:
+            script_extension = unicodeScriptExtensions(uv)
+            return script_extension & (self.context.knownScripts | DFLT_SCRIPTS)
 
     def getKerningGroups(self):
         font = self.context.font
@@ -303,34 +269,24 @@ class KernFeatureWriter(BaseFeatureWriter):
         self.context.side2Membership = side2Membership
         return side1Groups, side2Groups
 
-    def getKerningPairs(self, side1Classes, side2Classes):
-        glyphSet = self.context.glyphSet
-        font = self.context.font
-        kerning = font.kerning
-        quantization = self.options.quantization
+    def _makeKerningLookups(self):
+        marks = self.context.gdefClasses.mark
+        lookups = {}
+        pairs = self.context.kerning.pairs
 
-        kerning = font.kerning
-        result = []
-        for (side1, side2), value in kerning.items():
-            firstIsClass, secondIsClass = (side1 in side1Classes, side2 in side2Classes)
-            # Filter out pairs that reference missing groups or glyphs.
-            if not firstIsClass and side1 not in glyphSet:
-                continue
-            if not secondIsClass and side2 not in glyphSet:
-                continue
-            # Ignore zero-valued class kern pairs. They are the most general
-            # kerns, so they don't override anything else like glyph kerns would
-            # and zero is the default.
-            if firstIsClass and secondIsClass and value == 0:
-                continue
-            if firstIsClass:
-                side1 = side1Classes[side1]
-            if secondIsClass:
-                side2 = side2Classes[side2]
-            value = quantize(value, quantization)
-            result.append(KerningPair(side1, side2, value))
-
-        return result
+        if self.options.ignoreMarks:
+            basePairs, markPairs = self._splitBaseAndMarkPairs(
+                self.context.kerning.pairs, marks
+            )
+            if basePairs:
+                self._makeSplitScriptKernLookups(lookups, basePairs)
+            if markPairs:
+                self._makeSplitScriptKernLookups(
+                    lookups, markPairs, ignoreMarks=False, suffix="_marks"
+                )
+        else:
+            self._makeSplitScriptKernLookups(lookups, pairs)
+        return lookups
 
     def _makePairPosRule(self, pair, side1Classes, side2Classes, rtl=False):
         enumerated = pair.firstIsClass ^ pair.secondIsClass
@@ -358,107 +314,20 @@ class KernFeatureWriter(BaseFeatureWriter):
             enumerated=enumerated,
         )
 
-    def _makeKerningLookup(self, name, ignoreMarks=True):
-        lookup = ast.LookupBlock(name)
-        if ignoreMarks and self.options.ignoreMarks:
-            # We only want to filter the spacing marks
-            marks = self.context.gdefClasses.mark
-            spacing = []
-            if marks:
-                spacing = [mark for mark in marks if self.context.font[mark].width != 0]
-            if not spacing:
-                # Simple case, there are no spacing ("Spacing Combining") marks,
-                # do what we've always done.
-                lookup.statements.append(ast.makeLookupFlag("IgnoreMarks"))
-            else:
-                # We want spacing marks to block kerns.
-                className = "MFS_%s" % name
-                filteringClass = ast.makeGlyphClassDefinitions(
-                    {className: spacing}, feaFile=self.context.feaFile
-                )[className]
-                lookup.statements.append(filteringClass)
-                lookup.statements.append(
-                    ast.makeLookupFlag(markFilteringSet=filteringClass)
-                )
-        return lookup
-
-    def knownScriptsPerCodepoint(self, uv: int) -> set[str]:
-        if not self.context.knownScripts:
-            # If there are no languagesystems and nothing to derive from Unicode
-            # codepoints, consider everything common; it'll all end in DFLT/dflt
-            # anyway.
-            return {COMMON_SCRIPT}
-        else:
-            script_extension = unicodeScriptExtensions(uv)
-            return script_extension & (self.context.knownScripts | DFLT_SCRIPTS)
-
-    def _makeKerningLookups(self):
-        marks = self.context.gdefClasses.mark
-        lookups = {}
-        pairs = self.context.kerning.pairs
-
-        if self.options.ignoreMarks:
-            basePairs, markPairs = self._splitBaseAndMarkPairs(
-                self.context.kerning.pairs, marks
-            )
-            if basePairs:
-                self._makeSplitScriptKernLookups(lookups, basePairs)
-            if markPairs:
-                self._makeSplitScriptKernLookups(
-                    lookups, markPairs, ignoreMarks=False, suffix="_marks"
-                )
-        else:
-            self._makeSplitScriptKernLookups(lookups, pairs)
-        return lookups
-
-    def _splitBaseAndMarkPairs(
-        self, pairs: list[KerningPair], marks: set[str]
-    ) -> tuple[list[KerningPair], list[KerningPair]]:
-        if not marks:
-            return list(pairs), []
-
-        basePairs: list[KerningPair] = []
-        markPairs: list[KerningPair] = []
-        for pair in pairs:
-            # Disentangle kerning between bases and marks by splitting a pair
-            # into a list of base-to-base pairs (basePairs) and a list of
-            # base-to-mark, mark-to-base and mark-to-mark pairs (markPairs).
-            # This ensures that "kerning exceptions" (a kerning pair modifying
-            # the effect of another) work as intended because these related
-            # pairs end up in the same list together.
-            side1Bases: tuple[str, ...] | str | None = None
-            side1Marks: tuple[str, ...] | str | None = None
-            if pair.firstIsClass:
-                side1Bases = tuple(glyph for glyph in pair.side1 if glyph not in marks)
-                side1Marks = tuple(glyph for glyph in pair.side1 if glyph in marks)
-            else:
-                if pair.side1 in marks:
-                    side1Marks = pair.side1
-                else:
-                    side1Bases = pair.side1
-
-            side2Bases: tuple[str, ...] | str | None = None
-            side2Marks: tuple[str, ...] | str | None = None
-            if pair.secondIsClass:
-                side2Bases = tuple(glyph for glyph in pair.side2 if glyph not in marks)
-                side2Marks = tuple(glyph for glyph in pair.side2 if glyph in marks)
-            else:
-                if pair.side2 in marks:
-                    side2Marks = pair.side2
-                else:
-                    side2Bases = pair.side2
-
-            if side1Bases and side2Bases:  # base-to-base
-                basePairs.append(KerningPair(side1Bases, side2Bases, value=pair.value))
-
-            if side1Bases and side2Marks:  # base-to-mark
-                markPairs.append(KerningPair(side1Bases, side2Marks, value=pair.value))
-            if side1Marks and side2Bases:  # mark-to-base
-                markPairs.append(KerningPair(side1Marks, side2Bases, value=pair.value))
-            if side1Marks and side2Marks:  # mark-to-mark
-                markPairs.append(KerningPair(side1Marks, side2Marks, value=pair.value))
-
-        return basePairs, markPairs
+    def _makeFeatureBlocks(self, lookups):
+        features = {}
+        feaLanguagesByScript = self.context.feaLanguagesByScript
+        if "kern" in self.context.todo:
+            kern = ast.FeatureBlock("kern")
+            self._registerLookups(kern, lookups, feaLanguagesByScript)
+            if kern.statements:
+                features["kern"] = kern
+        if "dist" in self.context.todo:
+            dist = ast.FeatureBlock("dist")
+            self._registerLookups(dist, lookups, feaLanguagesByScript)
+            if dist.statements:
+                features["dist"] = dist
+        return features
 
     def _makeSplitScriptKernLookups(self, lookups, pairs, ignoreMarks=True, suffix=""):
         bidiGlyphs = self.context.bidiGlyphs
@@ -525,20 +394,114 @@ class KernFeatureWriter(BaseFeatureWriter):
             if not scriptLookups:
                 del lookups[script]
 
-    def _makeFeatureBlocks(self, lookups):
-        features = {}
-        feaLanguagesByScript = self.context.feaLanguagesByScript
-        if "kern" in self.context.todo:
-            kern = ast.FeatureBlock("kern")
-            self._registerLookups(kern, lookups, feaLanguagesByScript)
-            if kern.statements:
-                features["kern"] = kern
-        if "dist" in self.context.todo:
-            dist = ast.FeatureBlock("dist")
-            self._registerLookups(dist, lookups, feaLanguagesByScript)
-            if dist.statements:
-                features["dist"] = dist
-        return features
+    def _makeKerningLookup(self, name, ignoreMarks=True):
+        lookup = ast.LookupBlock(name)
+        if ignoreMarks and self.options.ignoreMarks:
+            # We only want to filter the spacing marks
+            marks = self.context.gdefClasses.mark
+            spacing = []
+            if marks:
+                spacing = [mark for mark in marks if self.context.font[mark].width != 0]
+            if not spacing:
+                # Simple case, there are no spacing ("Spacing Combining") marks,
+                # do what we've always done.
+                lookup.statements.append(ast.makeLookupFlag("IgnoreMarks"))
+            else:
+                # We want spacing marks to block kerns.
+                className = "MFS_%s" % name
+                filteringClass = ast.makeGlyphClassDefinitions(
+                    {className: spacing}, feaFile=self.context.feaFile
+                )[className]
+                lookup.statements.append(filteringClass)
+                lookup.statements.append(
+                    ast.makeLookupFlag(markFilteringSet=filteringClass)
+                )
+        return lookup
+
+    def _splitBaseAndMarkPairs(
+        self, pairs: list[KerningPair], marks: set[str]
+    ) -> tuple[list[KerningPair], list[KerningPair]]:
+        if not marks:
+            return list(pairs), []
+
+        basePairs: list[KerningPair] = []
+        markPairs: list[KerningPair] = []
+        for pair in pairs:
+            # Disentangle kerning between bases and marks by splitting a pair
+            # into a list of base-to-base pairs (basePairs) and a list of
+            # base-to-mark, mark-to-base and mark-to-mark pairs (markPairs).
+            # This ensures that "kerning exceptions" (a kerning pair modifying
+            # the effect of another) work as intended because these related
+            # pairs end up in the same list together.
+            side1Bases: tuple[str, ...] | str | None = None
+            side1Marks: tuple[str, ...] | str | None = None
+            if pair.firstIsClass:
+                side1Bases = tuple(glyph for glyph in pair.side1 if glyph not in marks)
+                side1Marks = tuple(glyph for glyph in pair.side1 if glyph in marks)
+            else:
+                if pair.side1 in marks:
+                    side1Marks = pair.side1
+                else:
+                    side1Bases = pair.side1
+
+            side2Bases: tuple[str, ...] | str | None = None
+            side2Marks: tuple[str, ...] | str | None = None
+            if pair.secondIsClass:
+                side2Bases = tuple(glyph for glyph in pair.side2 if glyph not in marks)
+                side2Marks = tuple(glyph for glyph in pair.side2 if glyph in marks)
+            else:
+                if pair.side2 in marks:
+                    side2Marks = pair.side2
+                else:
+                    side2Bases = pair.side2
+
+            if side1Bases and side2Bases:  # base-to-base
+                basePairs.append(KerningPair(side1Bases, side2Bases, value=pair.value))
+
+            if side1Bases and side2Marks:  # base-to-mark
+                markPairs.append(KerningPair(side1Bases, side2Marks, value=pair.value))
+            if side1Marks and side2Bases:  # mark-to-base
+                markPairs.append(KerningPair(side1Marks, side2Bases, value=pair.value))
+            if side1Marks and side2Marks:  # mark-to-mark
+                markPairs.append(KerningPair(side1Marks, side2Marks, value=pair.value))
+
+        return basePairs, markPairs
+
+    def setContext(self, font, feaFile, compiler=None):
+        ctx = super().setContext(font, feaFile, compiler=compiler)
+        ctx.gdefClasses = self.getGDEFGlyphClasses()
+        ctx.glyphSet = self.getOrderedGlyphSet()
+
+        # Remember which languages are defined for which OT tag, as all
+        # generated kerning needs to be registered for the script's `dflt`
+        # language, but also all those the designer defined manually. Otherwise,
+        # setting any language for a script would deactivate kerning.
+        feaLanguagesByScript = ast.getScriptLanguageSystems(feaFile, excludeDflt=False)
+        ctx.feaLanguagesByScript = {
+            otTag: languages
+            for _, languageSystems in feaLanguagesByScript.items()
+            for otTag, languages in languageSystems
+        }
+
+        # TODO: Also include substitution information from Designspace rules to
+        # correctly set the scripts of variable substitution glyphs, maybe add
+        # `glyphUnicodeMapping: dict[str, int] | None` to `BaseFeatureCompiler`?
+        cmap = self.makeUnicodeToGlyphNameMapping()
+        gsub = self.compileGSUB()
+        ctx.knownScripts = self.guessFontScripts()
+        scriptGlyphs = classifyGlyphs(self.knownScriptsPerCodepoint, cmap, gsub)
+        bidiGlyphs = classifyGlyphs(unicodeBidiType, cmap, gsub)
+        ctx.bidiGlyphs = bidiGlyphs
+
+        glyphScripts = {}
+        for script, glyphs in scriptGlyphs.items():
+            for g in glyphs:
+                glyphScripts.setdefault(g, set()).add(script)
+        ctx.glyphScripts = glyphScripts
+
+        ctx.kerning = self.getKerningData()
+
+        return ctx
 
     @staticmethod
     def _registerLookups(
@@ -587,6 +550,43 @@ class KernFeatureWriter(BaseFeatureWriter):
                 # language is set at all.
                 languages = feaLanguagesByScript.get(tag, ["dflt"])
                 ast.addLookupReferences(feature, lookupsForThisScript, tag, languages)
+
+    def getKerningData(self):
+        side1Groups, side2Groups = self.getKerningGroups()
+        pairs = self.getKerningPairs(side1Groups, side2Groups)
+        # side(1|2)Classes and classDefs will hold the feaLib AST to write out.
+        return SimpleNamespace(
+            side1Classes={}, side2Classes={}, classDefs={}, pairs=pairs
+        )
+
+    def getKerningPairs(self, side1Classes, side2Classes):
+        glyphSet = self.context.glyphSet
+        font = self.context.font
+        kerning = font.kerning
+        quantization = self.options.quantization
+
+        kerning = font.kerning
+        result = []
+        for (side1, side2), value in kerning.items():
+            firstIsClass, secondIsClass = (side1 in side1Classes, side2 in side2Classes)
+            # Filter out pairs that reference missing groups or glyphs.
+            if not firstIsClass and side1 not in glyphSet:
+                continue
+            if not secondIsClass and side2 not in glyphSet:
+                continue
+            # Ignore zero-valued class kern pairs. They are the most general
+            # kerns, so they don't override anything else like glyph kerns would
+            # and zero is the default.
+            if firstIsClass and secondIsClass and value == 0:
+                continue
+            if firstIsClass:
+                side1 = side1Classes[side1]
+            if secondIsClass:
+                side2 = side2Classes[side2]
+            value = quantize(value, quantization)
+            result.append(KerningPair(side1, side2, value))
+
+        return result
 
 
 def splitKerning(pairs, glyphScripts):
