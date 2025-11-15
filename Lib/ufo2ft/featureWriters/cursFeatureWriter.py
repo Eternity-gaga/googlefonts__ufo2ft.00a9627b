@@ -72,8 +72,6 @@ class CursFeatureWriter(BaseFeatureWriter):
 
         if not statements:
             return
-
-        suffix = ""
         if direction == "LTR":
             suffix = "_ltr"
         elif direction == "RTL":
