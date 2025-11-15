@@ -620,7 +620,7 @@ def partitionByScript(
         # once, as long as every script sees at most 2 lookups (or 3 with mark
         # lookups, but they contain distinct pairs), the common one and the
         # script-specific one.
-        if scripts & DFLT_SCRIPTS:
+        if DFLT_SCRIPTS & scripts:
             scripts = COMMON_SCRIPTS_SET
         for script in scripts:
             side1Scripts.setdefault(script, set()).add(glyph)
@@ -634,8 +634,8 @@ def partitionByScript(
     for firstScript, secondScript in itertools.product(side1Scripts, side2Scripts):
         # Preserve the type (glyph or class) of each side.
         localGlyphs: set[str] = set()
-        localSide1: str | tuple[str, ...]
-        localSide2: str | tuple[str, ...]
+        localSide1: tuple[str, ...] | str
+        localSide2: tuple[str, ...] | str
         if pair.firstIsClass:
             localSide1 = tuple(sorted(side1Scripts[firstScript]))
             localGlyphs.update(localSide1)
