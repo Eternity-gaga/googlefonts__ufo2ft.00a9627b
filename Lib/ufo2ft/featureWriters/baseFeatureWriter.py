@@ -58,10 +58,6 @@ class BaseFeatureWriter:
             raise ValueError(self.mode)
 
         options = dict(self.__class__.options)
-        for k in kwargs:
-            if k not in options:
-                raise TypeError("unsupported keyword argument: %r" % k)
-            options[k] = kwargs[k]
         self.options = SimpleNamespace(**options)
 
         logger = ".".join([self.__class__.__module__, self.__class__.__name__])
