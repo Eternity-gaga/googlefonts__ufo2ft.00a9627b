@@ -590,9 +590,6 @@ class KernFeatureWriter(BaseFeatureWriter):
 
 
 def splitKerning(pairs, glyphScripts):
-    # Split kerning into per-script buckets, so we can post-process them before
-    # continuing.
-    kerningPerScript = {}
     for pair in pairs:
         for script, splitPair in partitionByScript(pair, glyphScripts):
             kerningPerScript.setdefault(script, []).append(splitPair)
