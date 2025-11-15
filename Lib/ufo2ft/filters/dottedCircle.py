@@ -98,51 +98,38 @@ def circle(pen, origin, radius):
 class DottedCircleFilter(BaseFilter):
     _kwargs = {"margin": 80, "sidebearing": 160, "dots": 12}
 
-    def __call__(self, font, glyphSet=None):
-        fontName = _LazyFontName(font)
-        if glyphSet is not None and getattr(glyphSet, "name", None):
-            logger.info("Running %s on %s-%s", self.name, fontName, glyphSet.name)
-        else:
-            logger.info("Running %s on %s", self.name, fontName)
-
-        if glyphSet is None:
-            glyphSet = _GlyphSet.from_layer(font)
-
-        self.set_context(font, glyphSet)
-        added_glyph = False
-        dotted_circle_glyph = self.check_dotted_circle()
-
-        if dotted_circle_glyph == DO_NOTHING:
-            return []
-
-        if not dotted_circle_glyph:
-            dotted_circle_glyph = self.draw_dotted_circle(glyphSet)
-            added_glyph = True
-
-        added_anchors = self.check_and_add_anchors(dotted_circle_glyph)
-
-        if added_anchors:
-            self.ensure_base(dotted_circle_glyph)
-
-        if added_glyph or added_anchors:
-            return [dotted_circle_glyph.name]
-        else:
-            return []
-
-    def check_dotted_circle(self):
-        """Check for the presence of a dotted circle glyph and return it"""
+    # We have added some anchors to the dotted circle glyph. Now we need to
+    # ensure the glyph is a base (and specifically a base glyph, not just
+    # unclassified), or else it won't be in the list of base glyphs when
+    # we come to the mark features writer, and all our work will be for nothing.
+    # Also note that if we had a dotted circle glyph in the font already and
+    # we have come from Glyphs, glyphsLib would only consider the glyph to
+    # be a base if it has anchors, and it might not have had any when glyphsLib
+    # wrote the GDEF table.
+    # So we have to go digging around for a GDEF table and modify it.
+    def ensure_base(self, dotted_circle_glyph):
+        dotted_circle = dotted_circle_glyph.name
         font = self.context.font
-        glyphset = self.context.glyphSet
-        dotted_circle = next((g.name for g in font if 0x25CC in g.unicodes), None)
-        if dotted_circle:
-            if dotted_circle not in glyphset:
-                logger.debug(
-                    "Found dotted circle glyph %s in font but not in glyphset",
-                    dotted_circle,
-                )
-                return DO_NOTHING
-            logger.debug("Found dotted circle glyph %s", dotted_circle)
-            return glyphset[dotted_circle]
+        feaFile = parseLayoutFeatures(font)
+        if ast.findTable(feaFile, "GDEF") is None:
+            # We have no GDEF table. GDEFFeatureWriter will create one
+            # using the font's lib.
+            if OPENTYPE_CATEGORIES_KEY in font.lib:
+                font.lib[OPENTYPE_CATEGORIES_KEY][dotted_circle] = "base"
+            return
+        # We have GDEF table, so we need to find the GlyphClassDef, and add
+        # ourselves to the baseGlyphs set.
+        for st in feaFile.statements:
+            if isinstance(st, ast.TableBlock) and st.name == "GDEF":
+                for st2 in st.statements:
+                    if isinstance(st2, ast.GlyphClassDefStatement):
+                        if (
+                            st2.baseGlyphs
+                            and dotted_circle not in st2.baseGlyphs.glyphSet()
+                        ):
+                            st2.baseGlyphs.glyphs.append(dotted_circle)
+        # And then put the modified feature file back into the font
+        font.features.text = feaFile.asFea()
 
     def draw_dotted_circle(self, glyphSet):
         """Add a new dotted circle glyph, drawing its outlines"""
@@ -171,6 +158,21 @@ class DottedCircleFilter(BaseFilter):
 
         glyphSet["uni25CC"] = glyph
         return glyph
+
+    def check_dotted_circle(self):
+        """Check for the presence of a dotted circle glyph and return it"""
+        font = self.context.font
+        glyphset = self.context.glyphSet
+        dotted_circle = next((g.name for g in font if 0x25CC in g.unicodes), None)
+        if dotted_circle:
+            if dotted_circle not in glyphset:
+                logger.debug(
+                    "Found dotted circle glyph %s in font but not in glyphset",
+                    dotted_circle,
+                )
+                return DO_NOTHING
+            logger.debug("Found dotted circle glyph %s", dotted_circle)
+            return glyphset[dotted_circle]
 
     def check_and_add_anchors(self, dotted_circle_glyph):
         """Check that all mark-attached anchors are present on the dotted
@@ -228,35 +230,33 @@ class DottedCircleFilter(BaseFilter):
             any_added = True
         return any_added
 
-    # We have added some anchors to the dotted circle glyph. Now we need to
-    # ensure the glyph is a base (and specifically a base glyph, not just
-    # unclassified), or else it won't be in the list of base glyphs when
-    # we come to the mark features writer, and all our work will be for nothing.
-    # Also note that if we had a dotted circle glyph in the font already and
-    # we have come from Glyphs, glyphsLib would only consider the glyph to
-    # be a base if it has anchors, and it might not have had any when glyphsLib
-    # wrote the GDEF table.
-    # So we have to go digging around for a GDEF table and modify it.
-    def ensure_base(self, dotted_circle_glyph):
-        dotted_circle = dotted_circle_glyph.name
-        font = self.context.font
-        feaFile = parseLayoutFeatures(font)
-        if ast.findTable(feaFile, "GDEF") is None:
-            # We have no GDEF table. GDEFFeatureWriter will create one
-            # using the font's lib.
-            if OPENTYPE_CATEGORIES_KEY in font.lib:
-                font.lib[OPENTYPE_CATEGORIES_KEY][dotted_circle] = "base"
-            return
-        # We have GDEF table, so we need to find the GlyphClassDef, and add
-        # ourselves to the baseGlyphs set.
-        for st in feaFile.statements:
-            if isinstance(st, ast.TableBlock) and st.name == "GDEF":
-                for st2 in st.statements:
-                    if isinstance(st2, ast.GlyphClassDefStatement):
-                        if (
-                            st2.baseGlyphs
-                            and dotted_circle not in st2.baseGlyphs.glyphSet()
-                        ):
-                            st2.baseGlyphs.glyphs.append(dotted_circle)
-        # And then put the modified feature file back into the font
-        font.features.text = feaFile.asFea()
+    def __call__(self, font, glyphSet=None):
+        fontName = _LazyFontName(font)
+        if glyphSet is not None and getattr(glyphSet, "name", None):
+            logger.info("Running %s on %s-%s", self.name, fontName, glyphSet.name)
+        else:
+            logger.info("Running %s on %s", self.name, fontName)
+
+        if glyphSet is None:
+            glyphSet = _GlyphSet.from_layer(font)
+
+        self.set_context(font, glyphSet)
+        added_glyph = False
+        dotted_circle_glyph = self.check_dotted_circle()
+
+        if dotted_circle_glyph == DO_NOTHING:
+            return []
+
+        if not dotted_circle_glyph:
+            dotted_circle_glyph = self.draw_dotted_circle(glyphSet)
+            added_glyph = True
+
+        added_anchors = self.check_and_add_anchors(dotted_circle_glyph)
+
+        if added_anchors:
+            self.ensure_base(dotted_circle_glyph)
+
+        if added_glyph or added_anchors:
+            return [dotted_circle_glyph.name]
+        else:
+            return []
