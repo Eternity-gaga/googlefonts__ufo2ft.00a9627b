@@ -105,33 +105,34 @@ class PostProcessor:
 
         return self.otf
 
-    def process_cff(self, *, optimizeCFF=True, cffVersion=None, subroutinizer=None):
-        cffInputVersion = self._get_cff_version(self.otf)
-        if not cffInputVersion:
-            raise ValueError("Missing required 'CFF ' or 'CFF2' table")
+    def process_cff(self, *, optimizeCFF=True, cffVersion=None, subroutinizer=None
+        ):
+        """Process CFF/CFF2 table including version conversion and optimization."""
+        currentVersion = self._get_cff_version(self.otf)
+        if currentVersion is None:
+            return
 
         if cffVersion is None:
-            cffOutputVersion = cffInputVersion
+            cffVersion = currentVersion
+        elif cffVersion not in (CFFVersion.CFF, CFFVersion.CFF2):
+            raise ValueError(f"Invalid CFF version: {cffVersion}")
+
+        if subroutinizer is None:
+            subroutinizer = self.DEFAULT_SUBROUTINIZER_FOR_CFF_VERSION[cffVersion]
         else:
-            cffOutputVersion = CFFVersion(cffVersion)
+            subroutinizer = self.SubroutinizerBackend(subroutinizer)
 
-        if optimizeCFF:
-            if subroutinizer is None:
-                backend = self.DEFAULT_SUBROUTINIZER_FOR_CFF_VERSION[cffOutputVersion]
-            else:
-                backend = self.SubroutinizerBackend(subroutinizer)
-            self._subroutinize(backend, self.otf, cffOutputVersion)
-
-        elif cffInputVersion != cffOutputVersion:
-            if (
-                cffInputVersion == CFFVersion.CFF
-                and cffOutputVersion == CFFVersion.CFF2
-            ):
+        if currentVersion != cffVersion:
+            if currentVersion == CFFVersion.CFF and cffVersion == CFFVersion.CFF2:
                 self._convert_cff_to_cff2(self.otf)
             else:
                 raise NotImplementedError(
-                    "Unsupported CFF conversion {cffInputVersion} => {cffOutputVersion}"
+                    f"Conversion from {currentVersion.name} to {cffVersion.name} "
+                    "is not supported"
                 )
+
+        if optimizeCFF:
+            self._subroutinize(subroutinizer, self.otf, cffVersion)
 
     def process_glyph_names(self, useProductionNames=None):
         if useProductionNames is None:
