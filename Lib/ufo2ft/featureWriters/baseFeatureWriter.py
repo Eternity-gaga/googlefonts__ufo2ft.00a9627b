@@ -163,14 +163,8 @@ class BaseFeatureWriter:
 
         statements = feaFile.statements
         inserted = {}
-
-        # First handle those with a known location, i.e. insert markers
-        insertComments = self.context.insertComments
-        indices = []
         for ix, feature in enumerate(features):
             if insertComments and feature.name in insertComments:
-                block, comment = insertComments[feature.name]
-                markerIndex = block.statements.index(comment)
 
                 onlyCommentsBefore = all(
                     isinstance(s, ast.Comment) for s in block.statements[:markerIndex]
@@ -222,8 +216,6 @@ class BaseFeatureWriter:
                         break
                     # Insert this before the current one i.e. at same array index
                     statements.insert(index, features[i])
-                    # All the indices recorded previously have now shifted up by one
-                    indices = [index] + [j + 1 for j in indices]
                     inserted[id(features[i])] = True
 
         # Finally, deal with any remaining features
@@ -247,8 +239,6 @@ class BaseFeatureWriter:
             if defs:
                 others.extend(defs)
                 others.append(ast.Comment(""))
-
-        feaFile.statements = statements = others + statements
 
     @staticmethod
     def collectInsertMarkers(feaFile, insertFeatureMarker, featureTags):
