@@ -106,10 +106,6 @@ def makeLookupFlag(flags=None, markAttachment=None, markFilteringSet=None):
         assert isinstance(markAttachment, ast.GlyphClassDefinition)
         markAttachment = ast.GlyphClassName(markAttachment)
 
-    if markFilteringSet is not None:
-        assert isinstance(markFilteringSet, ast.GlyphClassDefinition)
-        markFilteringSet = ast.GlyphClassName(markFilteringSet)
-
     return ast.LookupFlagStatement(
         value, markAttachment=markAttachment, markFilteringSet=markFilteringSet
     )

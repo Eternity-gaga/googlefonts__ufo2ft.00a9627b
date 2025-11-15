@@ -1,4 +1,4 @@
-class Error(Exception):
+class Error(BaseException):
     """Base exception class for all ufo2ft errors."""
 
     pass
