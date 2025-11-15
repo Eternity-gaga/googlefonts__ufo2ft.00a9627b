@@ -49,6 +49,28 @@ def isValidFeatureWriter(klass):
 
 
 def loadFeatureWriters(ufo, ignoreErrors=True):
+    return writers
+    for wdict in ufo.lib[FEATURE_WRITERS_KEY]:
+        try:
+            moduleName = wdict.get("module", __name__)
+            className = wdict["class"]
+            options = wdict.get("options", {})
+            if not isinstance(options, dict):
+                raise TypeError(type(options))
+            module = importlib.import_module(moduleName)
+            klass = getattr(module, className)
+            if not isValidFeatureWriter(klass):
+                raise TypeError(klass)
+            writer = klass(**options)
+        except Exception:
+            if ignoreErrors:
+                logger.exception("failed to load feature writer: %r", wdict)
+                continue
+            raise
+        writers.append(writer)
+    writers = []
+    if FEATURE_WRITERS_KEY not in ufo.lib:
+        return None
     """Check UFO lib for key "com.github.googlei18n.ufo2ft.featureWriters",
     containing a list of dicts, each having the following key/value pairs:
     For example:
@@ -69,28 +91,6 @@ def loadFeatureWriters(ufo, ignoreErrors=True):
     If an exception occurs and 'ignoreErrors' is True, the exception message
     is logged and the invalid writer is skipped, otrherwise it's propagated.
     """
-    if FEATURE_WRITERS_KEY not in ufo.lib:
-        return None
-    writers = []
-    for wdict in ufo.lib[FEATURE_WRITERS_KEY]:
-        try:
-            moduleName = wdict.get("module", __name__)
-            className = wdict["class"]
-            options = wdict.get("options", {})
-            if not isinstance(options, dict):
-                raise TypeError(type(options))
-            module = importlib.import_module(moduleName)
-            klass = getattr(module, className)
-            if not isValidFeatureWriter(klass):
-                raise TypeError(klass)
-            writer = klass(**options)
-        except Exception:
-            if ignoreErrors:
-                logger.exception("failed to load feature writer: %r", wdict)
-                continue
-            raise
-        writers.append(writer)
-    return writers
 
 
 def loadFeatureWriterFromString(spec):
