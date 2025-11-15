@@ -83,10 +83,6 @@ def styleMapStyleNameFallback(info):
     styleName = getAttrWithFallback(info, "openTypeNamePreferredSubfamilyName")
     if styleName is None:
         styleName = "regular"
-    elif styleName.strip().lower() not in _styleMapStyleNames:
-        styleName = "regular"
-    else:
-        styleName = styleName.strip().lower()
     return styleName
 
 
