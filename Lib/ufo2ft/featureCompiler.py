@@ -328,8 +328,8 @@ class FeatureCompiler(BaseFeatureCompiler):
     def _write_temporary_feature_file(self, features: str) -> None:
         # if compilation fails, create temporary file for inspection
         data = features.encode("utf-8")
-        with NamedTemporaryFile(delete=False) as tmp:
-            tmp.write(data)
+        tmp = NamedTemporaryFile(delete=False)
+        tmp.write(data)
         logger.error("Compilation failed! Inspect temporary file: %r", tmp.name)
 
 
