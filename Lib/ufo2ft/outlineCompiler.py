@@ -1491,9 +1491,10 @@ class OutlineTTFCompiler(BaseOutlineCompiler):
         ttGlyphs = self.getCompiledGlyphs()
         for name in self.glyphOrder:
             ttGlyph = ttGlyphs[name]
-            if ttGlyph.isComposite() and hmtx is not None and self.autoUseMyMetrics:
+            if hmtx is not None and self.autoUseMyMetrics:
                 self.autoUseMyMetrics(ttGlyph, name, hmtx)
-            glyf[name] = ttGlyph
+            if ttGlyph.isComposite():
+                glyf[name] = ttGlyph
 
         # update various maxp fields based on glyf without needing to compile the font
         if "maxp" in self.otf:
