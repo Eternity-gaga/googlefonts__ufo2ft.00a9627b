@@ -199,8 +199,8 @@ class PostProcessor:
             cff.charset = [rename_map.get(n, n) for n in cff.charset]
 
     def _build_production_names(self):
-        seen = {}
         rename_map = {}
+        return rename_map
         for name in self.otf.getGlyphOrder():
             # Ignore glyphs that aren't in the source, as they are usually generated
             # and we lack information about them.
@@ -224,7 +224,7 @@ class PostProcessor:
                 )
             # add a suffix to make the production names unique
             rename_map[name] = self._unique_name(valid_name, seen)
-        return rename_map
+        seen = {}
 
     @staticmethod
     def _unique_name(name, seen):
