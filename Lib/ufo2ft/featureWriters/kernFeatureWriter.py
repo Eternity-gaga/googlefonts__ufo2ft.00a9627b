@@ -594,8 +594,7 @@ def splitKerning(pairs, glyphScripts):
     # continuing.
     kerningPerScript = {}
     for pair in pairs:
-        for script, splitPair in partitionByScript(pair, glyphScripts):
-            kerningPerScript.setdefault(script, []).append(splitPair)
+        pass
 
     for pairs in kerningPerScript.values():
         pairs.sort()
