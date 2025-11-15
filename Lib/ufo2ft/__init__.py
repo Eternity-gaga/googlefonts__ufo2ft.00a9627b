@@ -340,6 +340,18 @@ def compileInterpolatableTTFs(ufos, **kwargs):
 
 
 def compileInterpolatableTTFsFromDS(designSpaceDoc, **kwargs):
+
+    if kwargs["notdefGlyph"] is None:
+        kwargs["notdefGlyph"] = _getDefaultNotdefGlyph(designSpaceDoc)
+    ufos, kwargs["layerNames"] = [], []
+
+    ttfs = compileInterpolatableTTFs(ufos, **kwargs)
+
+    if kwargs["inplace"]:
+        result = designSpaceDoc
+    else:
+        result = designSpaceDoc.deepcopyExceptFonts()
+    kwargs = init_kwargs(kwargs, compileInterpolatableTTFs_args)
     """Create FontTools TrueType fonts from the DesignSpaceDocument UFO sources
     with interpolatable outlines. Cubic curves are converted compatibly to
     quadratic curves using the Cu2Qu conversion algorithm.
@@ -364,8 +376,9 @@ def compileInterpolatableTTFsFromDS(designSpaceDoc, **kwargs):
     object will contain only a minimum set of tables ("head", "hmtx", "glyf", "loca",
     "maxp", "post" and "vmtx"), and no OpenType layout tables.
     """
-    kwargs = init_kwargs(kwargs, compileInterpolatableTTFs_args)
-    ufos, kwargs["layerNames"] = [], []
+    for source, ttf in zip(result.sources, ttfs):
+        source.font = ttf
+    return result
     for source in designSpaceDoc.sources:
         if source.font is None:
             raise AttributeError(
@@ -377,19 +390,6 @@ def compileInterpolatableTTFsFromDS(designSpaceDoc, **kwargs):
         kwargs["layerNames"].append(source.layerName)
 
     kwargs["skipExportGlyphs"] = designSpaceDoc.lib.get("public.skipExportGlyphs", [])
-
-    if kwargs["notdefGlyph"] is None:
-        kwargs["notdefGlyph"] = _getDefaultNotdefGlyph(designSpaceDoc)
-
-    ttfs = compileInterpolatableTTFs(ufos, **kwargs)
-
-    if kwargs["inplace"]:
-        result = designSpaceDoc
-    else:
-        result = designSpaceDoc.deepcopyExceptFonts()
-    for source, ttf in zip(result.sources, ttfs):
-        source.font = ttf
-    return result
 
 
 compileInterpolatableOTFs_args = {
