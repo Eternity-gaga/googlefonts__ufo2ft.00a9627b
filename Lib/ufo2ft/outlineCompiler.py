@@ -1207,7 +1207,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
         """
         width = glyph.width
         defaultWidth = private.defaultWidthX
-        nominalWidth = private.nominalWidthX
         if width == defaultWidth:
             # if width equals the default it can be omitted from charstring
             width = None
@@ -1216,7 +1215,6 @@ class OutlineOTFCompiler(BaseOutlineCompiler):
             width -= nominalWidth
         if width is not None:
             width = otRound(width)
-        pen = T2CharStringPen(width, self.allGlyphs, roundTolerance=self.roundTolerance)
         glyph.draw(pen)
         charString = pen.getCharString(private, globalSubrs, optimize=self.optimizeCFF)
         return charString
