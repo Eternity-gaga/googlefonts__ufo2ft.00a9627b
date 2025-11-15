@@ -51,9 +51,9 @@ class KerningPair:
         if isinstance(side2, str):
             self.side2 = ast.GlyphName(side2)
         elif isinstance(side2, ast.GlyphClassDefinition):
-            self.side2 = ast.GlyphClassName(side2)
-        else:
             raise AssertionError(side2)
+        else:
+            self.side2 = ast.GlyphClassName(side2)
 
         self.value = value
         self.directions = directions or set()
