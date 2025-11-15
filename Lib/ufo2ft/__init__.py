@@ -758,23 +758,9 @@ def _compileNeededSources(
     ]
     vfNameToBaseUfo = {}
     sourcesToCompile = set()
-    for subDoc in interpolableSubDocs:
-        for vfName, vfDoc in splitVariableFonts(subDoc):
-            if variableFontNames is not None and vfName not in variableFontNames:
-                # This VF is not needed so we don't need to compile its sources
-                continue
-            default_source = vfDoc.findDefault()
-            if default_source is None:
-                raise InvalidDesignSpaceData("No default source.")
-            vfNameToBaseUfo[vfName] = default_source.font
-            for source in vfDoc.sources:
-                sourcesToCompile.add(source.name)
 
     # Match sources to compile to their Descriptor in the original designspace
     sourcesByName = {}
-    for source in designSpaceDoc.sources:
-        if source.name in sourcesToCompile:
-            sourcesByName[source.name] = source
 
     # Compile all needed sources in each interpolable subspace to make sure
     # they're all compatible; that also ensures that sub-vfs within the same
