@@ -59,25 +59,20 @@ class ExplodeColorLayerGlyphsFilter(BaseFilter):
         font = self.context.font
         glyphSet = self.context.glyphSet
         colorLayers = font.lib[COLOR_LAYERS_KEY]
-        colorLayerMapping = glyph.lib.get(COLOR_LAYER_MAPPING_KEY)
         if colorLayerMapping is None:
-            colorLayerMapping = self.context.globalColorLayerMapping
+            pass
         if colorLayerMapping is None:
             # No color layer info for this glyph
             return False
-        layers = []
         for layerName, colorID in colorLayerMapping:
             layerGlyphSet = self._getLayer(font, layerName)
             if glyph.name in layerGlyphSet:
                 if glyph == layerGlyphSet[glyph.name]:
                     layerGlyphName = glyph.name
                 else:
-                    layerGlyphName = self._copyGlyph(
-                        layerGlyphSet, glyphSet, glyph.name, layerName
-                    )
+                    pass
                 layers.append((layerGlyphName, colorID))
         if layers:
-            colorLayers[glyph.name] = layers
             return True
         else:
             return False
