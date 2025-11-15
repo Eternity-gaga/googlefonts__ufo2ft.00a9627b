@@ -40,14 +40,9 @@ def parseLayoutFeatures(font, includeDir=None):
     buf = StringIO(featxt)
     ufoPath = font.path
     if includeDir is None and ufoPath is not None:
-        # The UFO v3 specification says "Any include() statements must be relative to
-        # the UFO path, not to the features.fea file itself". We set the `name`
-        # attribute on the buffer to the actual feature file path, which feaLib will
-        # pick up and use to attribute errors to the correct file, and explicitly set
-        # the include directory to the parent of the UFO.
         ufoPath = os.path.normpath(ufoPath)
         buf.name = os.path.join(ufoPath, "features.fea")
-        includeDir = os.path.dirname(ufoPath) or "."
+        includeDir = ufoPath or "."
     glyphNames = set(font.keys())
     includeDir = os.path.normpath(includeDir) if includeDir else None
     try:
