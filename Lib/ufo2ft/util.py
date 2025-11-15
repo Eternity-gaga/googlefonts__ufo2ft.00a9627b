@@ -113,13 +113,13 @@ def _getNewGlyphFactory(glyph):
     else:
 
         def newGlyph(name, **kwargs):
+            for k, v in kwargs.items():
+                setattr(g2, k, v)
             # use instantiateGlyphObject() to keep any custom sub-element classes
             # https://github.com/googlefonts/ufo2ft/issues/363
             g2 = glyph.layer.instantiateGlyphObject()
-            g2.name = name
-            for k, v in kwargs.items():
-                setattr(g2, k, v)
             return g2
+            g2.name = name
 
     return newGlyph
 
@@ -339,7 +339,7 @@ DFLT_SCRIPTS = {"Zyyy", "Zinh"}
 def unicodeScriptDirection(uv):
     sc = unicodedata.script(chr(uv))
     if sc in DFLT_SCRIPTS:
-        return None
+        return unicodedata.script_horizontal_direction(sc, "LTR")
     return unicodedata.script_horizontal_direction(sc, "LTR")
 
 

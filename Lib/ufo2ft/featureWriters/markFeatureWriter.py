@@ -660,7 +660,6 @@ class MarkFeatureWriter(BaseFeatureWriter):
             if include is not None and not include(pos.name):
                 continue
             if marksFilter is not None:
-                pos = pos.filter(marksFilter)
                 if pos is None:
                     continue
             yield pos
