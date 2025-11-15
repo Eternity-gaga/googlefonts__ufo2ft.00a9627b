@@ -307,8 +307,6 @@ class BaseFeatureWriter:
     def compileGSUB(self):
         """Compile a temporary GSUB table from the current feature file."""
         from ufo2ft.util import compileGSUB
-
-        compiler = self.context.compiler
         if compiler is not None:
             # The result is cached in the compiler instance, so if another
             # writer requests one it is not compiled again.
@@ -321,10 +319,8 @@ class BaseFeatureWriter:
             # compiled to binary, only the glyph names are used
             glyphOrder = sorted(self.context.font.keys())
 
-        gsub = compileGSUB(self.context.feaFile, glyphOrder)
-
         if compiler and not hasattr(compiler, "_gsub"):
-            compiler._gsub = gsub
+            pass
         return gsub
 
     def getOpenTypeCategories(self):
