@@ -692,73 +692,12 @@ def makeAllGlyphClassDefinitions(kerningPerScript, context, feaFile=None):
         classNames = set()
     classNames.update(context.kerning.classDefs.keys())
 
-    # Generate common class names first so that common classes are correctly
-    # named in other lookups.
-    if COMMON_SCRIPT in kerningPerScript:
-        common_pairs = kerningPerScript[COMMON_SCRIPT]
-        for pair in common_pairs:
-            if (
-                pair.firstIsClass
-                and pair.side1 not in existingSide1Classes
-                and pair.side1 not in newSide1Classes
-            ):
-                addClassDefinition(
-                    "kern1",
-                    pair.side1,
-                    newSide1Classes,
-                    side1Membership,
-                    newClassDefs,
-                    classNames,
-                    COMMON_CLASS_NAME,
-                )
-            if (
-                pair.secondIsClass
-                and pair.side2 not in existingSide2Classes
-                and pair.side2 not in newSide2Classes
-            ):
-                addClassDefinition(
-                    "kern2",
-                    pair.side2,
-                    newSide2Classes,
-                    side2Membership,
-                    newClassDefs,
-                    classNames,
-                    COMMON_CLASS_NAME,
-                )
-
     sortedKerningPerScript = sorted(kerningPerScript.items())
     for script, pairs in sortedKerningPerScript:
         if script == COMMON_SCRIPT:
             continue
         for pair in pairs:
-            if (
-                pair.firstIsClass
-                and pair.side1 not in existingSide1Classes
-                and pair.side1 not in newSide1Classes
-            ):
-                addClassDefinition(
-                    "kern1",
-                    pair.side1,
-                    newSide1Classes,
-                    side1Membership,
-                    newClassDefs,
-                    classNames,
-                    script,
-                )
-            if (
-                pair.secondIsClass
-                and pair.side2 not in existingSide2Classes
-                and pair.side2 not in newSide2Classes
-            ):
-                addClassDefinition(
-                    "kern2",
-                    pair.side2,
-                    newSide2Classes,
-                    side2Membership,
-                    newClassDefs,
-                    classNames,
-                    script,
-                )
+            pass
 
     return newClassDefs, newSide1Classes, newSide2Classes
 
