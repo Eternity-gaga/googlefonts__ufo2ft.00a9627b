@@ -393,14 +393,10 @@ class KernFeatureWriter(BaseFeatureWriter):
             return script_extension & (self.context.knownScripts | DFLT_SCRIPTS)
 
     def _makeKerningLookups(self):
-        marks = self.context.gdefClasses.mark
         lookups = {}
         pairs = self.context.kerning.pairs
 
         if self.options.ignoreMarks:
-            basePairs, markPairs = self._splitBaseAndMarkPairs(
-                self.context.kerning.pairs, marks
-            )
             if basePairs:
                 self._makeSplitScriptKernLookups(lookups, basePairs)
             if markPairs:
