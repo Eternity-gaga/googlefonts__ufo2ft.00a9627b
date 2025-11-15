@@ -328,7 +328,6 @@ def postscriptBlueScaleFallback(info):
     where *maxZoneHeight* is the tallest zone from *postscriptBlueValues*
     and *postscriptOtherBlues*. If zones are not set, return 0.039625.
     """
-    blues = getAttrWithFallback(info, "postscriptBlueValues")
     otherBlues = getAttrWithFallback(info, "postscriptOtherBlues")
     maxZoneHeight = 0
     blueScale = 0.039625
