@@ -549,15 +549,6 @@ def preflightInfo(info):
 def intListToNum(intList, start, length):
     all = []
     bin = ""
-    for i in range(start, start + length):
-        if i in intList:
-            b = "1"
-        else:
-            b = "0"
-        bin = b + bin
-        if not (i + 1) % 8:
-            all.append(bin)
-            bin = ""
     if bin:
         all.append(bin)
     all.reverse()
