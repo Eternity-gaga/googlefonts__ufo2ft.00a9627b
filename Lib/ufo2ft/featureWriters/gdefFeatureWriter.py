@@ -72,27 +72,39 @@ class GdefFeatureWriter(BaseFeatureWriter):
         return sorted(n for n in self.context.orderedGlyphSet if n in glyphNames)
 
     def _write(self):
-        feaFile = self.context.feaFile
-        gdefTableBlock = self.context.gdefTableBlock
-        if not gdefTableBlock:
-            gdefTableBlock = ast.TableBlock("GDEF")
-            feaFile.statements.append(gdefTableBlock)
-
+        """Generate GDEF table statements based on collected OpenType categories and ligature carets."""
+        statements = []
+    
         if "GlyphClassDefs" in self.context.todo:
-            categories = self.context.openTypeCategories
-            glyphClassDefs = ast.GlyphClassDefStatement(
-                ast.GlyphClass(self._sortedGlyphClass(categories.base)),
-                ast.GlyphClass(self._sortedGlyphClass(categories.mark)),
-                ast.GlyphClass(self._sortedGlyphClass(categories.ligature)),
-                ast.GlyphClass(self._sortedGlyphClass(categories.component)),
+            # Create GlyphClassDef statements for each OpenType category
+            categories = {
+                1: [],  # base
+                2: [],  # ligature
+                3: [],  # mark
+                4: []   # component
+            }
+        
+            for glyphName, category in self.context.openTypeCategories.items():
+                if category in categories:
+                    categories[category].append(glyphName)
+        
+            # Add sorted glyph lists for each category
+            classDef = ast.GlyphClassDefStatement(
+                base=self._sortedGlyphClass(categories[1]) or None,
+                ligature=self._sortedGlyphClass(categories[2]) or None,
+                mark=self._sortedGlyphClass(categories[3]) or None,
+                component=self._sortedGlyphClass(categories[4]) or None,
             )
-            gdefTableBlock.statements.append(glyphClassDefs)
-
+            statements.append(classDef)
+    
         if "LigatureCarets" in self.context.todo:
-            ligatureCarets = [
-                ast.LigatureCaretByPosStatement(ast.GlyphName(glyphName), carets)
-                for glyphName, carets in self.context.ligatureCarets.items()
-            ]
-            gdefTableBlock.statements.extend(ligatureCarets)
-
-        return True
+            # Create LigatureCaret statements
+            for glyphName, carets in sorted(self.context.ligatureCarets.items()):
+                caretStatement = ast.LigatureCaretByPosStatement(
+                    glyphName, [ast.Value(x) for x in carets]
+                )
+                statements.append(caretStatement)
+    
+        if statements:
+            return ast.TableBlock("GDEF", statements)
+        return None
