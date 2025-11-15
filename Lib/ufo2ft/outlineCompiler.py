@@ -749,106 +749,58 @@ class BaseOutlineCompiler:
         if tag not in self.tables:
             return
 
-        if tag == "hhea":
-            isHhea = True
-        else:
-            isHhea = False
         self.otf[tag] = table = newTable(tag)
-        mtxTable = self.otf.get(tag[0] + "mtx")
         font = self.ufo
-        if isHhea:
-            table.tableVersion = 0x00010000
-        else:
-            table.tableVersion = 0x00011000
-        # Vertical metrics in hhea, horizontal metrics in vhea
-        # and caret info.
-        # The hhea metrics names are formed as:
-        #   "openType" + tag.title() + "Ascender", etc.
-        # While vhea metrics names are formed as:
-        #   "openType" + tag.title() + "VertTypo" + "Ascender", etc.
-        # Caret info names only differ by tag.title().
-        commonPrefix = "openType%s" % tag.title()
-        if isHhea:
-            metricsPrefix = commonPrefix
-        else:
-            metricsPrefix = "openType%sVertTypo" % tag.title()
-        metricsDict = {
-            "ascent": "%sAscender" % metricsPrefix,
-            "descent": "%sDescender" % metricsPrefix,
-            "lineGap": "%sLineGap" % metricsPrefix,
-            "caretSlopeRise": "%sCaretSlopeRise" % commonPrefix,
-            "caretSlopeRun": "%sCaretSlopeRun" % commonPrefix,
-            "caretOffset": "%sCaretOffset" % commonPrefix,
-        }
-        for otfName, ufoName in metricsDict.items():
-            setattr(table, otfName, otRound(getAttrWithFallback(font.info, ufoName)))
-        # Horizontal metrics in hhea, vertical metrics in vhea
-        advances = []  # width in hhea, height in vhea
-        firstSideBearings = []  # left in hhea, top in vhea
-        secondSideBearings = []  # right in hhea, bottom in vhea
-        extents = []
-        if mtxTable is not None:
-            for glyphName in self.glyphOrder:
-                advance, firstSideBearing = mtxTable[glyphName]
-                advances.append(advance)
-                bounds = self.glyphBoundingBoxes[glyphName]
-                if bounds is None:
-                    continue
-                if isHhea:
-                    boundsAdvance = bounds.xMax - bounds.xMin
-                    # equation from the hhea spec for calculating xMaxExtent:
-                    #   Max(lsb + (xMax - xMin))
-                    extent = firstSideBearing + boundsAdvance
-                else:
-                    boundsAdvance = bounds.yMax - bounds.yMin
-                    # equation from the vhea spec for calculating yMaxExtent:
-                    #   Max(tsb + (yMax - yMin)).
-                    extent = firstSideBearing + boundsAdvance
-                secondSideBearing = advance - firstSideBearing - boundsAdvance
-
-                firstSideBearings.append(firstSideBearing)
-                secondSideBearings.append(secondSideBearing)
-                extents.append(extent)
-        setattr(
-            table,
-            "advance%sMax" % ("Width" if isHhea else "Height"),
-            max(advances) if advances else 0,
-        )
-        setattr(
-            table,
-            "min%sSideBearing" % ("Left" if isHhea else "Top"),
-            min(firstSideBearings) if firstSideBearings else 0,
-        )
-        setattr(
-            table,
-            "min%sSideBearing" % ("Right" if isHhea else "Bottom"),
-            min(secondSideBearings) if secondSideBearings else 0,
-        )
-        setattr(
-            table,
-            "%sMaxExtent" % ("x" if isHhea else "y"),
-            max(extents) if extents else 0,
-        )
-        if isHhea:
-            reserved = range(4)
-        else:
-            # vhea.reserved0 is caretOffset for legacy reasons
-            reserved = range(1, 5)
-        for i in reserved:
-            setattr(table, "reserved%i" % i, 0)
+        table.tableVersion = 0x00010000
+    
+        # get metrics table
+        metrics_tag = "hmtx" if tag == "hhea" else "vmtx"
+        metrics = self.otf[metrics_tag]
+    
+        # calculate min/max advance width/height
+        advances = [m[0] for m in metrics.metrics.values()]
+        table.advanceWidthMax = max(advances) if tag == "hhea" else 0
+        table.advanceHeightMax = max(advances) if tag == "vhea" else 0
+    
+        # set ascender/descender/linegap
+        if tag == "hhea":
+            table.ascent = otRound(getAttrWithFallback(font.info, "ascender"))
+            table.descent = otRound(getAttrWithFallback(font.info, "descender"))
+            table.lineGap = otRound(getAttrWithFallback(font.info, "openTypeHheaLineGap"))
+        else:  # vhea
+            table.ascent = otRound(getAttrWithFallback(font.info, "openTypeVheaVertTypoAscender"))
+            table.descent = otRound(getAttrWithFallback(font.info, "openTypeVheaVertTypoDescender"))
+            table.lineGap = otRound(getAttrWithFallback(font.info, "openTypeVheaVertTypoLineGap"))
+    
+        # calculate min left/top side bearing
+        side_bearings = [m[1] for m in metrics.metrics.values()]
+        min_sb = min(side_bearings)
+        if tag == "hhea":
+            table.minLeftSideBearing = min_sb
+            table.minRightSideBearing = 0  # calculated during font compilation
+        else:  # vhea
+            table.minTopSideBearing = min_sb
+            table.minBottomSideBearing = 0  # calculated during font compilation
+    
+        # set max extent
+        if tag == "hhea":
+            table.xMaxExtent = 0  # calculated during font compilation
+        else:  # vhea
+            table.yMaxExtent = 0  # calculated during font compilation
+    
+        # caret slope
+        italicAngle = float(getAttrWithFallback(font.info, "italicAngle"))
+        if tag == "hhea":
+            table.caretSlopeRise = 1
+            table.caretSlopeRun = otRound(math.tan(math.radians(-italicAngle))) if italicAngle else 0
+        else:  # vhea
+            table.caretSlopeRise = 0
+            table.caretSlopeRun = 1
+    
+        # misc
         table.metricDataFormat = 0
-        # precompute the number of long{Hor,Ver}Metric records in 'hmtx' table
-        # so we don't need to compile the latter to get this updated
-        numLongMetrics = len(advances)
-        if numLongMetrics > 1:
-            lastAdvance = advances[-1]
-            while advances[numLongMetrics - 2] == lastAdvance:
-                numLongMetrics -= 1
-                if numLongMetrics <= 1:
-                    # all advances are equal
-                    numLongMetrics = 1
-                    break
-        setattr(table, "numberOf%sMetrics" % ("H" if isHhea else "V"), numLongMetrics)
+        table.numberOfHMetrics = len(metrics.metrics) if tag == "hhea" else 0
+        table.numberOfVMetrics = len(metrics.metrics) if tag == "vhea" else 0
 
     def setupTable_hhea(self):
         """
