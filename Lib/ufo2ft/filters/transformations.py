@@ -29,7 +29,7 @@ class TransformPointPen(_TransformPointPen):
         super().addComponent(baseGlyph, transformation, identifier=identifier, **kwargs)
 
 
-class TransformationsFilter(BaseFilter):
+class TransformationsFilter():
     class Origin(IntEnum):
         CAP_HEIGHT = 0
         HALF_CAP_HEIGHT = 1
